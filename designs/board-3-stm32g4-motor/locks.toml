@@ -1,0 +1,72 @@
+# Vajra-Dhir Human Lock Manifest — Automated tools and external edits must respect locked=1 entities
+schema_version = 1
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000012"
+label = "C_VM"
+x_nm = 35000000
+y_nm = 15000000
+rot_mdeg = 0
+side = "top"
+sha256 = "cca389b66fb54aea76c4b38fd292b5a9262de5cea541a92f050753366d021c4e"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000010"
+label = "D1"
+x_nm = 9000000
+y_nm = 30000000
+rot_mdeg = 90000
+side = "top"
+sha256 = "47c2aacc533090ca840332f44245c3c10e862fbbb31ed9817adc567abf4cb412"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000002"
+label = "J1"
+x_nm = 5000000
+y_nm = 30000000
+rot_mdeg = 0
+side = "top"
+sha256 = "392fd58929de5800ebe0dd0500bd0bea436b18ff57fdc64f465653fb07b0dc5b"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000003"
+label = "J2"
+x_nm = 55000000
+y_nm = 25000000
+rot_mdeg = 180000
+side = "top"
+sha256 = "e254eb6f95130c09c0a8f71b5f4bcb807988b426a0dda6533075e34771f340f8"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000013"
+label = "R_SENSE1"
+x_nm = 42000000
+y_nm = 17000000
+rot_mdeg = 90000
+side = "top"
+sha256 = "b7f9b83f928794ccee85289f8229854c499ef53f2d591e66124e0341be255d60"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000014"
+label = "R_SENSE2"
+x_nm = 42000000
+y_nm = 33000000
+rot_mdeg = 90000
+side = "top"
+sha256 = "cfff7898e1c504708b99e4534edc39c119835d78e5c5746e089665bc1f0b2318"
+
+[[locked_entities]]
+kind = "component"
+id = "018f6c33-7b40-7003-a000-000000000008"
+label = "U3"
+x_nm = 42000000
+y_nm = 25000000
+rot_mdeg = 0
+side = "top"
+sha256 = "bd12e5caaad659542984a59fff0a7d9b9f6d93850228c8d0294690542214d567"

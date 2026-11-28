@@ -6,6 +6,7 @@
   "auditor_id": "vajra-dhir-milestone1-harness",
   "all_software_gates_passed": true,
   "highest_passed_gate": "G8_MANUFACTURING_CAM",
+  "physical_fabrication_status": "NOT_FABRICATED_0_OF_3",
   "release_authorized": false,
   "release_status": "NOT_RELEASED_PENDING_HUMAN_SIGNOFF",
   "human_signoff": {

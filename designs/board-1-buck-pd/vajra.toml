@@ -1,0 +1,213 @@
+# Vajra-Dhir Plain-Text Hardware Truth Manifest (Deterministic i64 nm / i32 mdeg)
+schema_version = 1
+
+[project]
+id = "p1"
+name = "board-1-buck-pd"
+rev_lamport = 1
+current_gate = "G8_MANUFACTURING_CAM"
+dlp_class = "NDA_AIRGAPPED"
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000006"
+refdes = "C1"
+value = "10uF 50V"
+mpn = "10uF 50V"
+package = "1206"
+x_nm = 19000000
+y_nm = 16000000
+rot_mdeg = 90000
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000007"
+refdes = "C2"
+value = "10uF 50V"
+mpn = "10uF 50V"
+package = "1206"
+x_nm = 21000000
+y_nm = 16000000
+rot_mdeg = 90000
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000008"
+refdes = "C3"
+value = "100nF 50V"
+mpn = "100nF 50V"
+package = "0603"
+x_nm = 23500000
+y_nm = 14000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000009"
+refdes = "C4"
+value = "100nF 50V"
+mpn = "100nF 50V"
+package = "0603"
+x_nm = 26000000
+y_nm = 7500000
+rot_mdeg = 90000
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000010"
+refdes = "C5"
+value = "22uF 16V"
+mpn = "22uF 16V"
+package = "1206"
+x_nm = 36500000
+y_nm = 16000000
+rot_mdeg = 90000
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000011"
+refdes = "C6"
+value = "22uF 16V"
+mpn = "22uF 16V"
+package = "1206"
+x_nm = 38500000
+y_nm = 16000000
+rot_mdeg = 90000
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000002"
+refdes = "J1"
+value = "USB-C-16P"
+mpn = "USB-C-16P"
+package = "TYPE-C-16P"
+x_nm = 5000000
+y_nm = 12500000
+rot_mdeg = 0
+side = "top"
+provenance = "human"
+locked = true
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000014"
+refdes = "J2"
+value = "Header-2P"
+mpn = "Header-2P"
+package = "PinHeader_1x02_P2.54mm"
+x_nm = 42000000
+y_nm = 15000000
+rot_mdeg = 0
+side = "top"
+provenance = "human"
+locked = true
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000005"
+refdes = "L1"
+value = "4.7uH 4.2A"
+mpn = "4.7uH 4.2A"
+package = "IND-4030"
+x_nm = 31500000
+y_nm = 12500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000012"
+refdes = "R1"
+value = "45.3k 1%"
+mpn = "45.3k 1%"
+package = "0603"
+x_nm = 36500000
+y_nm = 9000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000013"
+refdes = "R2"
+value = "10k 1%"
+mpn = "10k 1%"
+package = "0603"
+x_nm = 36500000
+y_nm = 7000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000003"
+refdes = "U1"
+value = "CH224K"
+mpn = "CH224K"
+package = "ESSOP-10"
+x_nm = 14500000
+y_nm = 12500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "018f6c31-7b40-7001-a000-000000000004"
+refdes = "U2"
+value = "TPS54302"
+mpn = "TPS54302"
+package = "SOT-23-6"
+x_nm = 26000000
+y_nm = 12500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[nets]]
+id = "018f6c31-7b40-7001-a000-000000000022"
+name = "+3V3"
+signal_role = "power"
+nominal_voltage_mv = 3300
+locked = false
+
+[[nets]]
+id = "018f6c31-7b40-7001-a000-000000000024"
+name = "FB"
+signal_role = "generic"
+nominal_voltage_mv = 596
+locked = false
+
+[[nets]]
+id = "018f6c31-7b40-7001-a000-000000000020"
+name = "GND"
+signal_role = "power"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "018f6c31-7b40-7001-a000-000000000023"
+name = "SW_NODE"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "018f6c31-7b40-7001-a000-000000000021"
+name = "VBUS_12V"
+signal_role = "power"
+nominal_voltage_mv = 12000
+locked = false

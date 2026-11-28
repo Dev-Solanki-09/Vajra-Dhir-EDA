@@ -20,28 +20,28 @@ for _p in (_DAEMON_SRC, _STD_SRC, _KG_SRC):
 
 def _new_test_con() -> sqlite3.Connection:
     con = sqlite3.connect(":memory:")
-    for ddl in sorted((_REPO_ROOT / "packages" / "hw-ir" / "schema").glob("*.sql")):
-        if ddl.name == "001_v001_init.sql":
-            continue
-        con.executescript(ddl.read_text(encoding="utf-8"))
+    for ddl_name in ("001_v001_init.sql", "002_manual_perfection.sql", "003_pec_ir.sql"):
+        ddl = _REPO_ROOT / "packages" / "hw-ir" / "schema" / ddl_name
+        if ddl.is_file():
+            con.executescript(ddl.read_text(encoding="utf-8"))
     con.execute("UPDATE _tx_actor_ctx SET actor_kind='human', allow_lock_override=1 WHERE singleton=1")
     con.execute(
         "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc) "
         "VALUES ('p1', 'bench-board', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l', 25.0, 40.0, 1, '2026-11-28T00:00:00Z', '2026-11-28T00:00:00Z')"
     )
     con.execute(
-        "INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, copper_layers, provenance, locked, rev_lamport) "
-        "VALUES ('b1', 'p1', 'main', 'rigid_pcb', '[[0,0],[50000000,0],[50000000,50000000],[0,50000000]]', 1600000, 4, 'human', 0, 1)"
+        "INSERT INTO boards (id, project_id, name, board_kind, width_nm, height_nm, thickness_nm, layer_count, provenance, locked, rev_lamport) "
+        "VALUES ('b1', 'p1', 'main', 'rigid_pcb', 50000000, 50000000, 1600000, 4, 'human', 0, 1)"
     )
     con.execute(
         "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) "
         "VALUES ('nc1', 'b1', 'DEFAULT', 200000, 150000, 200000, 300000, 600000, 5.0)"
     )
-    con.execute("INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, locked) VALUES ('n_gnd', 'b1', 'GND', 'nc1', 'ground', 0.0, 0)")
-    con.execute("INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, locked) VALUES ('n_3v3', 'b1', 'VOUT_3V3', 'nc1', 'power', 3.3, 0)")
+    con.execute("INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked) VALUES ('n_gnd', 'b1', 'GND', 'nc1', 'ground', 0.0, 0, 'human', 0)")
+    con.execute("INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked) VALUES ('n_3v3', 'b1', 'VOUT_3V3', 'nc1', 'power', 3.3, 0, 'human', 0)")
     con.execute(
-        "INSERT INTO components (id, board_id, refdes, value_str, package_name, footprint_ref, symbol_ref, x_nm, y_nm, rot_mdeg, side, provenance, locked) "
-        "VALUES ('c1', 'b1', 'C1', '22uF X5R', '0805', 'C_0805', 'Device:C', 10000000, 10000000, 0, 'top', 'human', 1)"
+        "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked) "
+        "VALUES ('c1', 'b1', 'C1', '22uF X5R', 'CL21A226', '0805', 'C_0805', 'power', 10000000, 10000000, 0, 'top', 2400000, 1600000, 0.0, 0.05, '{}', 'human', 1)"
     )
     con.execute("UPDATE _tx_actor_ctx SET actor_kind='readonly_untrusted', allow_lock_override=0 WHERE singleton=1")
     con.commit()
