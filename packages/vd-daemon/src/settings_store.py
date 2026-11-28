@@ -106,6 +106,7 @@ DEFAULT_GLOBAL_SETTINGS: Dict[str, Any] = {
         "mcpUrl": "http://127.0.0.1:41900/mcp",
         "pluginDir": ".vd-plugins",
         "pluginPolicy": "ask_first",  # 'ask_first' | 'strict_sandbox'
+        "enableLocalTerminalPty": False,
     },
 }
 

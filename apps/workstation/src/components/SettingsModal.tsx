@@ -824,6 +824,13 @@ export const SettingsModal: React.FC<{
                     <option value="strict_sandbox">Strict Sandbox Only</option>
                   </select>
                 </SettingRow>
+                <SettingRow label="Enable Local Workspace Terminal (ConPTY / PTY)">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.agent.enableLocalTerminalPty)}
+                    onChange={(e) => void updateSettings({ agent: { enableLocalTerminalPty: e.target.checked } })}
+                  />
+                </SettingRow>
               </>
             )}
           </div>

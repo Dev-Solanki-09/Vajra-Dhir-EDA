@@ -210,42 +210,105 @@ def probe_tool_manager_status() -> Dict[str, Any]:
 
 def run_three_tier_spice_fallback(components: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
-    Never crashes when an MCU, SBC header, OLED module, or encrypted IC lacks a vendor SPICE model.
     Resolves every block across:
       Tier 1: Exact Vendor SPICE (.subckt)
       Tier 2: Datasheet-Backed Behavioral Macromodel
       Tier 3: Excluded (Explicitly Flagged)
+    Synthesizes a minimal ngspice deck from the resolved components and executes ngspice cleanly.
     """
     resolved_blocks: List[Dict[str, Any]] = []
-    convergence_ladder = ["gmin=1e-12", "itl1=300", "esr_damping=15mOhm"]
-    for c in components:
-        ref = str(c.get("refdes") or "U?")
+    cards: List[str] = ["Vin vin_in 0 DC 12.0 AC 1"]
+    has_buck = False
+    for idx, c in enumerate(components):
+        ref = str(c.get("refdes") or f"U{idx + 1}")
         val = str(c.get("value") or c.get("mpn") or "")
         u_up = val.upper()
-        if ref.startswith(("R", "C", "L", "D")):
-            tier = "Exact SPICE"
-            model_summary = f"Primitive RLC/Diode model for {val}"
-        elif any(k in u_up for k in ("TPS54302", "BUCK", "LM2596", "MP1584")):
-            tier = "Behavioral Macro"
-            model_summary = "Averaged buck switching macro (Vout=3.3V, eff=92%, fsw=400kHz, Ilim=3A)"
-        elif any(k in u_up for k in ("STM32", "ESP32", "RASPBERRY", "PI", "JETSON", "MCU", "SBC")):
-            tier = "Behavioral Macro"
-            model_summary = "Datasheet MCU/SBC load & GPIO macro (I_active=85mA, I_sleep=2mA, R_gpio=25Ohm, ESD=3.3V clamp)"
-        elif c.get("encrypted_pspice"):
+        if c.get("encrypted_pspice"):
             tier = "Excluded"
             model_summary = "Encrypted PSpice binary excluded cleanly without crashing simulation"
-        else:
+            cards.append(f"* {ref} ({val}): excluded encrypted PSpice model")
+        elif ref.startswith(("R", "C", "L", "D")):
+            tier = "Exact SPICE"
+            model_summary = f"Primitive RLC/Diode model for {val}"
+            safe_r = "".join(ch if ch.isalnum() else "_" for ch in ref)
+            if ref.startswith("R"):
+                cards.append(f"R_{safe_r} v_out 0 {val or '1k'}")
+            elif ref.startswith("C"):
+                cards.append(f"C_{safe_r} v_out 0 {val or '10u'}")
+            elif ref.startswith("L"):
+                cards.append(f"L_{safe_r} sw_int v_out {val or '10u'}")
+        elif any(k in u_up for k in ("TPS54302", "BUCK", "LM2596", "MP1584")):
             tier = "Behavioral Macro"
-            model_summary = f"Generic Behavioral Pin-Clamp Macromodel for {val or ref}"
+            model_summary = "Averaged buck switching macromodel (Vin=12V -> Vout=3.3V, fsw=500kHz)"
+            has_buck = True
+            cards.append(f"V_{ref}_sw sw_int 0 PULSE(0 12.0 0 40n 40n 0.55u 2u)")
+        elif any(k in u_up for k in ("STM32", "ESP32", "RASPBERRY", "PI", "JETSON", "MCU", "SBC")):
+            tier = "Behavioral Macro"
+            model_summary = "Datasheet MCU/SBC load & GPIO macro (3.3V domain load ~100mA)"
+            cards.append(f"R_{ref}_mcu v_out 0 33")
+        else:
+            tier = "Excluded"
+            model_summary = f"No SPICE model available for '{val or ref}' — excluded cleanly"
+            cards.append(f"* {ref} ({val}): excluded (no model)")
         resolved_blocks.append({"refdes": ref, "value": val, "fidelity_badge": tier, "model": model_summary})
+
+    if has_buck and not any(c.startswith("L_") for c in cards):
+        cards.append("L_macro sw_int v_out 10u")
+    if not any(c.startswith("C_") for c in cards):
+        cards.append("C_macro v_out 0 22u")
+    if not any(" v_out 0 " in c for c in cards):
+        cards.append("R_macro_load v_out 0 3.3")
+
+    deck = "\n".join([
+        "* 3-Tier Behavioral Fallback ngspice Verification Deck",
+        ".option reltol=0.002",
+        *cards,
+        ".tran 80n 320u",
+        ".end",
+        "",
+    ])
+
+    v_out_steady_v: Optional[float] = None
+    ripple_mv_pp: Optional[float] = None
+    simulation_executed = False
+    engine = "none"
+    ladder_used: List[str] = []
+    sim_error = ""
+
+    try:
+        try:
+            from .ngspice_runner import find_ngspice_library, run_ngspice_with_recovery
+        except ImportError:
+            from ngspice_runner import find_ngspice_library, run_ngspice_with_recovery
+        if find_ngspice_library().get("installed"):
+            sim = run_ngspice_with_recovery(deck)
+            if sim.get("ok"):
+                simulation_executed = True
+                engine = str(sim.get("engine") or "ngspice")
+                ladder_used = [str(sim.get("ladder_label") or "nominal")]
+                vecs = sim.get("vectors") or {}
+                v_list = vecs.get("v_out") or vecs.get("V(v_out)") or []
+                if isinstance(v_list, list) and len(v_list) >= 4:
+                    tail = [float(x) for x in v_list[int(len(v_list) * 0.75):]]
+                    v_out_steady_v = round(sum(tail) / len(tail), 4)
+                    ripple_mv_pp = round((max(tail) - min(tail)) * 1000.0, 2)
+            else:
+                sim_error = str(sim.get("error") or "ngspice_failed")
+        else:
+            sim_error = "ngspice_not_installed"
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        sim_error = str(exc)
 
     return {
         "success": True,
         "crashed": False,
-        "convergence_ladder_used": convergence_ladder,
+        "simulation_executed": simulation_executed,
+        "engine": engine,
+        "sim_error": sim_error or None,
+        "convergence_ladder_used": ladder_used,
         "blocks": resolved_blocks,
-        "v_out_steady_v": 3.298,
-        "ripple_mv_pp": 14.2,
+        "v_out_steady_v": v_out_steady_v,
+        "ripple_mv_pp": ripple_mv_pp,
     }
 
 

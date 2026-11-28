@@ -1173,32 +1173,98 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
 
         elif path in ("/api/v1/datasheet/preview", "/api/datasheet/preview"):
             query_params = urllib.parse.parse_qs(parsed.query)
-            mpn = query_params.get("mpn", ["TPS54302DDCR"])[0]
+            mpn = (query_params.get("mpn", [""])[0] or "").strip()
+            if not mpn:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self._send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": "MISSING_MPN_QUERY"}).encode("utf-8"))
+                return
+
+            ds_roots = []
+            if os.environ.get("VD_DATASHEET_DIR"):
+                ds_roots.append(pathlib.Path(os.environ["VD_DATASHEET_DIR"]))
+            ds_roots.extend([
+                DB_DIR / "datasheets",
+                pathlib.Path(__file__).resolve().parents[3] / "docs" / "public-examples",
+                pathlib.Path(__file__).resolve().parents[3] / ".vd-dev" / "datasheets",
+            ])
+            slug = re.sub(r"[^a-zA-Z0-9_.-]+", "_", mpn).lower()
+            matched_pdf: pathlib.Path | None = None
+            for root_dir in ds_roots:
+                if not root_dir.is_dir():
+                    continue
+                for cand in sorted(root_dir.glob("*.pdf")):
+                    stem = cand.stem.lower()
+                    if stem == slug or slug in stem or stem in slug:
+                        matched_pdf = cand.resolve()
+                        break
+                if matched_pdf is not None:
+                    break
+
+            if matched_pdf is None or not matched_pdf.is_file():
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self._send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "error": "DATASHEET_PDF_NOT_CACHED",
+                    "mpn": mpn,
+                    "pdf_cached": False,
+                    "sha256": None,
+                    "searched_dirs": [str(r) for r in ds_roots],
+                }).encode("utf-8"))
+                return
+
+            raw_pdf = matched_pdf.read_bytes()
+            pdf_sha256 = hashlib.sha256(raw_pdf).hexdigest()
+            page_count = 0
+            pin_table: List[Dict[str, Any]] = []
+            abs_max: List[Dict[str, Any]] = []
+            extracted_excerpt = ""
+
+            import pypdfium2 as pdfium  # type: ignore
+            doc = pdfium.PdfDocument(str(matched_pdf))
+            try:
+                page_count = len(doc)
+            finally:
+                doc.close()
+
+            import pdfplumber  # type: ignore
+            with pdfplumber.open(str(matched_pdf)) as pdf_doc:
+                texts = []
+                for pg in pdf_doc.pages[:4]:
+                    txt = pg.extract_text() or ""
+                    if txt:
+                        texts.append(txt)
+                    for tbl in pg.extract_tables() or []:
+                        for row in tbl:
+                            cells = [str(c or "").strip() for c in row]
+                            if len(cells) >= 3 and cells[0].isdigit():
+                                pin_table.append({
+                                    "pin": int(cells[0]),
+                                    "name": cells[1],
+                                    "type": cells[2] if len(cells) > 2 else "",
+                                    "desc": cells[3] if len(cells) > 3 else "",
+                                })
+                extracted_excerpt = "\n".join(texts)[:1200]
+                for ln in extracted_excerpt.splitlines():
+                    if any(tok in ln.upper() for tok in ("MAX", "MIN", "TEMP", "VIN", "BOOT", "ABSOLUTE")):
+                        abs_max.append({"line": ln.strip()})
 
             preview = {
                 "mpn": mpn,
-                "cached_path": f"~/.vajradhir/datasheets/{mpn.lower()}_cache.pdf",
-                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "pages": 32,
-                "rendering_engine": "pypdfium2 (Google PDFium, Apache-2.0)",
+                "pdf_cached": True,
+                "cached_path": str(matched_pdf),
+                "sha256": pdf_sha256,
+                "pages": page_count,
+                "rendering_engine": f"pypdfium2 {getattr(pdfium, '__version__', 'installed')}",
                 "quarantine_verified": True,
-                "table_extraction_engine": "pdfplumber (MIT)",
-                "pinout_bbox": [45, 120, 280, 410],
-                "pin_table": [
-                    {"pin": 1, "name": "GND", "type": "Power", "desc": "Ground connection"},
-                    {"pin": 2, "name": "SW", "type": "Power Output", "desc": "Switch node output to inductor"},
-                    {"pin": 3, "name": "VIN", "type": "Power Input", "desc": "4.5V to 28V power input"},
-                    {"pin": 4, "name": "FB", "type": "Analog Input", "desc": "Feedback voltage input (0.596V ref)"},
-                    {"pin": 5, "name": "EN", "type": "Digital Input", "desc": "Enable pin with internal pullup"},
-                    {"pin": 6, "name": "BOOT", "type": "Power Input", "desc": "Bootstrap capacitor connection to SW"}
-                ],
-                "absolute_maximums": [
-                    {"parameter": "VIN", "min": -0.3, "max": 30.0, "unit": "V"},
-                    {"parameter": "SW (transient 20ns)", "min": -3.0, "max": 30.0, "unit": "V"},
-                    {"parameter": "BOOT - SW", "min": -0.3, "max": 7.0, "unit": "V"},
-                    {"parameter": "FB, EN", "min": -0.3, "max": 7.0, "unit": "V"},
-                    {"parameter": "Operating Junction Temp (Tj)", "min": -40.0, "max": 150.0, "unit": "°C"}
-                ]
+                "table_extraction_engine": f"pdfplumber {getattr(pdfplumber, '__version__', 'installed')}",
+                "pin_table": pin_table,
+                "absolute_maximums": abs_max,
+                "excerpt": extracted_excerpt,
             }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

@@ -18,6 +18,7 @@ import pathlib
 import platform
 import queue
 import shutil
+import subprocess
 import sys
 import tarfile
 import threading

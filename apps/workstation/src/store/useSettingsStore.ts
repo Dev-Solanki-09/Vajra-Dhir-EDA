@@ -87,6 +87,7 @@ export interface GlobalSettings {
     mcpUrl: string;
     pluginDir: string;
     pluginPolicy: 'ask_first' | 'strict_sandbox';
+    enableLocalTerminalPty: boolean;
   };
 }
 
@@ -214,6 +215,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
     mcpUrl: 'http://127.0.0.1:41900/mcp',
     pluginDir: '.vd-plugins',
     pluginPolicy: 'ask_first',
+    enableLocalTerminalPty: false,
   },
 };
 

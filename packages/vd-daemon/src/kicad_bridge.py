@@ -27,7 +27,7 @@ import tempfile
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 try:
     from .supervision import SupervisedProcessGroup
@@ -37,11 +37,21 @@ except ImportError:
         sys.path.insert(0, _SRC_DIR)
     from supervision import SupervisedProcessGroup
 
-assert "pcbnew" not in sys.modules, "GPL_FIREWALL_VIOLATION: pcbnew must NEVER be imported in Ring 1"
+
+def _guard_no_pcbnew() -> None:
+    if "pcbnew" in sys.modules:
+        raise RuntimeError(
+            "GPL_FIREWALL_VIOLATION: pcbnew must NEVER be imported in Ring 1"
+        )
+
+
+_guard_no_pcbnew()
 
 DEFAULT_SUPPRESSION_WINDOW_SEC = 5.0
 DEFAULT_CLI_TIMEOUT_SEC = 240.0
-INSTALL_KICAD_CMD = "Install KiCad 10 pack via Environment -> Resource Packs (or local KiCad 10)"
+INSTALL_KICAD_CMD = (
+    "Install KiCad 10 pack via Environment -> Resource Packs (or local KiCad 10)"
+)
 
 
 def _replace_with_retry(src: str, dest: pathlib.Path, attempts: int = 5) -> None:
@@ -70,7 +80,7 @@ def new_uuidv7() -> str:
 
 def mm_to_nm(mm: float) -> int:
     """Convert millimeters (float/str) to exact signed i64 nanometers."""
-    return int(round(float(mm) * 1_000_000.0))
+    return round(float(mm) * 1_000_000.0)
 
 
 def nm_to_mm_str(nm: int) -> str:
@@ -90,7 +100,7 @@ def nm_to_mm_str(nm: int) -> str:
 
 def deg_to_mdeg(deg: float) -> int:
     """Convert degrees to normalized signed i32 millidegrees [0, 360000)."""
-    return int(round(float(deg) * 1000.0)) % 360_000
+    return round(float(deg) * 1000.0) % 360_000
 
 
 def mdeg_to_deg_str(mdeg: int) -> str:
@@ -117,7 +127,7 @@ class EchoSuppressionRing:
 
     def __init__(self, window_sec: float = DEFAULT_SUPPRESSION_WINDOW_SEC) -> None:
         self.window_sec = float(window_sec)
-        self._records: Dict[str, float] = {}
+        self._records: dict[str, float] = {}
 
     def prune(self) -> None:
         now = time.monotonic()
@@ -139,7 +149,9 @@ class EchoSuppressionRing:
         return len(self._records)
 
 
-def write_text_atomic(path: pathlib.Path, content: str, echo_ring: Optional[EchoSuppressionRing] = None) -> str:
+def write_text_atomic(
+    path: pathlib.Path, content: str, echo_ring: EchoSuppressionRing | None = None
+) -> str:
     """Atomically write UTF-8 text via temp file + fsync + os.replace and record SHA-256."""
     path.parent.mkdir(parents=True, exist_ok=True)
     digest = sha256_text(content)
@@ -170,7 +182,7 @@ class CasStore:
             raise ValueError(f"Invalid SHA-256 digest: {digest}")
         return self.root_dir / "sha256" / digest[:2] / digest[2:4] / digest
 
-    def put_bytes(self, data: bytes, ext: str = "") -> Dict[str, Any]:
+    def put_bytes(self, data: bytes, ext: str = "") -> dict[str, Any]:
         digest = sha256_bytes(data)
         dest = self.path_for_digest(digest)
         if ext:
@@ -196,7 +208,7 @@ class CasStore:
             "artifact_path": str(dest),
         }
 
-    def put_file(self, src_path: pathlib.Path) -> Dict[str, Any]:
+    def put_file(self, src_path: pathlib.Path) -> dict[str, Any]:
         data = pathlib.Path(src_path).read_bytes()
         info = self.put_bytes(data, ext=pathlib.Path(src_path).suffix)
         info["source_name"] = pathlib.Path(src_path).name
@@ -206,6 +218,7 @@ class CasStore:
 # ============================================================================
 # Deterministic KiCad S-Expression Parser & Emitter (Pure Python, Ring-1 Safe)
 # ============================================================================
+
 
 @dataclass(frozen=True)
 class SStr:
@@ -220,8 +233,8 @@ class SAtom:
 SExprNode = SStr | SAtom | list
 
 
-def tokenize_sexpr(text: str) -> List[Tuple[str, str]]:
-    tokens: List[Tuple[str, str]] = []
+def tokenize_sexpr(text: str) -> list[tuple[str, str]]:
+    tokens: list[tuple[str, str]] = []
     n = len(text)
     i = 0
     while i < n:
@@ -239,7 +252,7 @@ def tokenize_sexpr(text: str) -> List[Tuple[str, str]]:
             continue
         if ch == '"':
             i += 1
-            buf: List[str] = []
+            buf: list[str] = []
             while i < n:
                 c = text[i]
                 if c == "\\" and i + 1 < n:
@@ -262,19 +275,19 @@ def tokenize_sexpr(text: str) -> List[Tuple[str, str]]:
             tokens.append(("STR", "".join(buf)))
             continue
         j = i
-        while j < n and text[j] not in " \t\r\n()\"":
+        while j < n and text[j] not in ' \t\r\n()"':
             j += 1
         tokens.append(("ATOM", text[i:j]))
         i = j
     return tokens
 
 
-def parse_sexpr(text: str) -> List[Any]:
+def parse_sexpr(text: str) -> list[Any]:
     tokens = tokenize_sexpr(text)
-    stack: List[List[Any]] = [[]]
+    stack: list[list[Any]] = [[]]
     for kind, val in tokens:
         if kind == "LPAREN":
-            new_list: List[Any] = []
+            new_list: list[Any] = []
             stack[-1].append(new_list)
             stack.append(new_list)
         elif kind == "RPAREN":
@@ -307,26 +320,30 @@ def _atom_or_str_val(node: Any) -> str:
     return str(node)
 
 
-def _head_tag(node: Any) -> Optional[str]:
+def _head_tag(node: Any) -> str | None:
     if isinstance(node, list) and node and isinstance(node[0], SAtom):
         return node[0].value
     return None
 
 
-def _find_child(node: list, tag: str) -> Optional[list]:
+def _find_child(node: list, tag: str) -> list | None:
     for item in node[1:]:
         if _head_tag(item) == tag:
             return item
     return None
 
 
-def _find_children(node: list, tag: str) -> List[list]:
+def _find_children(node: list, tag: str) -> list[list]:
     return [item for item in node[1:] if _head_tag(item) == tag]
 
 
-def _find_property(node: list, key: str) -> Optional[list]:
+def _find_property(node: list, key: str) -> list | None:
     for item in node[1:]:
-        if _head_tag(item) == "property" and len(item) >= 3 and _atom_or_str_val(item[1]) == key:
+        if (
+            _head_tag(item) == "property"
+            and len(item) >= 3
+            and _atom_or_str_val(item[1]) == key
+        ):
             return item
     return None
 
@@ -335,8 +352,30 @@ def _is_compact_list(node: list) -> bool:
     if len(node) <= 8 and all(not isinstance(x, list) for x in node):
         return True
     tag = _head_tag(node)
-    if tag in ("at", "xy", "pts", "stroke", "fill", "effects", "font", "size", "drill", "layers", "net", "uuid", "start", "end", "mid", "teardrops", "property", "pin"):
-        return all(not isinstance(x, list) or _is_compact_list(x) for x in node[1:]) and len(node) <= 10
+    if tag in (
+        "at",
+        "xy",
+        "pts",
+        "stroke",
+        "fill",
+        "effects",
+        "font",
+        "size",
+        "drill",
+        "layers",
+        "net",
+        "uuid",
+        "start",
+        "end",
+        "mid",
+        "teardrops",
+        "property",
+        "pin",
+    ):
+        return (
+            all(not isinstance(x, list) or _is_compact_list(x) for x in node[1:])
+            and len(node) <= 10
+        )
     return False
 
 
@@ -353,7 +392,7 @@ def format_sexpr(node: Any, indent: int = 0) -> str:
         return "(" + " ".join(format_sexpr(x, indent) for x in node) + ")"
     pad = "\t" * indent
     child_pad = "\t" * (indent + 1)
-    parts: List[str] = ["(" + format_sexpr(node[0], indent)]
+    parts: list[str] = ["(" + format_sexpr(node[0], indent)]
     i = 1
     while i < len(node):
         item = node[i]
@@ -373,26 +412,26 @@ def format_sexpr(node: Any, indent: int = 0) -> str:
 # Discovery: KiCad 10 CLI, Official Libraries & Optional Live IPC (Channel B)
 # ============================================================================
 
-def _parse_version_tuple(raw: str) -> Tuple[int, ...]:
+
+def _parse_version_tuple(raw: str) -> tuple[int, ...]:
     m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", raw or "")
     if not m:
         return (0, 0, 0)
     return tuple(int(x or 0) for x in m.groups())
 
 
-_KICAD_CLI_CACHE: Optional[Dict[str, Any]] = None
-_KICAD_LIBS_CACHE: Dict[str, Dict[str, Any]] = {}
+_KICAD_CLI_CACHE: dict[str, Any] = {}
+_KICAD_LIBS_CACHE: dict[str, dict[str, Any]] = {}
 
 
-def find_kicad_cli() -> Dict[str, Any]:
+def find_kicad_cli() -> dict[str, Any]:
     """Detect KiCad 10+ `kicad-cli` binary strictly out-of-process (cached per path)."""
-    global _KICAD_CLI_CACHE
-    if _KICAD_CLI_CACHE is not None and _KICAD_CLI_CACHE.get("installed"):
+    if _KICAD_CLI_CACHE.get("installed"):
         cp = _KICAD_CLI_CACHE.get("path")
         if cp and os.path.isfile(cp):
             return dict(_KICAD_CLI_CACHE)
 
-    candidates: List[str] = []
+    candidates: list[str] = []
     env_cli = os.environ.get("KICAD10_CLI") or os.environ.get("KICAD_CLI")
     if env_cli:
         candidates.append(env_cli)
@@ -402,15 +441,33 @@ def find_kicad_cli() -> Dict[str, Any]:
     if sys.platform == "win32":
         local_programs = os.environ.get("LOCALAPPDATA", "")
         if local_programs:
-            candidates.extend([
-                os.path.join(local_programs, "Programs", "KiCad", "10.0", "bin", "kicad-cli.exe"),
-                os.path.join(local_programs, "Programs", "KiCad", "10", "bin", "kicad-cli.exe"),
-            ])
-        candidates.extend([
-            r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe",
-            r"C:\Program Files\KiCad\10\bin\kicad-cli.exe",
-            r"C:\Program Files\KiCad\9.0\bin\kicad-cli.exe",
-        ])
+            candidates.extend(
+                [
+                    os.path.join(
+                        local_programs,
+                        "Programs",
+                        "KiCad",
+                        "10.0",
+                        "bin",
+                        "kicad-cli.exe",
+                    ),
+                    os.path.join(
+                        local_programs,
+                        "Programs",
+                        "KiCad",
+                        "10",
+                        "bin",
+                        "kicad-cli.exe",
+                    ),
+                ]
+            )
+        candidates.extend(
+            [
+                r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe",
+                r"C:\Program Files\KiCad\10\bin\kicad-cli.exe",
+                r"C:\Program Files\KiCad\9.0\bin\kicad-cli.exe",
+            ]
+        )
     else:
         candidates.extend(["/usr/bin/kicad-cli", "/usr/local/bin/kicad-cli"])
 
@@ -419,6 +476,7 @@ def find_kicad_cli() -> Dict[str, Any]:
             try:
                 proc = subprocess.run(
                     [cand, "--version"],
+                    check=False,
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
@@ -436,9 +494,10 @@ def find_kicad_cli() -> Dict[str, Any]:
                     "install_command": INSTALL_KICAD_CMD,
                 }
                 if found_cli["installed"]:
-                    _KICAD_CLI_CACHE = found_cli
+                    _KICAD_CLI_CACHE.clear()
+                    _KICAD_CLI_CACHE.update(found_cli)
                 return dict(found_cli)
-            except Exception as exc:
+            except (OSError, subprocess.SubprocessError, ValueError) as exc:
                 return {
                     "installed": False,
                     "path": cand,
@@ -460,19 +519,28 @@ def find_kicad_cli() -> Dict[str, Any]:
     }
 
 
-def resolve_kicad10_libraries(repo_root: Optional[pathlib.Path] = None) -> Dict[str, Any]:
+def resolve_kicad10_libraries(repo_root: pathlib.Path | None = None) -> dict[str, Any]:
     """Resolve KICAD10_SYMBOL_DIR, KICAD10_FOOTPRINT_DIR, KICAD10_3DMODEL_DIR dynamically."""
-    root = pathlib.Path(repo_root) if repo_root else pathlib.Path(__file__).resolve().parents[3]
+    root = (
+        pathlib.Path(repo_root)
+        if repo_root
+        else pathlib.Path(__file__).resolve().parents[3]
+    )
     pack_2a = root / "workers" / "sources" / "pack-2a-pcb-physics"
     local_share = (
-        pathlib.Path(os.environ["LOCALAPPDATA"]) / "Programs" / "KiCad" / "10.0" / "share" / "kicad"
+        pathlib.Path(os.environ["LOCALAPPDATA"])
+        / "Programs"
+        / "KiCad"
+        / "10.0"
+        / "share"
+        / "kicad"
         if os.environ.get("LOCALAPPDATA")
         else pathlib.Path("__nonexistent__")
     )
     win_share = pathlib.Path(r"C:\Program Files\KiCad\10.0\share\kicad")
     posix_share = pathlib.Path("/usr/share/kicad")
 
-    def _pick(env_key: str, *cands: pathlib.Path) -> Optional[str]:
+    def _pick(env_key: str, *cands: pathlib.Path) -> str | None:
         val = os.environ.get(env_key)
         if val and os.path.isdir(val):
             return val
@@ -481,9 +549,27 @@ def resolve_kicad10_libraries(repo_root: Optional[pathlib.Path] = None) -> Dict[
                 return str(c)
         return None
 
-    sym_dir = _pick("KICAD10_SYMBOL_DIR", pack_2a / "kicad-symbols", local_share / "symbols", win_share / "symbols", posix_share / "symbols")
-    fp_dir = _pick("KICAD10_FOOTPRINT_DIR", pack_2a / "kicad-footprints", local_share / "footprints", win_share / "footprints", posix_share / "footprints")
-    step_dir = _pick("KICAD10_3DMODEL_DIR", pack_2a / "kicad-packages3D", local_share / "3dmodels", win_share / "3dmodels", posix_share / "3dmodels")
+    sym_dir = _pick(
+        "KICAD10_SYMBOL_DIR",
+        pack_2a / "kicad-symbols",
+        local_share / "symbols",
+        win_share / "symbols",
+        posix_share / "symbols",
+    )
+    fp_dir = _pick(
+        "KICAD10_FOOTPRINT_DIR",
+        pack_2a / "kicad-footprints",
+        local_share / "footprints",
+        win_share / "footprints",
+        posix_share / "footprints",
+    )
+    step_dir = _pick(
+        "KICAD10_3DMODEL_DIR",
+        pack_2a / "kicad-packages3D",
+        local_share / "3dmodels",
+        win_share / "3dmodels",
+        posix_share / "3dmodels",
+    )
 
     # Link installed KiCad 3D STEP root into gitignored pack-2a directory on Windows/POSIX if absent
     link_target = pack_2a / "kicad-packages3D"
@@ -491,16 +577,20 @@ def resolve_kicad10_libraries(repo_root: Optional[pathlib.Path] = None) -> Dict[
         try:
             pack_2a.mkdir(parents=True, exist_ok=True)
             if sys.platform == "win32":
+                comspec = os.environ.get("COMSPEC", r"C:\Windows\System32\cmd.exe")
                 subprocess.run(
-                    ["cmd", "/c", "mklink", "/J", str(link_target), step_dir],
+                    [comspec, "/c", "mklink", "/J", str(link_target), step_dir],
+                    check=False,
                     capture_output=True,
                     text=True,
                     timeout=10,
                 )
             else:
                 os.symlink(step_dir, link_target)
-        except Exception:
-            pass
+        except (OSError, subprocess.SubprocessError) as exc:
+            sys.stderr.write(
+                f"[kicad_bridge] STEP link notice ({link_target}): {exc}\n"
+            )
 
     return {
         "KICAD10_SYMBOL_DIR": sym_dir,
@@ -510,11 +600,8 @@ def resolve_kicad10_libraries(repo_root: Optional[pathlib.Path] = None) -> Dict[
     }
 
 
-def probe_kicad_ipc() -> Dict[str, Any]:
-    """
-    Channel B: Probe optional live KiCad 10 PCB Editor NNG/Protobuf IPC via `kicad-python`.
-    Fails gracefully to Channel A/C when headless or GUI is closed.
-    """
+def probe_kicad_ipc() -> dict[str, Any]:
+    """Channel B: Probe optional live KiCad 10 PCB Editor IPC (`kicad-python`)."""
     try:
         import kipy  # type: ignore
     except ImportError:
@@ -527,14 +614,16 @@ def probe_kicad_ipc() -> Dict[str, Any]:
 
     try:
         client = kipy.KiCad()
-        ver = str(client.get_version()) if hasattr(client, "get_version") else "connected"
+        ver = (
+            str(client.get_version()) if hasattr(client, "get_version") else "connected"
+        )
         return {
             "library_installed": True,
             "gui_connected": True,
             "kicad_ipc_version": ver,
             "fallback": None,
         }
-    except Exception as exc:
+    except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
         return {
             "library_installed": True,
             "gui_connected": False,
@@ -546,6 +635,7 @@ def probe_kicad_ipc() -> Dict[str, Any]:
 # ============================================================================
 # Channel A: Bidirectional HW-IR <-> KiCad S-Expression Sync + Lock Guard
 # ============================================================================
+
 
 def ensure_external_id_map(con: sqlite3.Connection) -> None:
     """Ensure external_id_map exists in SQLite HW-IR database."""
@@ -568,7 +658,7 @@ def _get_or_bind_hwir_uuid(
     entity_table: str,
     external_system: str,
     external_key: str,
-    candidate_uuid: Optional[str],
+    candidate_uuid: str | None,
     digest: str,
 ) -> str:
     row = con.execute(
@@ -605,7 +695,7 @@ def _ensure_external_mapping(
     )
 
 
-def _extract_fp_ref_and_val(fp_node: list) -> Tuple[str, str]:
+def _extract_fp_ref_and_val(fp_node: list) -> tuple[str, str]:
     ref = ""
     val = ""
     for item in fp_node[1:]:
@@ -625,14 +715,20 @@ def _extract_fp_ref_and_val(fp_node: list) -> Tuple[str, str]:
     return ref, val
 
 
-def _set_fp_at_and_lock(fp_node: list, x_nm: int, y_nm: int, rot_mdeg: int, side: str, locked: bool) -> None:
+def _set_fp_at_and_lock(
+    fp_node: list, x_nm: int, y_nm: int, rot_mdeg: int, side: str, locked: bool
+) -> None:
     layer_name = "F.Cu" if side == "top" else "B.Cu"
     layer_node = _find_child(fp_node, "layer")
     if layer_node is not None and len(layer_node) >= 2:
         layer_node[1] = SStr(layer_name)
 
     at_node = _find_child(fp_node, "at")
-    new_at: List[Any] = [SAtom("at"), SAtom(nm_to_mm_str(x_nm)), SAtom(nm_to_mm_str(y_nm))]
+    new_at: list[Any] = [
+        SAtom("at"),
+        SAtom(nm_to_mm_str(x_nm)),
+        SAtom(nm_to_mm_str(y_nm)),
+    ]
     if rot_mdeg % 360_000 != 0:
         new_at.append(SAtom(mdeg_to_deg_str(rot_mdeg)))
     if at_node is not None:
@@ -641,7 +737,9 @@ def _set_fp_at_and_lock(fp_node: list, x_nm: int, y_nm: int, rot_mdeg: int, side
         fp_node.insert(2, new_at)
 
     # KiCad 8/10 uses `(locked yes)` (or bare `(locked)` in some files); normalize cleanly
-    existing_locked = [idx for idx, it in enumerate(fp_node[1:], 1) if _head_tag(it) == "locked"]
+    existing_locked = [
+        idx for idx, it in enumerate(fp_node[1:], 1) if _head_tag(it) == "locked"
+    ]
     for idx in reversed(existing_locked):
         fp_node.pop(idx)
     if locked:
@@ -651,17 +749,19 @@ def _set_fp_at_and_lock(fp_node: list, x_nm: int, y_nm: int, rot_mdeg: int, side
 def sync_hwir_to_kicad_pcb(
     con: sqlite3.Connection,
     pcb_path: pathlib.Path,
-    echo_ring: Optional[EchoSuppressionRing] = None,
-) -> Dict[str, Any]:
+    echo_ring: EchoSuppressionRing | None = None,
+) -> dict[str, Any]:
     """
     Channel A: Patch an existing `.kicad_pcb` (or create one if missing) from HW-IR SQLite
     while preserving 100% of external_id_map UUID bindings and exact i64 nm coordinates.
     """
-    assert "pcbnew" not in sys.modules
+    _guard_no_pcbnew()
     ensure_external_id_map(con)
     pcb_path = pathlib.Path(pcb_path)
     cur = con.cursor()
-    board = cur.execute("SELECT id, width_nm, height_nm, thickness_nm FROM boards LIMIT 1").fetchone()
+    board = cur.execute(
+        "SELECT id, width_nm, height_nm, thickness_nm FROM boards LIMIT 1"
+    ).fetchone()
     if not board:
         raise ValueError("No board found in HW-IR database")
     board_id = board[0]
@@ -701,13 +801,26 @@ def sync_hwir_to_kicad_pcb(
             [SAtom("generator"), SStr("vajra-dhir-eda")],
             [SAtom("generator_version"), SStr("0.0.2")],
             [SAtom("general"), [SAtom("thickness"), SAtom(nm_to_mm_str(board[3]))]],
-            [SAtom("layers"), [SAtom("0"), SStr("F.Cu"), SAtom("signal")], [SAtom("31"), SStr("B.Cu"), SAtom("signal")], [SAtom("44"), SStr("Edge.Cuts"), SAtom("user")]],
+            [
+                SAtom("layers"),
+                [SAtom("0"), SStr("F.Cu"), SAtom("signal")],
+                [SAtom("31"), SStr("B.Cu"), SAtom("signal")],
+                [SAtom("44"), SStr("Edge.Cuts"), SAtom("user")],
+            ],
             [SAtom("net"), SAtom("0"), SStr("")],
             [
                 SAtom("gr_rect"),
                 [SAtom("start"), SAtom("0"), SAtom("0")],
-                [SAtom("end"), SAtom(nm_to_mm_str(board[1])), SAtom(nm_to_mm_str(board[2]))],
-                [SAtom("stroke"), [SAtom("width"), SAtom("0.15")], [SAtom("type"), SAtom("solid")]],
+                [
+                    SAtom("end"),
+                    SAtom(nm_to_mm_str(board[1])),
+                    SAtom(nm_to_mm_str(board[2])),
+                ],
+                [
+                    SAtom("stroke"),
+                    [SAtom("width"), SAtom("0.15")],
+                    [SAtom("type"), SAtom("solid")],
+                ],
                 [SAtom("fill"), SAtom("none")],
                 [SAtom("layer"), SStr("Edge.Cuts")],
                 [SAtom("uuid"), SStr(new_uuidv7())],
@@ -716,8 +829,8 @@ def sync_hwir_to_kicad_pcb(
         trees = [root]
 
     # Index existing footprints by UUID and Reference
-    fp_by_uuid: Dict[str, list] = {}
-    fp_by_ref: Dict[str, list] = {}
+    fp_by_uuid: dict[str, list] = {}
+    fp_by_ref: dict[str, list] = {}
     for fp in _find_children(root, "footprint"):
         u_node = _find_child(fp, "uuid")
         if u_node and len(u_node) >= 2:
@@ -738,17 +851,28 @@ def sync_hwir_to_kicad_pcb(
         fp_node = fp_by_uuid.get(mapped_uuid or "") or fp_by_ref.get(refdes)
         if fp_node is not None:
             u_node = _find_child(fp_node, "uuid")
-            k_uuid = _atom_or_str_val(u_node[1]) if (u_node and len(u_node) >= 2) else (mapped_uuid or cid)
+            k_uuid = (
+                _atom_or_str_val(u_node[1])
+                if (u_node and len(u_node) >= 2)
+                else (mapped_uuid or cid)
+            )
             if u_node is None:
                 fp_node.insert(3, [SAtom("uuid"), SStr(k_uuid)])
-            _set_fp_at_and_lock(fp_node, int(x_nm), int(y_nm), int(rot_mdeg), str(side), bool(locked))
+            _set_fp_at_and_lock(
+                fp_node, int(x_nm), int(y_nm), int(rot_mdeg), str(side), bool(locked)
+            )
             updated_fps += 1
         else:
             k_uuid = mapped_uuid or cid
             layer = "F.Cu" if side == "top" else "B.Cu"
             fp_low = str(fp_ref or "").lower()
-            pad_nodes: List[Any] = []
-            if "sot-23-6" in fp_low or "essop" in fp_low or "soic" in fp_low or "qfn" in fp_low:
+            pad_nodes: list[Any] = []
+            if (
+                "sot-23-6" in fp_low
+                or "essop" in fp_low
+                or "soic" in fp_low
+                or "qfn" in fp_low
+            ):
                 cnt = 6 if "sot-23-6" in fp_low else (10 if "essop-10" in fp_low else 8)
                 half = cnt // 2
                 for idx_p in range(cnt):
@@ -756,35 +880,80 @@ def sync_hwir_to_kicad_pcb(
                     row_s = -1.2 if idx_p < half else 1.2
                     px = round((col - (half - 1) / 2.0) * 0.95, 3)
                     pnum = str(idx_p + 1)
-                    pad_nodes.append([
-                        SAtom("pad"), SStr(pnum), SAtom("smd"), SAtom("roundrect"),
-                        [SAtom("at"), SAtom(str(px)), SAtom(str(row_s))],
-                        [SAtom("size"), SAtom("0.6"), SAtom("1.0")],
-                        [SAtom("layers"), SStr("F.Cu"), SStr("F.Paste"), SStr("F.Mask")],
-                    ])
+                    pad_nodes.append(
+                        [
+                            SAtom("pad"),
+                            SStr(pnum),
+                            SAtom("smd"),
+                            SAtom("roundrect"),
+                            [SAtom("at"), SAtom(str(px)), SAtom(str(row_s))],
+                            [SAtom("size"), SAtom("0.6"), SAtom("1.0")],
+                            [
+                                SAtom("layers"),
+                                SStr("F.Cu"),
+                                SStr("F.Paste"),
+                                SStr("F.Mask"),
+                            ],
+                        ]
+                    )
             else:
                 pad_nodes = [
                     [
-                        SAtom("pad"), SStr("1"), SAtom("smd"), SAtom("roundrect"),
+                        SAtom("pad"),
+                        SStr("1"),
+                        SAtom("smd"),
+                        SAtom("roundrect"),
                         [SAtom("at"), SAtom("-0.8"), SAtom("0")],
                         [SAtom("size"), SAtom("0.9"), SAtom("0.9")],
-                        [SAtom("layers"), SStr("F.Cu"), SStr("F.Paste"), SStr("F.Mask")],
+                        [
+                            SAtom("layers"),
+                            SStr("F.Cu"),
+                            SStr("F.Paste"),
+                            SStr("F.Mask"),
+                        ],
                     ],
                     [
-                        SAtom("pad"), SStr("2"), SAtom("smd"), SAtom("roundrect"),
+                        SAtom("pad"),
+                        SStr("2"),
+                        SAtom("smd"),
+                        SAtom("roundrect"),
                         [SAtom("at"), SAtom("0.8"), SAtom("0")],
                         [SAtom("size"), SAtom("0.9"), SAtom("0.9")],
-                        [SAtom("layers"), SStr("F.Cu"), SStr("F.Paste"), SStr("F.Mask")],
+                        [
+                            SAtom("layers"),
+                            SStr("F.Cu"),
+                            SStr("F.Paste"),
+                            SStr("F.Mask"),
+                        ],
                     ],
                 ]
-            new_fp: List[Any] = [
+            new_fp: list[Any] = [
                 SAtom("footprint"),
                 SStr(fp_ref),
                 [SAtom("layer"), SStr(layer)],
                 [SAtom("uuid"), SStr(k_uuid)],
-                [SAtom("at"), SAtom(nm_to_mm_str(x_nm)), SAtom(nm_to_mm_str(y_nm)), SAtom(mdeg_to_deg_str(rot_mdeg))],
-                [SAtom("property"), SStr("Reference"), SStr(refdes), [SAtom("at"), SAtom("0"), SAtom("-2")], [SAtom("layer"), SStr("F.SilkS")], [SAtom("uuid"), SStr(new_uuidv7())]],
-                [SAtom("property"), SStr("Value"), SStr(val), [SAtom("at"), SAtom("0"), SAtom("2")], [SAtom("layer"), SStr("F.Fab")], [SAtom("uuid"), SStr(new_uuidv7())]],
+                [
+                    SAtom("at"),
+                    SAtom(nm_to_mm_str(x_nm)),
+                    SAtom(nm_to_mm_str(y_nm)),
+                    SAtom(mdeg_to_deg_str(rot_mdeg)),
+                ],
+                [
+                    SAtom("property"),
+                    SStr("Reference"),
+                    SStr(refdes),
+                    [SAtom("at"), SAtom("0"), SAtom("-2")],
+                    [SAtom("layer"), SStr("F.SilkS")],
+                    [SAtom("uuid"), SStr(new_uuidv7())],
+                ],
+                [
+                    SAtom("property"),
+                    SStr("Value"),
+                    SStr(val),
+                    [SAtom("at"), SAtom("0"), SAtom("2")],
+                    [SAtom("layer"), SStr("F.Fab")],
+                    [SAtom("uuid"), SStr(new_uuidv7())],
+                ],
                 *pad_nodes,
             ]
             if locked:
@@ -795,12 +964,21 @@ def sync_hwir_to_kicad_pcb(
 
     active_refs = {str(c[1]) for c in comps}
     root[:] = [
-        item for item in root
-        if not (isinstance(item, list) and item and _head_tag(item) == "footprint" and (_extract_fp_ref_and_val(item)[0] not in (None, "") and _extract_fp_ref_and_val(item)[0] not in active_refs))
+        item
+        for item in root
+        if not (
+            isinstance(item, list)
+            and item
+            and _head_tag(item) == "footprint"
+            and (
+                _extract_fp_ref_and_val(item)[0] not in (None, "")
+                and _extract_fp_ref_and_val(item)[0] not in active_refs
+            )
+        )
     ]
 
     # Index existing nets in .kicad_pcb by name
-    net_name_to_idx: Dict[str, int] = {}
+    net_name_to_idx: dict[str, int] = {}
     max_net_idx = 0
     for net_node in _find_children(root, "net"):
         if len(net_node) >= 3:
@@ -817,13 +995,23 @@ def sync_hwir_to_kicad_pcb(
         root.append([SAtom("net"), SAtom(str(max_net_idx)), SStr(net_name)])
         return max_net_idx
 
-    seg_by_uuid: Dict[str, list] = {}
+    seg_by_uuid: dict[str, list] = {}
     for seg in _find_children(root, "segment"):
         u_node = _find_child(seg, "uuid")
         if u_node and len(u_node) >= 2:
             seg_by_uuid[_atom_or_str_val(u_node[1])] = seg
 
-    for tid, layer_name, x1_nm, y1_nm, x2_nm, y2_nm, width_nm, locked, net_name in traces:
+    for (
+        tid,
+        layer_name,
+        x1_nm,
+        y1_nm,
+        x2_nm,
+        y2_nm,
+        width_nm,
+        locked,
+        net_name,
+    ) in traces:
         k_uuid = hwir_to_kicad.get(tid, tid)
         seg = seg_by_uuid.get(k_uuid)
         if seg is not None:
@@ -831,26 +1019,46 @@ def sync_hwir_to_kicad_pcb(
             en = _find_child(seg, "end")
             wi = _find_child(seg, "width")
             if st is not None:
-                st[:] = [SAtom("start"), SAtom(nm_to_mm_str(x1_nm)), SAtom(nm_to_mm_str(y1_nm))]
+                st[:] = [
+                    SAtom("start"),
+                    SAtom(nm_to_mm_str(x1_nm)),
+                    SAtom(nm_to_mm_str(y1_nm)),
+                ]
             if en is not None:
-                en[:] = [SAtom("end"), SAtom(nm_to_mm_str(x2_nm)), SAtom(nm_to_mm_str(y2_nm))]
+                en[:] = [
+                    SAtom("end"),
+                    SAtom(nm_to_mm_str(x2_nm)),
+                    SAtom(nm_to_mm_str(y2_nm)),
+                ]
             if wi is not None:
                 wi[:] = [SAtom("width"), SAtom(nm_to_mm_str(width_nm))]
+            for idx_l in reversed(
+                [i for i, it in enumerate(seg[1:], 1) if _head_tag(it) == "locked"]
+            ):
+                seg.pop(idx_l)
+            if locked:
+                seg.append([SAtom("locked"), SAtom("yes")])
         else:
             n_idx = _ensure_pcb_net(str(net_name))
             new_seg = [
                 SAtom("segment"),
-                [SAtom("start"), SAtom(nm_to_mm_str(x1_nm)), SAtom(nm_to_mm_str(y1_nm))],
+                [
+                    SAtom("start"),
+                    SAtom(nm_to_mm_str(x1_nm)),
+                    SAtom(nm_to_mm_str(y1_nm)),
+                ],
                 [SAtom("end"), SAtom(nm_to_mm_str(x2_nm)), SAtom(nm_to_mm_str(y2_nm))],
                 [SAtom("width"), SAtom(nm_to_mm_str(width_nm))],
                 [SAtom("layer"), SStr(str(layer_name))],
                 [SAtom("net"), SAtom(str(n_idx))],
                 [SAtom("uuid"), SStr(k_uuid)],
             ]
+            if locked:
+                new_seg.append([SAtom("locked"), SAtom("yes")])
             root.append(new_seg)
         _ensure_external_mapping(con, tid, "traces", "kicad_pcb", k_uuid, "")
 
-    via_by_uuid: Dict[str, list] = {}
+    via_by_uuid: dict[str, list] = {}
     for via in _find_children(root, "via"):
         u_node = _find_child(via, "uuid")
         if u_node and len(u_node) >= 2:
@@ -862,7 +1070,17 @@ def sync_hwir_to_kicad_pcb(
         if via is not None:
             at_n = _find_child(via, "at")
             if at_n is not None:
-                at_n[:] = [SAtom("at"), SAtom(nm_to_mm_str(x_nm)), SAtom(nm_to_mm_str(y_nm))]
+                at_n[:] = [
+                    SAtom("at"),
+                    SAtom(nm_to_mm_str(x_nm)),
+                    SAtom(nm_to_mm_str(y_nm)),
+                ]
+            for idx_l in reversed(
+                [i for i, it in enumerate(via[1:], 1) if _head_tag(it) == "locked"]
+            ):
+                via.pop(idx_l)
+            if locked:
+                via.append([SAtom("locked"), SAtom("yes")])
         else:
             n_idx = _ensure_pcb_net(str(net_name))
             new_via = [
@@ -874,6 +1092,8 @@ def sync_hwir_to_kicad_pcb(
                 [SAtom("net"), SAtom(str(n_idx))],
                 [SAtom("uuid"), SStr(k_uuid)],
             ]
+            if locked:
+                new_via.append([SAtom("locked"), SAtom("yes")])
             root.append(new_via)
         _ensure_external_mapping(con, vid, "vias", "kicad_pcb", k_uuid, "")
 
@@ -900,14 +1120,14 @@ def sync_kicad_pcb_to_hwir(
     con: sqlite3.Connection,
     pcb_path: pathlib.Path,
     actor_kind: str = "import",
-    echo_ring: Optional[EchoSuppressionRing] = None,
-) -> Dict[str, Any]:
+    echo_ring: EchoSuppressionRing | None = None,
+) -> dict[str, Any]:
     """
     Channel A: Parse `.kicad_pcb` and import/update entities into SQLite HW-IR.
     Honors the 5s EchoSuppressionRing and SQLite `_tx_actor_ctx` human-lock triggers
     (raises KERNEL_LOCK_VIOLATION if non-human actor mutates a locked=1 entity).
     """
-    assert "pcbnew" not in sys.modules
+    _guard_no_pcbnew()
     ensure_external_id_map(con)
     pcb_path = pathlib.Path(pcb_path)
     raw_text = pcb_path.read_text(encoding="utf-8")
@@ -935,7 +1155,9 @@ def sync_kicad_pcb_to_hwir(
         raise ValueError("HW-IR database has no active project/board")
     board_id = board[0]
 
-    net_class_row = cur.execute("SELECT id FROM net_classes WHERE board_id = ? LIMIT 1", (board_id,)).fetchone()
+    net_class_row = cur.execute(
+        "SELECT id FROM net_classes WHERE board_id = ? LIMIT 1", (board_id,)
+    ).fetchone()
     if not net_class_row:
         nc_id = new_uuidv7()
         cur.execute(
@@ -953,7 +1175,7 @@ def sync_kicad_pcb_to_hwir(
     )
 
     # Sync nets
-    kicad_nets: Dict[int, str] = {}
+    kicad_nets: dict[int, str] = {}
     for net_node in _find_children(root, "net"):
         if len(net_node) >= 3:
             net_idx = int(_atom_or_str_val(net_node[1]))
@@ -971,7 +1193,13 @@ def sync_kicad_pcb_to_hwir(
                     INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked, rev_lamport)
                     VALUES (?, ?, ?, ?, 'generic', 0.0, 0, ?, 0, 1)
                     """,
-                    (nid, board_id, net_name, default_nc_id, "human" if actor_kind == "human" else "import"),
+                    (
+                        nid,
+                        board_id,
+                        net_name,
+                        default_nc_id,
+                        "human" if actor_kind == "human" else "import",
+                    ),
                 )
             kicad_nets[net_idx] = nid
 
@@ -983,13 +1211,33 @@ def sync_kicad_pcb_to_hwir(
         if not refdes:
             continue
         u_node = _find_child(fp, "uuid")
-        k_uuid = _atom_or_str_val(u_node[1]) if (u_node and len(u_node) >= 2) else f"fp:{refdes}"
+        k_uuid = (
+            _atom_or_str_val(u_node[1])
+            if (u_node and len(u_node) >= 2)
+            else f"fp:{refdes}"
+        )
         at_node = _find_child(fp, "at")
-        x_nm = mm_to_nm(float(_atom_or_str_val(at_node[1]))) if (at_node and len(at_node) >= 3) else 0
-        y_nm = mm_to_nm(float(_atom_or_str_val(at_node[2]))) if (at_node and len(at_node) >= 3) else 0
-        rot_mdeg = deg_to_mdeg(float(_atom_or_str_val(at_node[3]))) if (at_node and len(at_node) >= 4) else 0
+        x_nm = (
+            mm_to_nm(float(_atom_or_str_val(at_node[1])))
+            if (at_node and len(at_node) >= 3)
+            else 0
+        )
+        y_nm = (
+            mm_to_nm(float(_atom_or_str_val(at_node[2])))
+            if (at_node and len(at_node) >= 3)
+            else 0
+        )
+        rot_mdeg = (
+            deg_to_mdeg(float(_atom_or_str_val(at_node[3])))
+            if (at_node and len(at_node) >= 4)
+            else 0
+        )
         layer_node = _find_child(fp, "layer")
-        layer_str = _atom_or_str_val(layer_node[1]) if (layer_node and len(layer_node) >= 2) else "F.Cu"
+        layer_str = (
+            _atom_or_str_val(layer_node[1])
+            if (layer_node and len(layer_node) >= 2)
+            else "F.Cu"
+        )
         side = "bottom" if layer_str.startswith("B.") else "top"
         locked_in_file = 1 if _find_child(fp, "locked") is not None else 0
 
@@ -1030,7 +1278,9 @@ def sync_kicad_pcb_to_hwir(
                     (x_nm, y_nm, rot_mdeg, side, value_str or refdes, fp_ref, cid),
                 )
                 updated_comps += 1
-            _ensure_external_mapping(con, cid, "components", "kicad_pcb", k_uuid, digest)
+            _ensure_external_mapping(
+                con, cid, "components", "kicad_pcb", k_uuid, digest
+            )
         else:
             cid = new_uuidv7()
             pkg = fp_ref.split(":")[-1] if ":" in fp_ref else fp_ref
@@ -1060,7 +1310,9 @@ def sync_kicad_pcb_to_hwir(
                     "kicad_import_lock" if locked_in_file else None,
                 ),
             )
-            _ensure_external_mapping(con, cid, "components", "kicad_pcb", k_uuid, digest)
+            _ensure_external_mapping(
+                con, cid, "components", "kicad_pcb", k_uuid, digest
+            )
             imported_comps += 1
 
     # Sync segments (traces)
@@ -1084,14 +1336,21 @@ def sync_kicad_pcb_to_hwir(
         net_id = kicad_nets.get(net_idx) or kicad_nets.get(0)
         if not net_id:
             continue
-        k_uuid = _atom_or_str_val(u_node[1]) if (u_node and len(u_node) >= 2) else f"seg:{x1_nm}:{y1_nm}:{x2_nm}:{y2_nm}:{layer_str}"
+        k_uuid = (
+            _atom_or_str_val(u_node[1])
+            if (u_node and len(u_node) >= 2)
+            else f"seg:{x1_nm}:{y1_nm}:{x2_nm}:{y2_nm}:{layer_str}"
+        )
         existing_map = cur.execute(
             "SELECT hwir_uuid FROM external_id_map WHERE external_system = 'kicad_pcb' AND external_key = ?",
             (k_uuid,),
         ).fetchone()
         if existing_map:
             tid = str(existing_map[0])
-            existing_tr = cur.execute("SELECT x1_nm, y1_nm, x2_nm, y2_nm, width_nm FROM traces WHERE id = ?", (tid,)).fetchone()
+            existing_tr = cur.execute(
+                "SELECT x1_nm, y1_nm, x2_nm, y2_nm, width_nm FROM traces WHERE id = ?",
+                (tid,),
+            ).fetchone()
             if existing_tr and (
                 int(existing_tr[0]) != x1_nm
                 or int(existing_tr[1]) != y1_nm
@@ -1111,7 +1370,18 @@ def sync_kicad_pcb_to_hwir(
                 INSERT INTO traces (id, board_id, net_id, layer_name, x1_nm, y1_nm, x2_nm, y2_nm, width_nm, provenance, locked, rev_lamport)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1)
                 """,
-                (tid, board_id, net_id, layer_str, x1_nm, y1_nm, x2_nm, y2_nm, w_nm, "human" if actor_kind == "human" else "import"),
+                (
+                    tid,
+                    board_id,
+                    net_id,
+                    layer_str,
+                    x1_nm,
+                    y1_nm,
+                    x2_nm,
+                    y2_nm,
+                    w_nm,
+                    "human" if actor_kind == "human" else "import",
+                ),
             )
             _ensure_external_mapping(con, tid, "traces", "kicad_pcb", k_uuid, digest)
             imported_traces += 1
@@ -1137,15 +1407,24 @@ def sync_kicad_pcb_to_hwir(
         net_id = kicad_nets.get(net_idx) or kicad_nets.get(0)
         if not net_id or dia_nm <= drill_nm:
             continue
-        k_uuid = _atom_or_str_val(u_node[1]) if (u_node and len(u_node) >= 2) else f"via:{x_nm}:{y_nm}"
+        k_uuid = (
+            _atom_or_str_val(u_node[1])
+            if (u_node and len(u_node) >= 2)
+            else f"via:{x_nm}:{y_nm}"
+        )
         existing_map = cur.execute(
             "SELECT hwir_uuid FROM external_id_map WHERE external_system = 'kicad_pcb' AND external_key = ?",
             (k_uuid,),
         ).fetchone()
         if existing_map:
             vid = str(existing_map[0])
-            existing_v = cur.execute("SELECT x_nm, y_nm, diameter_nm, drill_nm FROM vias WHERE id = ?", (vid,)).fetchone()
-            if existing_v and (int(existing_v[0]) != x_nm or int(existing_v[1]) != y_nm):
+            existing_v = cur.execute(
+                "SELECT x_nm, y_nm, diameter_nm, drill_nm FROM vias WHERE id = ?",
+                (vid,),
+            ).fetchone()
+            if existing_v and (
+                int(existing_v[0]) != x_nm or int(existing_v[1]) != y_nm
+            ):
                 cur.execute(
                     "UPDATE vias SET x_nm = ?, y_nm = ?, diameter_nm = ?, drill_nm = ?, rev_lamport = rev_lamport + 1 WHERE id = ?",
                     (x_nm, y_nm, dia_nm, drill_nm, vid),
@@ -1158,13 +1437,26 @@ def sync_kicad_pcb_to_hwir(
                 INSERT INTO vias (id, board_id, net_id, x_nm, y_nm, drill_nm, diameter_nm, start_layer, end_layer, via_kind, provenance, locked, rev_lamport)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'through', ?, 0, 1)
                 """,
-                (vid, board_id, net_id, x_nm, y_nm, drill_nm, dia_nm, s_layer, e_layer, "human" if actor_kind == "human" else "import"),
+                (
+                    vid,
+                    board_id,
+                    net_id,
+                    x_nm,
+                    y_nm,
+                    drill_nm,
+                    dia_nm,
+                    s_layer,
+                    e_layer,
+                    "human" if actor_kind == "human" else "import",
+                ),
             )
             _ensure_external_mapping(con, vid, "vias", "kicad_pcb", k_uuid, digest)
             imported_vias += 1
 
     # Reset actor context back to fail-closed readonly_untrusted default
-    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+    cur.execute(
+        "UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1"
+    )
     con.commit()
 
     return {
@@ -1183,10 +1475,10 @@ def sync_kicad_sch_to_hwir(
     con: sqlite3.Connection,
     sch_path: pathlib.Path,
     actor_kind: str = "import",
-    echo_ring: Optional[EchoSuppressionRing] = None,
-) -> Dict[str, Any]:
+    echo_ring: EchoSuppressionRing | None = None,
+) -> dict[str, Any]:
     """Channel A: Losslessly parse `.kicad_sch` symbols, pins, wires, junctions, labels, and hierarchical sheets."""
-    assert "pcbnew" not in sys.modules
+    _guard_no_pcbnew()
     ensure_external_id_map(con)
     sch_path = pathlib.Path(sch_path)
     raw_text = sch_path.read_text(encoding="utf-8")
@@ -1205,9 +1497,15 @@ def sync_kicad_sch_to_hwir(
         raise ValueError(f"Not a valid KiCad schematic S-expression: {sch_path}")
 
     try:
-        from .kicad_sch_compiler import apply_sch_graph_to_hwir, parse_kicad_schematic_graph
+        from .kicad_sch_compiler import (
+            apply_sch_graph_to_hwir,
+            parse_kicad_schematic_graph,
+        )
     except ImportError:
-        from kicad_sch_compiler import apply_sch_graph_to_hwir, parse_kicad_schematic_graph  # type: ignore
+        from kicad_sch_compiler import (  # type: ignore
+            apply_sch_graph_to_hwir,
+            parse_kicad_schematic_graph,
+        )
 
     graph = parse_kicad_schematic_graph(
         raw_text,
@@ -1233,16 +1531,20 @@ def sync_kicad_sch_to_hwir(
 def sync_hwir_to_kicad_sch(
     con: sqlite3.Connection,
     sch_path: pathlib.Path,
-    echo_ring: Optional[EchoSuppressionRing] = None,
-) -> Dict[str, Any]:
+    echo_ring: EchoSuppressionRing | None = None,
+) -> dict[str, Any]:
     """Channel A: Materialize HW-IR components & pin-anchored net wires cleanly into `.kicad_sch`."""
-    assert "pcbnew" not in sys.modules
+    _guard_no_pcbnew()
     ensure_external_id_map(con)
     sch_path = pathlib.Path(sch_path)
     cur = con.cursor()
     board = cur.execute("SELECT id FROM boards LIMIT 1").fetchone()
     if not board:
-        return {"direction": "hwir_to_kicad_sch", "sch_path": str(sch_path), "sha256": ""}
+        return {
+            "direction": "hwir_to_kicad_sch",
+            "sch_path": str(sch_path),
+            "sha256": "",
+        }
     board_id = board[0]
     comps = cur.execute(
         "SELECT id, refdes, value_str, footprint_ref, x_nm, y_nm FROM components WHERE board_id = ? AND COALESCE(deleted, 0) = 0 ORDER BY refdes",
@@ -1251,12 +1553,26 @@ def sync_hwir_to_kicad_sch(
 
     if sch_path.is_file():
         trees = parse_sexpr(sch_path.read_text(encoding="utf-8"))
-        root = trees[0] if trees else [SAtom("kicad_sch"), [SAtom("version"), SAtom("20250114")], [SAtom("generator"), SStr("vajra-dhir-eda")]]
+        root = (
+            trees[0]
+            if trees
+            else [
+                SAtom("kicad_sch"),
+                [SAtom("version"), SAtom("20250114")],
+                [SAtom("generator"), SStr("vajra-dhir-eda")],
+            ]
+        )
     else:
-        root = [SAtom("kicad_sch"), [SAtom("version"), SAtom("20250114")], [SAtom("generator"), SStr("vajra-dhir-eda")], [SAtom("uuid"), SStr(new_uuidv7())], [SAtom("paper"), SStr("A4")]]
+        root = [
+            SAtom("kicad_sch"),
+            [SAtom("version"), SAtom("20250114")],
+            [SAtom("generator"), SStr("vajra-dhir-eda")],
+            [SAtom("uuid"), SStr(new_uuidv7())],
+            [SAtom("paper"), SStr("A4")],
+        ]
 
-    existing_refs: Dict[str, list] = {}
-    sym_pos_by_ref: Dict[str, Tuple[float, float]] = {}
+    existing_refs: dict[str, list] = {}
+    sym_pos_by_ref: dict[str, tuple[float, float]] = {}
     for sym in _find_children(root, "symbol"):
         ref_p = _find_property(sym, "Reference")
         if ref_p and len(ref_p) >= 3:
@@ -1264,12 +1580,27 @@ def sync_hwir_to_kicad_sch(
             existing_refs[rname] = sym
             at_n = _find_child(sym, "at")
             if at_n and len(at_n) >= 3:
-                sym_pos_by_ref[rname] = (float(_atom_or_str_val(at_n[1])), float(_atom_or_str_val(at_n[2])))
+                sym_pos_by_ref[rname] = (
+                    float(_atom_or_str_val(at_n[1])),
+                    float(_atom_or_str_val(at_n[2])),
+                )
 
     active_refs = {str(c[1]) for c in comps}
     root[:] = [
-        item for item in root
-        if not (isinstance(item, list) and item and _head_tag(item) == "symbol" and _find_property(item, "Reference") and len(_find_property(item, "Reference")) >= 3 and _atom_or_str_val(_find_property(item, "Reference")[2]) not in active_refs and not _atom_or_str_val(_find_property(item, "Reference")[2]).startswith("#"))
+        item
+        for item in root
+        if not (
+            isinstance(item, list)
+            and item
+            and _head_tag(item) == "symbol"
+            and _find_property(item, "Reference")
+            and len(_find_property(item, "Reference")) >= 3
+            and _atom_or_str_val(_find_property(item, "Reference")[2])
+            not in active_refs
+            and not _atom_or_str_val(_find_property(item, "Reference")[2]).startswith(
+                "#"
+            )
+        )
     ]
 
     added_syms = 0
@@ -1284,7 +1615,19 @@ def sync_hwir_to_kicad_sch(
             if fp_p and len(fp_p) >= 3 and fp_ref:
                 fp_p[2] = SStr(str(fp_ref))
             continue
-        lib_id = "Device:C" if refdes.startswith("C") else ("Device:L" if refdes.startswith("L") else ("Device:D" if refdes.startswith("D") else ("Device:R" if refdes.startswith("R") else "Device:U")))
+        lib_id = (
+            "Device:C"
+            if refdes.startswith("C")
+            else (
+                "Device:L"
+                if refdes.startswith("L")
+                else (
+                    "Device:D"
+                    if refdes.startswith("D")
+                    else ("Device:R" if refdes.startswith("R") else "Device:U")
+                )
+            )
+        )
         sym_uuid = new_uuidv7()
         sym_pos_by_ref[refdes] = (sx, sy)
         new_sym = [
@@ -1293,9 +1636,24 @@ def sync_hwir_to_kicad_sch(
             [SAtom("at"), SAtom(str(sx)), SAtom(str(sy)), SAtom("0")],
             [SAtom("unit"), SAtom("1")],
             [SAtom("uuid"), SStr(sym_uuid)],
-            [SAtom("property"), SStr("Reference"), SStr(refdes), [SAtom("at"), SAtom(str(sx)), SAtom(str(sy - 3.81)), SAtom("0")]],
-            [SAtom("property"), SStr("Value"), SStr(str(val or "")), [SAtom("at"), SAtom(str(sx)), SAtom(str(sy + 3.81)), SAtom("0")]],
-            [SAtom("property"), SStr("Footprint"), SStr(str(fp_ref or "")), [SAtom("at"), SAtom(str(sx)), SAtom(str(sy + 6.35)), SAtom("0")]],
+            [
+                SAtom("property"),
+                SStr("Reference"),
+                SStr(refdes),
+                [SAtom("at"), SAtom(str(sx)), SAtom(str(sy - 3.81)), SAtom("0")],
+            ],
+            [
+                SAtom("property"),
+                SStr("Value"),
+                SStr(str(val or "")),
+                [SAtom("at"), SAtom(str(sx)), SAtom(str(sy + 3.81)), SAtom("0")],
+            ],
+            [
+                SAtom("property"),
+                SStr("Footprint"),
+                SStr(str(fp_ref or "")),
+                [SAtom("at"), SAtom(str(sx)), SAtom(str(sy + 6.35)), SAtom("0")],
+            ],
             [SAtom("pin"), SStr("1"), [SAtom("uuid"), SStr(new_uuidv7())]],
             [SAtom("pin"), SStr("2"), [SAtom("uuid"), SStr(new_uuidv7())]],
         ]
@@ -1330,18 +1688,30 @@ def sync_hwir_to_kicad_sch(
         px = round(sx + pin_dx, 2)
         py = round(sy + pin_dy, 2)
         stub_end_x = round(px + (-5.08 if pin_dx < 0 else 5.08), 2)
-        root.append([
-            SAtom("wire"),
-            [SAtom("pts"), [SAtom("xy"), SAtom(str(px)), SAtom(str(py))], [SAtom("xy"), SAtom(str(stub_end_x)), SAtom(str(py))]],
-            [SAtom("stroke"), [SAtom("width"), SAtom("0.15")], [SAtom("type"), SAtom("default")]],
-            [SAtom("uuid"), SStr(new_uuidv7())],
-        ])
-        root.append([
-            SAtom("label"),
-            SStr(str(net_name)),
-            [SAtom("at"), SAtom(str(stub_end_x)), SAtom(str(py)), SAtom("0")],
-            [SAtom("uuid"), SStr(new_uuidv7())],
-        ])
+        root.append(
+            [
+                SAtom("wire"),
+                [
+                    SAtom("pts"),
+                    [SAtom("xy"), SAtom(str(px)), SAtom(str(py))],
+                    [SAtom("xy"), SAtom(str(stub_end_x)), SAtom(str(py))],
+                ],
+                [
+                    SAtom("stroke"),
+                    [SAtom("width"), SAtom("0.15")],
+                    [SAtom("type"), SAtom("default")],
+                ],
+                [SAtom("uuid"), SStr(new_uuidv7())],
+            ]
+        )
+        root.append(
+            [
+                SAtom("label"),
+                SStr(str(net_name)),
+                [SAtom("at"), SAtom(str(stub_end_x)), SAtom(str(py)), SAtom("0")],
+                [SAtom("uuid"), SStr(new_uuidv7())],
+            ]
+        )
         existing_labels.add(net_name)
         anchored_wires += 1
 
@@ -1361,15 +1731,17 @@ def sync_hwir_to_kicad_sch(
 # Channel C: Supervised `kicad-cli` Worker + Canonical Findings + CasStore
 # ============================================================================
 
+
 def _run_kicad_cli(
-    args: List[str],
-    cwd: Optional[pathlib.Path] = None,
+    args: list[str],
+    cwd: pathlib.Path | None = None,
     timeout_sec: float = DEFAULT_CLI_TIMEOUT_SEC,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     cli_info = find_kicad_cli()
     if not cli_info.get("installed") or not cli_info.get("path"):
         raise FileNotFoundError(
-            cli_info.get("error") or f"kicad-cli missing. Install via: {INSTALL_KICAD_CMD}"
+            cli_info.get("error")
+            or f"kicad-cli missing. Install via: {INSTALL_KICAD_CMD}"
         )
     cmd = [cli_info["path"], *args]
     libs = resolve_kicad10_libraries()
@@ -1377,13 +1749,16 @@ def _run_kicad_cli(
     for k in ("KICAD10_SYMBOL_DIR", "KICAD10_FOOTPRINT_DIR", "KICAD10_3DMODEL_DIR"):
         if libs.get(k):
             env.setdefault(k, libs[k])
-    with tempfile.TemporaryDirectory(prefix="vd_kcfg_") as cfg_tmp, SupervisedProcessGroup() as sup:
+    with (
+        tempfile.TemporaryDirectory(prefix="vd_kcfg_") as cfg_tmp,
+        SupervisedProcessGroup() as sup,
+    ):
         # Isolate KiCad user config dir & detach stdin so Windows GUI/first-run dialogs never hang headless runs
         env["KICAD_CONFIG_HOME"] = cfg_tmp
         orig_spawn = sup.spawn
 
         def _spawn_captured() -> subprocess.Popen:
-            kwargs: Dict[str, Any] = {
+            kwargs: dict[str, Any] = {
                 "cwd": str(cwd) if cwd else None,
                 "env": env,
                 "stdin": subprocess.DEVNULL,
@@ -1394,8 +1769,11 @@ def _run_kicad_cli(
                 proc = subprocess.Popen(cmd, **kwargs)
                 if sup._job_handle and sup._k32 is not None:
                     import ctypes
-                    import ctypes.wintypes as wintypes
-                    if not sup._k32.AssignProcessToJobObject(sup._job_handle, wintypes.HANDLE(int(proc._handle))):
+                    from ctypes import wintypes
+
+                    if not sup._k32.AssignProcessToJobObject(
+                        sup._job_handle, wintypes.HANDLE(int(proc._handle))
+                    ):
                         err = ctypes.get_last_error()
                         proc.kill()
                         raise OSError(err, "AssignProcessToJobObject failed")
@@ -1407,10 +1785,12 @@ def _run_kicad_cli(
         proc = _spawn_captured()
         try:
             out_b, err_b = proc.communicate(timeout=timeout_sec)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             proc.kill()
             out_b, err_b = proc.communicate()
-            raise TimeoutError(f"kicad-cli timed out after {timeout_sec}s: {' '.join(args)}")
+            raise TimeoutError(
+                f"kicad-cli timed out after {timeout_sec}s: {' '.join(args)}"
+            ) from exc
 
         stdout = (out_b or b"").decode("utf-8", errors="replace")
         stderr = (err_b or b"").decode("utf-8", errors="replace")
@@ -1424,11 +1804,11 @@ def _run_kicad_cli(
 
 
 def _normalize_violations(
-    raw_report: Dict[str, Any],
-    con: Optional[sqlite3.Connection],
+    raw_report: dict[str, Any],
+    con: sqlite3.Connection | None,
     external_system: str,
-) -> List[Dict[str, Any]]:
-    ext_map: Dict[str, str] = {}
+) -> list[dict[str, Any]]:
+    ext_map: dict[str, str] = {}
     if con is not None:
         try:
             rows = con.execute(
@@ -1439,9 +1819,9 @@ def _normalize_violations(
         except sqlite3.Error:
             ext_map = {}
 
-    findings: List[Dict[str, Any]] = []
+    findings: list[dict[str, Any]] = []
 
-    def _collect(items: List[Dict[str, Any]]) -> None:
+    def _collect(items: list[dict[str, Any]]) -> None:
         for v in items or []:
             sev = str(v.get("severity", "warning")).lower()
             if sev not in ("error", "warning", "info"):
@@ -1458,13 +1838,15 @@ def _normalize_violations(
                 pos = first_item.get("pos") or {}
                 if "x" in pos and "y" in pos:
                     pos_nm = {"x_nm": mm_to_nm(pos["x"]), "y_nm": mm_to_nm(pos["y"])}
-            findings.append({
-                "entity_uuid": primary_uuid,
-                "severity": sev,
-                "rule_id": rule_id,
-                "message": msg,
-                "pos_nm": pos_nm,
-            })
+            findings.append(
+                {
+                    "entity_uuid": primary_uuid,
+                    "severity": sev,
+                    "rule_id": rule_id,
+                    "message": msg,
+                    "pos_nm": pos_nm,
+                }
+            )
 
     _collect(raw_report.get("violations") or [])
     _collect(raw_report.get("unconnected_items") or [])
@@ -1482,7 +1864,7 @@ class KiCad10Bridge:
         self.cas = CasStore(cas_dir)
         self.echo_ring = EchoSuppressionRing()
 
-    def status(self) -> Dict[str, Any]:
+    def status(self) -> dict[str, Any]:
         return {
             "engine": "kicad10-3channel-bridge",
             "pcbnew_in_process": "pcbnew" in sys.modules,
@@ -1496,15 +1878,21 @@ class KiCad10Bridge:
             "libraries": resolve_kicad10_libraries(),
         }
 
-    def run_erc(self, sch_path: pathlib.Path, con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
+    def run_erc(
+        self, sch_path: pathlib.Path, con: sqlite3.Connection | None = None
+    ) -> dict[str, Any]:
         sch_path = pathlib.Path(sch_path).resolve()
         if not sch_path.is_file():
             raise FileNotFoundError(f"Schematic file not found: {sch_path}")
         with tempfile.TemporaryDirectory(prefix="vd_erc_") as tmp:
             out_json = pathlib.Path(tmp) / "erc_report.json"
-            proc_res = _run_kicad_cli(["sch", "erc", "--format", "json", "-o", str(out_json), str(sch_path)])
+            proc_res = _run_kicad_cli(
+                ["sch", "erc", "--format", "json", "-o", str(out_json), str(sch_path)]
+            )
             if not out_json.is_file():
-                raise RuntimeError(f"kicad-cli sch erc failed (rc={proc_res['returncode']}): {proc_res['stderr']}")
+                raise RuntimeError(
+                    f"kicad-cli sch erc failed (rc={proc_res['returncode']}): {proc_res['stderr']}"
+                )
             raw_report = json.loads(out_json.read_text(encoding="utf-8"))
             cas_meta = self.cas.put_file(out_json)
 
@@ -1523,15 +1911,21 @@ class KiCad10Bridge:
             "cas_artifact": cas_meta,
         }
 
-    def run_drc(self, pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
+    def run_drc(
+        self, pcb_path: pathlib.Path, con: sqlite3.Connection | None = None
+    ) -> dict[str, Any]:
         pcb_path = pathlib.Path(pcb_path).resolve()
         if not pcb_path.is_file():
             raise FileNotFoundError(f"PCB file not found: {pcb_path}")
         with tempfile.TemporaryDirectory(prefix="vd_drc_") as tmp:
             out_json = pathlib.Path(tmp) / "drc_report.json"
-            proc_res = _run_kicad_cli(["pcb", "drc", "--format", "json", "-o", str(out_json), str(pcb_path)])
+            proc_res = _run_kicad_cli(
+                ["pcb", "drc", "--format", "json", "-o", str(out_json), str(pcb_path)]
+            )
             if not out_json.is_file():
-                raise RuntimeError(f"kicad-cli pcb drc failed (rc={proc_res['returncode']}): {proc_res['stderr']}")
+                raise RuntimeError(
+                    f"kicad-cli pcb drc failed (rc={proc_res['returncode']}): {proc_res['stderr']}"
+                )
             raw_report = json.loads(out_json.read_text(encoding="utf-8"))
             cas_meta = self.cas.put_file(out_json)
 
@@ -1550,21 +1944,34 @@ class KiCad10Bridge:
             "cas_artifact": cas_meta,
         }
 
-    def export_netlist(self, sch_path: pathlib.Path) -> Dict[str, Any]:
+    def export_netlist(self, sch_path: pathlib.Path) -> dict[str, Any]:
         sch_path = pathlib.Path(sch_path).resolve()
         if not sch_path.is_file():
             raise FileNotFoundError(f"Schematic file not found: {sch_path}")
         with tempfile.TemporaryDirectory(prefix="vd_net_") as tmp:
             out_net = pathlib.Path(tmp) / "netlist.net"
-            proc_res = _run_kicad_cli(["sch", "export", "netlist", "--format", "kicadsexpr", "-o", str(out_net), str(sch_path)])
+            proc_res = _run_kicad_cli(
+                [
+                    "sch",
+                    "export",
+                    "netlist",
+                    "--format",
+                    "kicadsexpr",
+                    "-o",
+                    str(out_net),
+                    str(sch_path),
+                ]
+            )
             if proc_res["returncode"] != 0 or not out_net.is_file():
-                raise RuntimeError(f"kicad-cli netlist export failed: {proc_res['stderr']}")
+                raise RuntimeError(
+                    f"kicad-cli netlist export failed: {proc_res['stderr']}"
+                )
             net_text = out_net.read_text(encoding="utf-8")
             cas_meta = self.cas.put_file(out_net)
 
         trees = parse_sexpr(net_text)
-        nets: List[Dict[str, Any]] = []
-        components: List[Dict[str, str]] = []
+        nets: list[dict[str, Any]] = []
+        components: list[dict[str, str]] = []
         if trees:
             root = trees[0]
             comps_blk = _find_child(root, "components")
@@ -1573,11 +1980,19 @@ class KiCad10Bridge:
                     ref_n = _find_child(c, "ref")
                     val_n = _find_child(c, "value")
                     fp_n = _find_child(c, "footprint")
-                    components.append({
-                        "ref": _atom_or_str_val(ref_n[1]) if (ref_n and len(ref_n) >= 2) else "",
-                        "value": _atom_or_str_val(val_n[1]) if (val_n and len(val_n) >= 2) else "",
-                        "footprint": _atom_or_str_val(fp_n[1]) if (fp_n and len(fp_n) >= 2) else "",
-                    })
+                    components.append(
+                        {
+                            "ref": _atom_or_str_val(ref_n[1])
+                            if (ref_n and len(ref_n) >= 2)
+                            else "",
+                            "value": _atom_or_str_val(val_n[1])
+                            if (val_n and len(val_n) >= 2)
+                            else "",
+                            "footprint": _atom_or_str_val(fp_n[1])
+                            if (fp_n and len(fp_n) >= 2)
+                            else "",
+                        }
+                    )
             nets_blk = _find_child(root, "nets")
             if nets_blk:
                 for n in _find_children(nets_blk, "net"):
@@ -1586,14 +2001,24 @@ class KiCad10Bridge:
                     for nd in _find_children(n, "node"):
                         rn = _find_child(nd, "ref")
                         pn = _find_child(nd, "pin")
-                        nodes.append({
-                            "ref": _atom_or_str_val(rn[1]) if (rn and len(rn) >= 2) else "",
-                            "pin": _atom_or_str_val(pn[1]) if (pn and len(pn) >= 2) else "",
-                        })
-                    nets.append({
-                        "name": _atom_or_str_val(name_n[1]) if (name_n and len(name_n) >= 2) else "",
-                        "nodes": nodes,
-                    })
+                        nodes.append(
+                            {
+                                "ref": _atom_or_str_val(rn[1])
+                                if (rn and len(rn) >= 2)
+                                else "",
+                                "pin": _atom_or_str_val(pn[1])
+                                if (pn and len(pn) >= 2)
+                                else "",
+                            }
+                        )
+                    nets.append(
+                        {
+                            "name": _atom_or_str_val(name_n[1])
+                            if (name_n and len(name_n) >= 2)
+                            else "",
+                            "nodes": nodes,
+                        }
+                    )
 
         return {
             "success": True,
@@ -1606,24 +2031,30 @@ class KiCad10Bridge:
             "cas_artifact": cas_meta,
         }
 
-    def export_gerbers_and_drill(self, pcb_path: pathlib.Path) -> Dict[str, Any]:
+    def export_gerbers_and_drill(self, pcb_path: pathlib.Path) -> dict[str, Any]:
         pcb_path = pathlib.Path(pcb_path).resolve()
         if not pcb_path.is_file():
             raise FileNotFoundError(f"PCB file not found: {pcb_path}")
         with tempfile.TemporaryDirectory(prefix="vd_gerb_") as tmp:
             out_dir = pathlib.Path(tmp) / "fab"
             out_dir.mkdir(parents=True, exist_ok=True)
-            g_res = _run_kicad_cli(["pcb", "export", "gerbers", "-o", str(out_dir) + os.sep, str(pcb_path)])
+            g_res = _run_kicad_cli(
+                ["pcb", "export", "gerbers", "-o", str(out_dir) + os.sep, str(pcb_path)]
+            )
             if g_res["returncode"] != 0:
                 raise RuntimeError(f"kicad-cli gerbers failed: {g_res['stderr']}")
-            d_res = _run_kicad_cli(["pcb", "export", "drill", "-o", str(out_dir) + os.sep, str(pcb_path)])
+            d_res = _run_kicad_cli(
+                ["pcb", "export", "drill", "-o", str(out_dir) + os.sep, str(pcb_path)]
+            )
             if d_res["returncode"] != 0:
                 raise RuntimeError(f"kicad-cli drill failed: {d_res['stderr']}")
             artifacts = []
             for f in sorted(out_dir.iterdir()):
                 if f.is_file() and f.stat().st_size > 0:
                     artifacts.append(self.cas.put_file(f))
-            manifest_bytes = json.dumps({"pcb": pcb_path.name, "files": artifacts}, indent=2).encode("utf-8")
+            manifest_bytes = json.dumps(
+                {"pcb": pcb_path.name, "files": artifacts}, indent=2
+            ).encode("utf-8")
             manifest_cas = self.cas.put_bytes(manifest_bytes, ext=".json")
         return {
             "success": len(artifacts) > 0,
@@ -1634,7 +2065,7 @@ class KiCad10Bridge:
             "cas_artifact": manifest_cas,
         }
 
-    def export_gerbers_with_contents(self, pcb_path: pathlib.Path) -> Dict[str, Any]:
+    def export_gerbers_with_contents(self, pcb_path: pathlib.Path) -> dict[str, Any]:
         pcb_path = pathlib.Path(pcb_path).resolve()
         if not pcb_path.is_file():
             raise FileNotFoundError(f"PCB file not found: {pcb_path}")
@@ -1642,22 +2073,53 @@ class KiCad10Bridge:
         with tempfile.TemporaryDirectory(prefix="vd_gerb_txt_") as tmp:
             out_dir = pathlib.Path(tmp) / "fab"
             out_dir.mkdir(parents=True, exist_ok=True)
-            g_res = _run_kicad_cli(["pcb", "export", "gerbers", "-o", str(out_dir) + os.sep, str(pcb_path)])
+            g_res = _run_kicad_cli(
+                ["pcb", "export", "gerbers", "-o", str(out_dir) + os.sep, str(pcb_path)]
+            )
             if g_res["returncode"] != 0:
                 raise RuntimeError(f"kicad-cli gerbers failed: {g_res['stderr']}")
-            d_res = _run_kicad_cli(["pcb", "export", "drill", "-o", str(out_dir) + os.sep, str(pcb_path)])
+            d_res = _run_kicad_cli(
+                ["pcb", "export", "drill", "-o", str(out_dir) + os.sep, str(pcb_path)]
+            )
             if d_res["returncode"] != 0:
                 raise RuntimeError(f"kicad-cli drill failed: {d_res['stderr']}")
             files_out = []
             for f in sorted(out_dir.iterdir()):
-                if f.is_file() and f.stat().st_size > 0 and f.suffix.lower() in (".gbr", ".drl", ".gko", ".gm1", ".gm2", ".gtl", ".gbl", ".gts", ".gbs", ".gto", ".gbo", ".gtp", ".gbp", ".g1", ".g2", ".g3", ".g4"):
+                if (
+                    f.is_file()
+                    and f.stat().st_size > 0
+                    and f.suffix.lower()
+                    in (
+                        ".gbr",
+                        ".drl",
+                        ".gko",
+                        ".gm1",
+                        ".gm2",
+                        ".gtl",
+                        ".gbl",
+                        ".gts",
+                        ".gbs",
+                        ".gto",
+                        ".gbo",
+                        ".gtp",
+                        ".gbp",
+                        ".g1",
+                        ".g2",
+                        ".g3",
+                        ".g4",
+                    )
+                ):
                     meta = self.cas.put_file(f)
-                    files_out.append({
-                        "filename": f.name,
-                        "sha256": meta["sha256"],
-                        "bytes": meta.get("bytes", meta.get("size_bytes", f.stat().st_size)),
-                        "content": f.read_text(encoding="utf-8", errors="replace"),
-                    })
+                    files_out.append(
+                        {
+                            "filename": f.name,
+                            "sha256": meta["sha256"],
+                            "bytes": meta.get(
+                                "bytes", meta.get("size_bytes", f.stat().st_size)
+                            ),
+                            "content": f.read_text(encoding="utf-8", errors="replace"),
+                        }
+                    )
         return {
             "success": len(files_out) > 0,
             "channel": "C:kicad-cli",
@@ -1667,14 +2129,20 @@ class KiCad10Bridge:
             "files": files_out,
         }
 
-    def export_ipc2581(self, pcb_path: pathlib.Path) -> Dict[str, Any]:
+    def export_ipc2581(self, pcb_path: pathlib.Path) -> dict[str, Any]:
         pcb_path = pathlib.Path(pcb_path).resolve()
         if not pcb_path.is_file():
             raise FileNotFoundError(f"PCB file not found: {pcb_path}")
         with tempfile.TemporaryDirectory(prefix="vd_ipc2581_") as tmp:
             out_xml = pathlib.Path(tmp) / f"{pcb_path.stem}.xml"
-            res = _run_kicad_cli(["pcb", "export", "ipc2581", "-o", str(out_xml), str(pcb_path)])
-            if res["returncode"] != 0 or not out_xml.is_file() or out_xml.stat().st_size == 0:
+            res = _run_kicad_cli(
+                ["pcb", "export", "ipc2581", "-o", str(out_xml), str(pcb_path)]
+            )
+            if (
+                res["returncode"] != 0
+                or not out_xml.is_file()
+                or out_xml.stat().st_size == 0
+            ):
                 raise RuntimeError(f"kicad-cli ipc2581 failed: {res['stderr']}")
             cas_meta = self.cas.put_file(out_xml)
         return {
@@ -1685,7 +2153,9 @@ class KiCad10Bridge:
             "cas_artifact": cas_meta,
         }
 
-    def export_step(self, pcb_path: pathlib.Path, subst_models: bool = True) -> Dict[str, Any]:
+    def export_step(
+        self, pcb_path: pathlib.Path, subst_models: bool = True
+    ) -> dict[str, Any]:
         pcb_path = pathlib.Path(pcb_path).resolve()
         if not pcb_path.is_file():
             raise FileNotFoundError(f"PCB file not found: {pcb_path}")
@@ -1696,7 +2166,11 @@ class KiCad10Bridge:
                 args.append("--subst-models")
             args.extend(["-o", str(out_step), str(pcb_path)])
             res = _run_kicad_cli(args)
-            if res["returncode"] != 0 or not out_step.is_file() or out_step.stat().st_size == 0:
+            if (
+                res["returncode"] != 0
+                or not out_step.is_file()
+                or out_step.stat().st_size == 0
+            ):
                 raise RuntimeError(f"kicad-cli step export failed: {res['stderr']}")
             cas_meta = self.cas.put_file(out_step)
         return {
@@ -1707,14 +2181,20 @@ class KiCad10Bridge:
             "cas_artifact": cas_meta,
         }
 
-    def export_sch_pdf(self, sch_path: pathlib.Path) -> Dict[str, Any]:
+    def export_sch_pdf(self, sch_path: pathlib.Path) -> dict[str, Any]:
         sch_path = pathlib.Path(sch_path).resolve()
         if not sch_path.is_file():
             raise FileNotFoundError(f"Schematic file not found: {sch_path}")
         with tempfile.TemporaryDirectory(prefix="vd_schpdf_") as tmp:
             out_pdf = pathlib.Path(tmp) / f"{sch_path.stem}.pdf"
-            res = _run_kicad_cli(["sch", "export", "pdf", "-o", str(out_pdf), str(sch_path)])
-            if res["returncode"] != 0 or not out_pdf.is_file() or out_pdf.stat().st_size == 0:
+            res = _run_kicad_cli(
+                ["sch", "export", "pdf", "-o", str(out_pdf), str(sch_path)]
+            )
+            if (
+                res["returncode"] != 0
+                or not out_pdf.is_file()
+                or out_pdf.stat().st_size == 0
+            ):
                 raise RuntimeError(f"kicad-cli sch pdf export failed: {res['stderr']}")
             cas_meta = self.cas.put_file(out_pdf)
         return {

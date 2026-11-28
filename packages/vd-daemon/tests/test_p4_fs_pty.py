@@ -106,7 +106,6 @@ def test_fs_api_traversal_and_conpty_ws() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
-        env["VD_ENABLE_PTY"] = "1"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],
@@ -152,7 +151,14 @@ def test_fs_api_traversal_and_conpty_ws() -> None:
             except urllib.error.HTTPError as e:
                 assert e.code == 403
 
-            # Valid ephemeral token -> real local ConPTY/PTY shell stdout
+            # Default fail-closed: PTY disabled until user opts in
+            st_def, err_def = _req(base, "GET", "/api/v1/pty/session")
+            assert st_def == 403 and err_def["error"] == "PTY_DISABLED_BY_DEFAULT"
+
+            # Explicit user opt-in via Settings API -> valid ephemeral token -> real ConPTY/PTY shell
+            st_opt, saved_cfg = _req(base, "PUT", "/api/v1/settings", {"agent": {"enableLocalTerminalPty": True}})
+            assert st_opt == 200 and saved_cfg["agent"]["enableLocalTerminalPty"] is True
+
             st_tok, tok_data = _req(base, "GET", "/api/v1/pty/session")
             assert st_tok == 200 and tok_data["token"]
             ws = _ws_connect("127.0.0.1", port, f"/ws/pty?token={tok_data['token']}")

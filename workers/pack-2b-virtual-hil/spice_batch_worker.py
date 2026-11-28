@@ -49,7 +49,12 @@ def _mutate_tolerances(netlist: str, tol_pct: float, rng: random.Random) -> str:
     return "\n".join(out_lines)
 
 
-def run_montecarlo_batch(netlist: str, tolerance_pct: float = 5.0, runs: int = 5) -> dict:
+def run_montecarlo_batch(
+    netlist: str,
+    tolerance_pct: float = 5.0,
+    runs: int = 5,
+    target_node: str = "vout_3v3",
+) -> dict:
     rng = random.Random(20261126)
     nominal_res = run_ngspice_with_recovery(netlist)
     vouts_min = []
@@ -77,8 +82,18 @@ def run_montecarlo_batch(netlist: str, tolerance_pct: float = 5.0, runs: int = 5
             mutated = _mutate_tolerances(netlist, tolerance_pct, rng)
 
         res = run_ngspice_with_recovery(mutated)
-        vecs = res.get("vectors") or {}
-        v_arr = [float(x) for x in vecs.get("vout_3v3", [])] if isinstance(vecs.get("vout_3v3"), list) else []
+        vecs_raw = res.get("vectors") or {}
+        vecs = {
+            (k[2:-1] if (k.startswith(("V(", "v(")) and k.endswith(")")) else k): v
+            for k, v in vecs_raw.items()
+        }
+        raw_v = vecs.get(target_node) or vecs.get("vout_3v3")
+        if not isinstance(raw_v, list):
+            for k, v in vecs.items():
+                if k != "time" and not k.endswith("#branch") and isinstance(v, list):
+                    raw_v = v
+                    break
+        v_arr = [float(x) for x in raw_v] if isinstance(raw_v, list) else []
         if v_arr:
             tail = v_arr[int(len(v_arr) * 0.65) :] or v_arr
             r_mv = round((max(tail) - min(tail)) * 1000.0, 2)
@@ -107,5 +122,6 @@ if __name__ == "__main__":
         netlist=str(req.get("netlist", "")),
         tolerance_pct=float(req.get("tolerance_pct", 5.0)),
         runs=int(req.get("runs", 5)),
+        target_node=str(req.get("target_node", "vout_3v3")),
     )
     print(json.dumps(out))

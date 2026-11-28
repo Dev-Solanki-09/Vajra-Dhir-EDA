@@ -19,7 +19,7 @@ import sys
 import tempfile
 import time
 import zlib
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 try:
     from .kicad_bridge import _run_kicad_cli, sha256_bytes, sha256_text, write_text_atomic

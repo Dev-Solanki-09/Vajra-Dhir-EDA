@@ -157,7 +157,17 @@ def _parse_query(full_path: str) -> Dict[str, str]:
 
 
 def _pty_enabled() -> bool:
-    return os.environ.get("VD_ENABLE_PTY", "").strip() == "1"
+    if os.environ.get("VD_ENABLE_PTY", "").strip() == "1":
+        return True
+    try:
+        from .settings_store import load_global_settings
+    except ImportError:
+        from settings_store import load_global_settings
+    try:
+        cfg = load_global_settings()
+        return bool((cfg.get("agent") or {}).get("enableLocalTerminalPty") is True)
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def _is_safe_mkdir_parent(parent_dir: pathlib.Path) -> bool:
@@ -331,7 +341,7 @@ def handle_fs_pty_get(handler: Any, path: str, full_path: str = "", con: Optiona
         if not _pty_enabled():
             _send_json(handler, 403, {
                 "error": "PTY_DISABLED_BY_DEFAULT",
-                "detail": "Interactive workspace terminal is disabled by default. Launch with VD_ENABLE_PTY=1 to enable.",
+                "detail": "Interactive workspace terminal is disabled by default. Enable it in Settings -> AI Agent & Security (or set VD_ENABLE_PTY=1).",
             })
             return True
         root = ensure_ide_starter_files(_ensure_active_workspace())
@@ -406,7 +416,7 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
         if not _pty_enabled():
             _send_json(handler, 403, {
                 "error": "PTY_DISABLED_BY_DEFAULT",
-                "detail": "Interactive workspace terminal is disabled by default. Launch with VD_ENABLE_PTY=1 to enable.",
+                "detail": "Interactive workspace terminal is disabled by default. Enable it in Settings -> AI Agent & Security (or set VD_ENABLE_PTY=1).",
             })
             return True
         root = ensure_ide_starter_files(_ensure_active_workspace())

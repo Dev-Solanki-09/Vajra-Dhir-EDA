@@ -430,7 +430,9 @@ export const ActiveWorkspaceView: React.FC<ActiveWorkspaceProps> = ({
       const res = await fetch(`/api/v1/datasheet/preview?mpn=${encodeURIComponent(mpn)}`);
       if (res.ok) {
         const ds = await res.json();
-        setDatasheetInfo(`${ds.mpn}: ${ds.pages ?? 32}p via ${ds.rendering_engine ?? 'pypdfium2'}`);
+        setDatasheetInfo(`${ds.mpn}: ${ds.pages}p via ${ds.rendering_engine} (sha ${String(ds.sha256 || '').slice(0, 12)})`);
+      } else {
+        setDatasheetInfo(`${mpn}: No local PDF cached in datasheet quarantine`);
       }
     } catch {
       setDatasheetInfo(`${mpn} selected (daemon offline)`);

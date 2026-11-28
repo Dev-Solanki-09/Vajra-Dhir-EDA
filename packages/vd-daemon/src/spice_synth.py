@@ -270,7 +270,7 @@ def synthesize_spice_from_hwir(
             "transpile_rewrites": rewrites,
             "arbitrary_topology": True,
             "params": {
-                "l_uh": l_val,
+                "l_uh": float(l_uh if l_uh is not None else (parsed_l_uh or 10.0)),
                 "c_out_uf": c_val,
                 "r_load_ohm": r_load_eff,
                 "v_in_v": v_in_eff,
@@ -363,14 +363,16 @@ def _compute_metrics(times: List[float], vals: List[float], target_v: float = 3.
     }
 
 
-def _run_spicelib_montecarlo(deck: str, tol_pct: float = 5.0, runs: int = 5) -> Dict[str, Any]:
+def _run_spicelib_montecarlo(
+    deck: str, tol_pct: float = 5.0, runs: int = 5, target_node: str = "vout_3v3"
+) -> Dict[str, Any]:
     """Executes Ring 2 isolated GPL spicelib worker via subprocess ONLY (never imported in Ring 1)."""
     worker = pathlib.Path(__file__).resolve().parents[3] / "workers" / "pack-2b-virtual-hil" / "spice_batch_worker.py"
     if not worker.is_file():
         return {"ok": False, "error": f"Ring 2 batch worker missing: {worker}"}
     proc = subprocess.run(
         [sys.executable, str(worker)],
-        input=json.dumps({"netlist": deck, "tolerance_pct": tol_pct, "runs": runs}),
+        input=json.dumps({"netlist": deck, "tolerance_pct": tol_pct, "runs": runs, "target_node": target_node}),
         text=True,
         capture_output=True,
         timeout=60,
@@ -418,15 +420,31 @@ def run_spice_simulation_pipeline(
             pass
 
     mc_summary: Optional[Dict[str, Any]] = None
+    primary_hint = str(synth.get("primary_output_node") or "vout_3v3")
     if mode == "montecarlo":
-        mc_summary = _run_spicelib_montecarlo(netlist, tol_pct=tol_pct, runs=5)
+        mc_summary = _run_spicelib_montecarlo(netlist, tol_pct=tol_pct, runs=5, target_node=primary_hint)
         raw_sim = mc_summary.get("nominal_run") or run_ngspice_with_recovery(netlist)
     else:
         raw_sim = run_ngspice_with_recovery(netlist)
 
-    vectors = raw_sim.get("vectors") or {}
+    vectors_raw = raw_sim.get("vectors") or {}
+    vectors: Dict[str, Any] = {}
+    for vk, vv in vectors_raw.items():
+        clean_k = vk[2:-1] if (vk.startswith(("V(", "v(")) and vk.endswith(")")) else vk
+        vectors[clean_k] = vv
+    primary_rail = str(synth.get("primary_output_node") or "n_3_3v")
+    if primary_rail not in vectors and "vout_3v3" in vectors:
+        primary_rail = "vout_3v3"
+    elif primary_rail in vectors and "vout_3v3" not in vectors:
+        vectors["vout_3v3"] = vectors[primary_rail]
+
+    # Map semantic sw_node alias ONLY if real schematic used `sw` and caller inspects `sw_node`
+    if "sw" in vectors and "sw_node" not in vectors:
+        vectors["sw_node"] = vectors["sw"]
+
     time_s = [float(x) for x in vectors.get("time", [])] if isinstance(vectors.get("time"), list) else []
-    vout = [float(x) for x in vectors.get("vout_3v3", [])] if isinstance(vectors.get("vout_3v3"), list) else []
+    target_vec = vectors.get(primary_rail)
+    vout = [float(x) for x in target_vec] if isinstance(target_vec, list) else []
     metrics = _compute_metrics(time_s, vout, target_v=3.3)
 
     # Extract DC node map & component mW for P2/P3 canvas overlays
@@ -434,6 +452,8 @@ def run_spice_simulation_pipeline(
     for k, val in vectors.items():
         if isinstance(val, list) and val and not k.endswith("#branch") and k != "time":
             dc_nodes[k] = round(float(val[-1]), 3)
+    if primary_rail in dc_nodes and "vout_3v3" not in dc_nodes:
+        dc_nodes["vout_3v3"] = dc_nodes[primary_rail]
     power_mw: Dict[str, float] = {}
     p9_findings: List[Dict[str, Any]] = []
 
@@ -540,6 +560,7 @@ def run_spice_simulation_pipeline(
         "ok": bool(raw_sim.get("ok")),
         "mode": mode,
         "fault_type": fault_type,
+        "primary_output_node": primary_rail,
         "engine": raw_sim.get("engine", "ngspice-native-dll"),
         "ngspice_available": bool(find_ngspice_library().get("installed")),
         "sha256": digest,

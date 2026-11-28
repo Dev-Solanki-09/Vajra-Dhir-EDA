@@ -187,15 +187,16 @@ class HermesRuntime:
 
     def _approval_store_ctx(self, con: Optional[sqlite3.Connection] = None) -> tuple[sqlite3.Connection, bool, str, int, pathlib.Path]:
         """Returns (approval_con, owns_con, project_id, rev_id, ledger_path)."""
-        ledger_path = _user_state_dir() / "audit_ledger.jsonl"
+        state_dir = resolve_vault_dir()
+        ledger_path = state_dir / "audit_ledger.jsonl"
         if con is not None:
             try:
                 from ..db_queries import fetch_project_revision_meta
-            except Exception:
+            except ImportError:
                 from db_queries import fetch_project_revision_meta  # type: ignore
             meta = fetch_project_revision_meta(con)
             return con, False, meta["project_id"], int(meta["rev_id"]), ledger_path
-        db_p = _user_state_dir() / "agent_approvals.db"
+        db_p = state_dir / "agent_approvals.db"
         db_p.parent.mkdir(parents=True, exist_ok=True)
         loc_con = sqlite3.connect(str(db_p))
         return loc_con, True, "agent-local", 0, ledger_path
