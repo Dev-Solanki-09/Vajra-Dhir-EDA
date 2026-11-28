@@ -27,10 +27,10 @@
 ## 30-Second Portable Quick Start (Zero Global Installs Required)
 
 ```bash
-# Windows (double-click launch.bat, silent Vajra-Dhir-EDA.vbs, or run in terminal)
+# Windows (double-click launch.bat or run in terminal)
 launch.bat
 
-# Optional: create OS desktop & Start Menu shortcut
+# Optional: create OS desktop & Start Menu shortcut (custom icon, no .vbs)
 node scripts/create-shortcut.mjs
 
 # macOS (double-click launch.command) / Linux
@@ -56,8 +56,17 @@ We publish our complete, frozen industrial architecture and executable contracts
 | **Architecture Overview (`v0.0.5`)** | **Architecture Frozen · Milestone 1 Build (`Ring 1 / Ring 2`)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | **Canonical `HW-IR` Schema** | **Schema-Verified (`SQLite WAL`)** | [`packages/hw-ir/schema/001_init.sql`](packages/hw-ir/schema/001_init.sql), [`packages/hw-ir/schema/002_manual_perfection.sql`](packages/hw-ir/schema/002_manual_perfection.sql) |
 | **Protocols & Security Model** | **Schema-Validated** | [`schemas/mcp-v2-12verbs.json`](schemas/mcp-v2-12verbs.json), [`schemas/worker_contract.v1.json`](schemas/worker_contract.v1.json), [`schemas/hw-plugin.v1.json`](schemas/hw-plugin.v1.json), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
-| **Release Readiness (`v0.0.5`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md), [`docs/VERIFICATION.md`](docs/VERIFICATION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
-| **License & Acknowledgments** | **Apache-2.0 (+ Permissive Ring 1 Crates)** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
+| **Release Readiness (`v0.0.5`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
+| **License & Acknowledgments** | **Apache-2.0 (+ Permissive Core Crates)** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
+
+### What Works Today vs. Roadmap ([`capabilities.json`](capabilities.json))
+
+| Status | Verified Capabilities (`v0.0.5`) | Source / Truth Reference |
+| :--- | :--- | :--- |
+| **Works Now** | Deterministic SQLite `i64` nm database + fail-closed human placement locks, plain-text `vajra.toml` + `locks.toml` git truth, `Z3` pinmux & `SymPy`/`Pint` physics audits, `UNKNOWN != SAFE` evidence gating, IEC/IPC/BIS slot-creepage calculator, circuit-graph SPICE compiler + `ngspice`/WASM worker, encrypted `scrypt`+AES-GCM vault, independent child-process auditor, and 5-repo verified bootstrapper. | [`docs/SAFETY_CODE_WALKTHROUGH.md`](docs/SAFETY_CODE_WALKTHROUGH.md), [`capabilities.json`](capabilities.json) |
+| **Partial** | Lossless KiCad 10 `.kicad_sch` / `.kicad_pcb` sync works offline (live NNG socket requires KiCad 10+); Rust SA placer works offline (autorouting requires native `KiCadRoutingTools`); Hermes agent offline planner works locally (cloud models opt-in BYOK); Tauri v2 desktop wrapper builds in CI/online environments. | [`packages/vd-daemon/src/router_worker.py`](packages/vd-daemon/src/router_worker.py), [`apps/tauri-shell`](apps/tauri-shell) |
+| **Experimental** | Mixed-signal MCU + SPICE co-simulation (`cosim_engine`), WebGL2 3D PCB preview & parametric enclosure extrusion (`CadQuery` external). | [`packages/vd-daemon/src/cosim_engine.py`](packages/vd-daemon/src/cosim_engine.py) |
+| **Future** | Full-wave EM/FEM field solvers (`openEMS`, `Palace`, `ElmerFEM`), open silicon/ASIC tapeout packs (`LibreLane`), and physically fabricated bench validation (`0/3` fabricated today). | [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md) |
 
 ---
 

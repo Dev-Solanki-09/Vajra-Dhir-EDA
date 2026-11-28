@@ -309,12 +309,11 @@ export const CosimPanel: React.FC<{ autoRun?: boolean }> = ({ autoRun = true }) 
           style={{
             margin: 0,
             padding: 8,
-            maxHeight: 130,
-            overflow: 'auto',
             borderRadius: 4,
             backgroundColor: '#0b0f19',
             border: '1px solid var(--vd-border)',
             fontSize: 11,
+            whiteSpace: 'pre-wrap',
           }}
         >
           {activeResult.uart_logs.join('\n')}

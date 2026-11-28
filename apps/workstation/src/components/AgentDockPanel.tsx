@@ -354,7 +354,7 @@ export const AgentDockPanel: React.FC = () => {
             const res = await fetch('/api/v1/agent/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
             if (res.ok) {
               const d = await res.json();
-              setThoughts((prev) => [...prev, `Dual-Context Auditor: ${d.verdict} (${d.error_count} errors, ${d.warning_count} warnings, ${d.human_locked_entities} locked)`]);
+              setThoughts((prev) => [...prev, `Independent Auditor: ${d.verdict} (${d.error_count} errors, ${d.warning_count} warnings, ${d.human_locked_entities} locked)`]);
             }
           }}
         >

@@ -403,10 +403,8 @@ export const BootstrapSplash: React.FC = () => {
 
           {showPackageList && selectedPackages.length > 0 && (
             <div
-              className="vd-scroll-slim vd-metric"
+              className="vd-metric"
               style={{
-                maxHeight: 165,
-                overflowY: 'auto',
                 backgroundColor: '#141416',
                 border: '1px solid #2E2E35',
                 borderRadius: 2,

@@ -283,10 +283,10 @@ export const AboutModal: React.FC<{ open: boolean; onClose: () => void }> = ({ o
         </div>
         {tab === 'info' ? (
           <div className="vd-metric" style={{ display: 'grid', gap: 6, fontSize: 11, backgroundColor: 'var(--vd-bg-canvas)', padding: 10, border: '1px solid var(--vd-border-subtle)' }}>
-            <div>Version: 0.0.5 (Architecture Frozen · Milestone 1)</div>
-            <div>Ring 1 License: Apache-2.0 / MIT (Zero AGPL/EUPL in Core)</div>
-            <div>Engine: Deterministic SQLite WAL (i64 nm, i32 mdeg, UUIDv7)</div>
-            <div>Security Floors: Wasmtime 51.0.0 · React 19.3.1 · TypeScript 7.0.2</div>
+            <div>Version: 0.0.5 (Workstation Release Candidate)</div>
+            <div>Core License: Apache-2.0 / MIT (Zero AGPL/EUPL in Core)</div>
+            <div>Storage: Deterministic SQLite Database (nanometer precision, UUIDv7)</div>
+            <div>Runtime Floors: Wasmtime 51.0.0 · React 19.3.1 · TypeScript 7.0.2</div>
             <button
               type="button"
               className="vd-btn"
@@ -303,7 +303,7 @@ export const AboutModal: React.FC<{ open: boolean; onClose: () => void }> = ({ o
           <div className="vd-metric" style={{ fontSize: 10.5, display: 'grid', gap: 6, backgroundColor: 'var(--vd-bg-canvas)', padding: 10, border: '1px solid var(--vd-border-subtle)' }}>
             <div>Repository: Apache License 2.0 (NOTICE &amp; docs/LICENSE_EXCEPTIONS.md)</div>
             <div>Isolated Runtime Exceptions: elkjs (EPL-2.0 unmodified npm), occt-import-js (LGPL-2.1-with-OCCT-exception Web Worker)</div>
-            <div>Ring 2 External Subprocesses: KiCad, KiKit, openEMS, ElmerFEM, CalculiX, LibreLane, Renode (zero-egress isolated)</div>
+            <div>Isolated External Tools: KiCad, KiKit, openEMS, ElmerFEM, CalculiX, LibreLane, Renode (zero-egress isolated)</div>
           </div>
         )}
       </div>

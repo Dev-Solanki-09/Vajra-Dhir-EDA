@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0.0",
+  "app_version": "0.0.5",
+  "hardware_fabrication_status": "NOT_FABRICATED_0_OF_3",
+  "categories": {
+    "WORKS_NOW": [
+      {
+        "id": "cap-locked-db-kernel",
+        "title": "Deterministic Project Database & Human Placement Locks",
+        "detail": "Signed 64-bit nanometer geometry, UUIDv7 entities, undo/redo journal, and fail-closed SQLite triggers blocking agent writes on locked components/traces/vias."
+      },
+      {
+        "id": "cap-git-truth",
+        "title": "Plain-Text Git Project & Lock Manifests",
+        "detail": "Deterministic vajra.toml + locks.toml serialization, PEC-IR schema separation, and external-edit lock conflict detection."
+      },
+      {
+        "id": "cap-ee-audit",
+        "title": "Symbolic Electrical & Physics Verification",
+        "detail": "Z3 pinmux/I2C solver, SymPy/Pint passive/SMPS/thermal checks, IEC/IPC/BIS slot-creepage calculator, and epistemic UNKNOWN != SAFE gating."
+      },
+      {
+        "id": "cap-spice-graph",
+        "title": "Circuit-Graph SPICE Compilation & Simulation",
+        "detail": "Compiles connected project schematics into ngspice decks with 5-tier model fidelity badges, native ngspice / WASM worker execution, and convergence recovery."
+      },
+      {
+        "id": "cap-security-isolation",
+        "title": "Loopback Auth, Encrypted Vault, & Independent Auditor",
+        "detail": "Per-session token + HttpOnly SameSite=Strict cookie auth, scrypt+AESGCM BYOK secret vault, PTY disabled by default, and separate read-only child-process auditor."
+      },
+      {
+        "id": "cap-5repo-bootstrap",
+        "title": "First-Run Companion Installer & Portable Launcher",
+        "detail": "OS-agnostic Node launcher, SHA-256 verified 5-repo companion ecosystem.lock.json downloader, and custom-icon shortcuts without .vbs."
+      }
+    ],
+    "PARTIAL": [
+      {
+        "id": "cap-kicad-sch-pcb",
+        "title": "KiCad 10 Schematic & PCB Lossless Bridge",
+        "detail": "Full geometric schematic graph (wires/junctions/labels/sheets) and PCB component/trace/via sync verified offline; external KiCad NNG live socket depends on KiCad 10+ installation."
+      },
+      {
+        "id": "cap-sa-placer-router",
+        "title": "Multi-Objective Placement & External Routing",
+        "detail": "Rust SA placer + overlap legalizer + decoupling proximity works offline; autorouting explicitly requires KiCadRoutingTools native binary (zero fake fallback)."
+      },
+      {
+        "id": "cap-agent-byok",
+        "title": "Hermes Engineering Agent & BYOK Providers",
+        "detail": "Deterministic offline planner, skill matching, and revision-bound approval ledger work offline; external BYOK models require NDA policy opt-in and API credentials."
+      },
+      {
+        "id": "cap-tauri-desktop",
+        "title": "Native Tauri v2 Desktop Wrapper",
+        "detail": "Scaffolded in apps/tauri-shell for Windows/macOS/Linux; native installer binaries build only in online/CI environments with Tauri crates."
+      }
+    ],
+    "EXPERIMENTAL": [
+      {
+        "id": "cap-cosim-hil",
+        "title": "Mixed-Signal Firmware + SPICE Co-Simulation",
+        "detail": "Experimental bridge for MCU firmware UART/pin co-simulation; full cycle-accurate Renode HIL requires external Renode package."
+      },
+      {
+        "id": "cap-3d-mcad",
+        "title": "3D Board Viewer & Parametric Enclosure",
+        "detail": "Interactive WebGL2 3D PCB preview works natively; STEP MCAD boolean extrusion requires CadQuery external tools."
+      }
+    ],
+    "FUTURE": [
+      {
+        "id": "cap-em-solvers",
+        "title": "Full-Wave EM / FEM Field Solvers",
+        "detail": "Planned integration with isolated openEMS, Palace, ElmerFEM, and CalculiX workers."
+      },
+      {
+        "id": "cap-asic-tapeout",
+        "title": "Open-Source ASIC / Silicon Pack Flow",
+        "detail": "Future roadmap target integrating LibreLane/IIC-OSIC-TOOLS."
+      },
+      {
+        "id": "cap-physical-validation",
+        "title": "Physically Fabricated Bench Validation",
+        "detail": "Reference designs currently at 0/3 fabricated; hardware bench characterization scheduled post-signoff."
+      }
+    ]
+  }
+}

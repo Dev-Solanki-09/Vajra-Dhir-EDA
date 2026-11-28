@@ -320,8 +320,8 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
     {
       id: 'n-init',
       severity: 'pass',
-      title: 'Kernel Armed',
-      detail: 'SQLite HW-IR WAL + _tx_actor_ctx triggers ready (NDA_AIRGAPPED)',
+      title: 'Project Locks Armed',
+      detail: 'Local project database + human placement locks ready (Airgapped Mode)',
       timestamp: new Date().toISOString(),
     },
   ],
@@ -330,7 +330,7 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   jobs: [
     {
       id: 'job-boot',
-      label: 'HW-IR WAL Hydration',
+      label: 'Workspace Database Ready',
       status: 'completed',
       progressPct: 100,
       durationMs: 24,

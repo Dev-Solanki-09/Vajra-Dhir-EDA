@@ -504,9 +504,9 @@ export const SimulationLabPanel: React.FC<{ autoRun?: boolean }> = ({ autoRun = 
           className="vd-metric"
           style={{ padding: 8, border: '1px solid #38BDF8', fontSize: 11 }}
         >
-          <strong>Ring 2 spicelib Monte-Carlo ({simData.montecarlo.runs_executed} runs @ ±{simData.montecarlo.tolerance_pct}%):</strong>{' '}
+          <strong>Monte-Carlo Simulation ({simData.montecarlo.runs_executed} runs @ ±{simData.montecarlo.tolerance_pct}%):</strong>{' '}
           Vout Envelope [{simData.montecarlo.worst_case_min_v}V .. {simData.montecarlo.worst_case_max_v}V] ·
-          Worst Ripple {simData.montecarlo.worst_case_ripple_mv_pp} mVpp ({simData.montecarlo.ring_isolation})
+          Worst Ripple {simData.montecarlo.worst_case_ripple_mv_pp} mVpp (Isolated Runner)
         </div>
       )}
 
@@ -522,7 +522,7 @@ export const SimulationLabPanel: React.FC<{ autoRun?: boolean }> = ({ autoRun = 
               style={{
                 padding: '2px 6px',
                 borderRadius: 3,
-                backgroundColor: b.tier === 'Exact SPICE' ? '#064e3b' : '#312e81',
+                backgroundColor: b.tier === 'MANUFACTURER_VALIDATED' ? '#064e3b' : '#312e81',
                 color: b.tier === 'Exact SPICE' ? '#6ee7b7' : '#c7d2fe',
               }}
               title={b.detail}
@@ -565,14 +565,13 @@ export const SimulationLabPanel: React.FC<{ autoRun?: boolean }> = ({ autoRun = 
         <pre
           data-testid="sim-cir-preview"
           style={{
-            maxHeight: 200,
-            overflow: 'auto',
             padding: 8,
             fontSize: 11,
             backgroundColor: '#0b0f19',
             borderRadius: 4,
             border: '1px solid var(--vd-border)',
             margin: 0,
+            whiteSpace: 'pre-wrap',
           }}
         >
           {simData.netlist}

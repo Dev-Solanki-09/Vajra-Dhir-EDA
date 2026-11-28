@@ -198,9 +198,9 @@ export const ComponentLibraryPanel: React.FC<ComponentLibraryPanelProps> = ({ on
         {statusMsg}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 10, flex: 1, minHeight: 0 }}>
         {/* Left: Parametric Results Table */}
-        <div style={{ maxHeight: 280, overflowY: 'auto', border: '1px solid var(--vd-border-subtle)', borderRadius: 4 }}>
+        <div style={{ border: '1px solid var(--vd-border-subtle)', borderRadius: 4 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }} className="vd-metric">
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--vd-text-secondary)', borderBottom: '1px solid var(--vd-border-subtle)' }}>
