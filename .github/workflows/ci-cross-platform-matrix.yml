@@ -57,6 +57,7 @@ jobs:
           toolchain: 1.100.0
 
       - name: Check Rust workspace metadata & unit tests
+        shell: bash
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
           cargo test --workspace --locked
