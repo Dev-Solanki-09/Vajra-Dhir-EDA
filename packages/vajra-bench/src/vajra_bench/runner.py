@@ -132,15 +132,24 @@ def suite_a_epistemic_schema() -> dict[str, Any]:
         os.environ["VD_DB_DIR"] = td
         try:
             raised_vault = False
+            stored_res: dict[str, Any] | None = None
             try:
-                vault.set_provider_secret("openai", "sk-test-secret", passphrase=None)
+                stored_res = vault.set_provider_secret(
+                    "openai", "sk-test-secret", passphrase=None
+                )
             except PermissionError as exc:
                 if "VAULT_PASSPHRASE_REQUIRED" in str(exc):
                     raised_vault = True
             _require(
-                raised_vault or vault.keyring_available(),
+                raised_vault
+                or (
+                    vault.keyring_available()
+                    and bool(stored_res and stored_res.get("backend") == "os_keychain")
+                ),
                 "Vault must reject missing passphrase unless OS keyring is available",
             )
+            if stored_res and stored_res.get("backend") == "os_keychain":
+                vault.clear_provider_secret("openai", passphrase=None)
         finally:
             if orig_dir is None:
                 os.environ.pop("VD_DB_DIR", None)

@@ -33,6 +33,18 @@ def resolve_vault_dir() -> pathlib.Path:
     return base
 
 
+def keyring_available() -> bool:
+    """Returns True when an active non-null OS keyring backend is usable."""
+    try:
+        import keyring  # type: ignore
+
+        kr = keyring.get_keyring()
+        kr_name = type(kr).__name__.lower()
+        return "fail" not in kr_name and "null" not in kr_name and getattr(kr, "priority", 0) > 0
+    except Exception:
+        return False
+
+
 def _require_passphrase(passphrase: Optional[str] = None) -> bytes:
     raw = (passphrase or os.environ.get("VD_VAULT_PASSPHRASE") or "").strip()
     if len(raw) < 8:
