@@ -524,6 +524,38 @@ def handle_ee_post(handler: Any, path: str, req: Dict[str, Any], con: Any = None
         })
         return True
 
+    if path == "/api/v1/ee/standards/isolation":
+        std_src = str(pathlib.Path(__file__).resolve().parents[2] / "standards-engine" / "src")
+        if std_src not in sys.path:
+            sys.path.insert(0, std_src)
+        from standards_engine import MilledSlot, evaluate_isolation_compliance  # type: ignore
+
+        raw_slots = req.get("slots") or []
+        slots = [
+            MilledSlot(
+                float(s["x_min_mm"]),
+                float(s["y_min_mm"]),
+                float(s["x_max_mm"]),
+                float(s["y_max_mm"]),
+            )
+            for s in raw_slots
+            if isinstance(s, dict)
+        ]
+        res = evaluate_isolation_compliance(
+            working_voltage_vrms=float(req.get("working_voltage_vrms", 240.0)),
+            working_voltage_vpeak=float(req["working_voltage_vpeak"]) if req.get("working_voltage_vpeak") is not None else None,
+            insulation_type=str(req.get("insulation_type") or "reinforced"),
+            pollution_degree=int(req.get("pollution_degree", 2)),
+            cti_material_group=str(req.get("cti_material_group") or "IIIa"),
+            altitude_m=float(req.get("altitude_m", 2000.0)),
+            standard=str(req.get("standard") or "IEC_62368_1"),
+            p1_mm=(float((req.get("p1_mm") or [0.0, 0.0])[0]), float((req.get("p1_mm") or [0.0, 0.0])[1])),
+            p2_mm=(float((req.get("p2_mm") or [5.0, 0.0])[0]), float((req.get("p2_mm") or [5.0, 0.0])[1])),
+            slots=slots,
+        )
+        _send_json(handler, 200, res)
+        return True
+
     if path == "/api/v1/diagnostics/waive":
         rule_code = str(req.get("rule_id") or req.get("rule_code") or "").strip()
         entity_id = str(req.get("entity_id") or req.get("entity") or "BOARD").strip()

@@ -246,6 +246,20 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
         _send_json(handler, 200, {"total": len(filtered), "results": filtered[:limit], "parts": filtered[:limit]})
         return True
 
+    if path in ("/api/v1/parts/errata", "/api/parts/errata"):
+        from errata_kb import query_errata_and_notes  # type: ignore
+
+        q = _parse_query(full_path or getattr(handler, "path", path))
+        query = q.get("q", "")
+        with _KG_LOCK:
+            con_kg = open_kg_connection(_kg_db_path())
+            try:
+                res = query_errata_and_notes(con_kg, query)
+            finally:
+                con_kg.close()
+        _send_json(handler, 200, {"ok": True, "query": query, **res})
+        return True
+
     if path in ("/api/v1/parts/search", "/api/parts/search"):
         q = _parse_query(full_path or getattr(handler, "path", path))
         query = q.get("q", "")

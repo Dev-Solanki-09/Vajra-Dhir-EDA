@@ -1,0 +1,10 @@
+[project]
+name = "vajra-dhir-standards-engine"
+version = "0.0.5"
+description = "Clause-citing IEC 62368-1, IEC 60664-1, IPC-2221B, and India BIS/IS safety isolation + 2D slot-routing creepage engine"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"

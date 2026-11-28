@@ -584,7 +584,12 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                 _STAGE_FRESHNESS[st] = "STALE"
 
         if electrical_touched or pin_updates:
-            updated_files.extend(_regenerate_firmware_pin_artifacts(proj_dir, con, pin_updates))
+            try:
+                from .firmware_cosync import has_firmware_target
+            except ImportError:
+                from firmware_cosync import has_firmware_target  # type: ignore
+            if has_firmware_target(con, proj_dir).get("has_firmware") or pin_updates:
+                updated_files.extend(_regenerate_firmware_pin_artifacts(proj_dir, con, pin_updates))
             for st in ("P7_BOM", "P9_EE", "P10_SPICE", "P11_COSIM", "P16_FAB", "P17_DOSSIER"):
                 _STAGE_FRESHNESS[st] = "STALE"
         else:
