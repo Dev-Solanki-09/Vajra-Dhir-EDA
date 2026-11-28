@@ -125,6 +125,8 @@ function scanPdf(dir) {
     if (entry.isDirectory()) {
       if (
         entry.name === ".git" ||
+        entry.name === ".venv" ||
+        entry.name === ".venv-win" ||
         entry.name === "node_modules" ||
         entry.name === ".pnpm-store" ||
         entry.name === "target" ||
