@@ -478,66 +478,63 @@ def run_spice_simulation_pipeline(
     else:
         power_mw = {}
 
-        # Feed peak simulated electrical stress back into P9 Senior EE Brain
-        ripple_limit_mv = 100.0
-        if metrics["ripple_mv_pp"] > ripple_limit_mv:
-            p9_findings.append({
-                "rule_id": "SPICE_EXCESSIVE_RAIL_RIPPLE",
-                "severity": "error",
-                "domain": "Power",
-                "refdes": "C1",
-                "physics_formula": "ΔV_pp = (V_out * (1 - D)) / (8 * L * f_sw^2 * C_eff) + ΔI_L * ESR",
-                "calculated_value": f"{metrics['ripple_mv_pp']:.1f} mVpp (Vout range {metrics['min_v']:.3f}V..{metrics['max_v']:.3f}V)",
-                "limit_value": f"<= {ripple_limit_mv:.1f} mVpp",
-                "why_it_fails_plain_english": (
-                    f"Real ngspice transient shows {metrics['ripple_mv_pp']:.1f} mVpp switching ripple on VOUT_3V3 "
-                    f"(exceeding {ripple_limit_mv:.1f} mVpp target) because effective output capacitance ({synth['params']['c_out_uf']} uF) is undersized."
-                ),
-                "recommended_fix": "Increase C1 output bulk MLCC to >= 22 uF X7R (effective) to attenuate switching ripple < 40 mVpp.",
-            })
+    # Feed peak simulated electrical stress back into Senior EE Verification when VOUT rail is simulated
+    ripple_limit_mv = 100.0
+    if "vout_3v3" in dc_nodes and metrics["ripple_mv_pp"] > ripple_limit_mv:
+        p9_findings.append({
+            "rule_id": "SPICE_EXCESSIVE_RAIL_RIPPLE",
+            "severity": "error",
+            "domain": "Power",
+            "refdes": "C1",
+            "physics_formula": "ΔV_pp = (V_out * (1 - D)) / (8 * L * f_sw^2 * C_eff) + ΔI_L * ESR",
+            "calculated_value": f"{metrics['ripple_mv_pp']:.1f} mVpp (Vout range {metrics['min_v']:.3f}V..{metrics['max_v']:.3f}V)",
+            "limit_value": f"<= {ripple_limit_mv:.1f} mVpp",
+            "why_it_fails_plain_english": (
+                f"Real ngspice transient shows {metrics['ripple_mv_pp']:.1f} mVpp switching ripple on VOUT_3V3 "
+                f"(exceeding {ripple_limit_mv:.1f} mVpp target) because effective output capacitance ({synth['params']['c_out_uf']} uF) is undersized."
+            ),
+            "recommended_fix": "Increase C1 output bulk MLCC to >= 22 uF X7R (effective) to attenuate switching ripple < 40 mVpp.",
+        })
 
-        if run_full_ee_audit is not None:
-            audit_spec = {
-                "capacitors": [
-                    {
-                        "refdes": "C1",
-                        "c_nom_uf": float(synth["params"]["c_out_uf"]),
-                        "v_bias_v": max(3.3, abs(metrics["max_v"])),
-                        "v_rating_v": 25.0,
-                        "dielectric": "X7R",
-                        "min_required_uf": 9.5,
-                    }
-                ],
-                "inductors": [
-                    {
-                        "refdes": "L1",
-                        "i_peak_a": round(abs(dc_nodes.get("vout_3v3", 3.3)) / max(0.05, float(synth["params"]["r_load_ohm"])) * 1.25, 2),
-                        "i_sat_a": 3.5,
-                    }
-                ],
-                "smps": {
-                    "l_uh": float(synth["params"]["l_uh"]),
-                    "c_eff_uf": max(1.0, float(synth["params"]["c_out_uf"]) * 0.7),
-                    "esr_mohm": 12.0,
-                    "r_load_ohm": float(synth["params"]["r_load_ohm"]),
-                    "v_in_v": max(5.0, float(synth["params"]["v_in_v"])),
-                    "comp_fz_khz": 3.5,
-                    "comp_fp_khz": 95.0,
-                    "comp_gain_db": 8.0,
-                },
-            }
+    if run_full_ee_audit is not None and ("vout_3v3" in dc_nodes or c_out_uf is not None):
+        audit_spec = {
+            "capacitors": [
+                {
+                    "refdes": "C1",
+                    "c_nom_uf": float(synth["params"]["c_out_uf"]),
+                    "v_bias_v": max(3.3, abs(metrics["max_v"])),
+                    "v_rating_v": 25.0,
+                    "dielectric": "X7R",
+                    "min_required_uf": 9.5,
+                }
+            ],
+            "inductors": [
+                {
+                    "refdes": "L1",
+                    "i_peak_a": round(abs(dc_nodes.get("vout_3v3", 3.3)) / max(0.05, float(synth["params"]["r_load_ohm"])) * 1.25, 2),
+                    "i_sat_a": 3.5,
+                }
+            ],
+            "smps": {
+                "l_uh": float(synth["params"]["l_uh"]),
+                "c_eff_uf": max(1.0, float(synth["params"]["c_out_uf"]) * 0.7),
+                "esr_mohm": 12.0,
+                "r_load_ohm": float(synth["params"]["r_load_ohm"]),
+                "v_in_v": max(5.0, float(synth["params"]["v_in_v"])),
+                "comp_fz_khz": 3.5,
+                "comp_fp_khz": 95.0,
+                "comp_gain_db": 8.0,
+            },
+        }
+        with _KG_LOCK:
+            kg_p = _kg_db_path()
+            con_kg = open_kg_connection(kg_p) if kg_p.is_file() else None
             try:
-                with _KG_LOCK:
-                    kg_p = _kg_db_path()
-                    con_kg = open_kg_connection(kg_p) if kg_p.is_file() else None
-                    try:
-                        p9_res = run_full_ee_audit(audit_spec, con_kg=con_kg)
-                    finally:
-                        if con_kg is not None:
-                            con_kg.close()
-                p9_findings.extend(p9_res.get("findings", []))
-            except Exception:
-                pass
+                p9_res = run_full_ee_audit(audit_spec, con_kg=con_kg)
+            finally:
+                if con_kg is not None:
+                    con_kg.close()
+        p9_findings.extend(p9_res.get("findings", []))
 
     out = {
         "ok": bool(raw_sim.get("ok")),

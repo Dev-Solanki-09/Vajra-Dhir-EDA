@@ -180,6 +180,16 @@ def parse_kicad_schematic_graph(
         sy = float(atom_val(at_n[2])) if (at_n and len(at_n) >= 3) else 0.0
         srot = float(atom_val(at_n[3])) if (at_n and len(at_n) >= 4) else 0.0
         mir = str(atom_val(mirror_n[1])) if (mirror_n and len(mirror_n) >= 2) else None
+        if refdes.startswith("#"):
+            # KiCad power/flag pseudo-symbols (#PWR01, #FLG01) anchor global power nets rather than BOM components
+            if refdes.startswith("#PWR") and props.get("Value"):
+                pwr_name = props["Value"].strip()
+                for lp in lib_pins.get(lib_id, []):
+                    px, py = _transform_pin_nm(sx, sy, srot, mir, lp["x_mm"], lp["y_mm"])
+                    labels.append({"kind": "global_label", "name": pwr_name, "xy": (px, py)})
+                if not lib_pins.get(lib_id):
+                    labels.append({"kind": "global_label", "name": pwr_name, "xy": (_snap_nm(sx), _snap_nm(sy))})
+            continue
         k_uuid = str(atom_val(uu_n[1])) if (uu_n and len(uu_n) >= 2) else f"sym:{refdes}:{int(sx*100)}:{int(sy*100)}"
         symbols.append({
             "refdes": refdes,
@@ -293,31 +303,63 @@ def apply_sch_graph_to_hwir(
     board_id, project_id = str(b_row[0]), str(b_row[1])
     cur.execute("UPDATE _tx_actor_ctx SET actor_kind = ?, allow_lock_override = ? WHERE singleton = 1", (actor_kind, 1 if actor_kind == "human" else 0))
 
-    imported_comps, updated_comps, bound_pins = 0, 0, 0
+    imported_comps, updated_comps, skipped_locked, bound_pins = 0, 0, 0, 0
     comp_id_by_ref: Dict[str, str] = {}
     for sym in graph["symbols"]:
         refdes = sym["refdes"]
-        existing = cur.execute("SELECT id, value_str, mpn, package_name FROM components WHERE refdes = ? AND COALESCE(deleted, 0) = 0 LIMIT 1", (refdes,)).fetchone()
+        existing = cur.execute("SELECT id, value_str, mpn, package_name, locked FROM components WHERE refdes = ? AND COALESCE(deleted, 0) = 0 LIMIT 1", (refdes,)).fetchone()
         if existing:
             cid = str(existing[0])
             comp_id_by_ref[refdes] = cid
             if sym["value"] != existing[1] or (sym["mpn"] and sym["mpn"] != (existing[2] or "")):
-                cur.execute(
-                    "UPDATE components SET value_str = ?, mpn = COALESCE(NULLIF(?, ''), mpn), package_name = COALESCE(NULLIF(?, ''), package_name), rev_lamport = rev_lamport + 1 WHERE id = ?",
-                    (sym["value"] or existing[1], sym["mpn"], sym["footprint"], cid),
-                )
-                updated_comps += 1
+                if int(existing[4]) == 1 and actor_kind != "human":
+                    skipped_locked += 1
+                else:
+                    cur.execute(
+                        "UPDATE components SET value_str = ?, mpn = COALESCE(NULLIF(?, ''), mpn), package_name = COALESCE(NULLIF(?, ''), package_name), rev_lamport = rev_lamport + 1 WHERE id = ?",
+                        (sym["value"] or existing[1], sym["mpn"], sym["footprint"], cid),
+                    )
+                    updated_comps += 1
         else:
             cid = new_uuidv7()
             comp_id_by_ref[refdes] = cid
+            prov = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
             cur.execute(
-                "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, x_nm, y_nm, rot_mdeg, side, provenance, locked, rev_lamport) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'top', ?, 0, 1)",
-                (cid, board_id, refdes, sym["value"], sym["mpn"], sym["footprint"], sym["x_nm"], sym["y_nm"], sym["rot_mdeg"], "human" if actor_kind == "human" else "import"),
+                """
+                INSERT INTO components
+                    (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group,
+                     x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd,
+                     params_json, provenance, locked, rev_lamport)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, 'top', 2400000, 1600000, 0.0, 0.05, '{}', ?, 0, 1)
+                """,
+                (
+                    cid,
+                    board_id,
+                    refdes,
+                    sym["value"] or refdes,
+                    sym["mpn"] or sym["value"] or refdes,
+                    sym["footprint"] or "0603",
+                    sym["footprint"] or "Resistor_SMD:R_0603_1608Metric",
+                    sym["x_nm"],
+                    sym["y_nm"],
+                    sym["rot_mdeg"],
+                    prov,
+                ),
             )
             imported_comps += 1
         ensure_ext_map(con, cid, "components", "kicad_sch", sym["kicad_uuid"], digest)
 
+    nc_row = cur.execute("SELECT id FROM net_classes WHERE board_id = ? LIMIT 1", (board_id,)).fetchone()
+    nc_id = str(nc_row[0]) if nc_row else new_uuidv7()
+    if not nc_row:
+        cur.execute(
+            "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) "
+            "VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)",
+            (nc_id, board_id),
+        )
+
     net_id_by_name: Dict[str, str] = {}
+    prov_net = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
     for nname in graph["nets"]:
         nrow = cur.execute("SELECT id FROM nets WHERE board_id = ? AND name = ?", (board_id, nname)).fetchone()
         if nrow:
@@ -325,7 +367,11 @@ def apply_sch_graph_to_hwir(
         else:
             nid = new_uuidv7()
             net_id_by_name[nname] = nid
-            cur.execute("INSERT INTO nets (id, board_id, name, signal_role, locked, rev_lamport) VALUES (?, ?, ?, 'generic', 0, 1)", (nid, board_id, nname))
+            cur.execute(
+                "INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked, rev_lamport) "
+                "VALUES (?, ?, ?, ?, 'generic', 0.0, 0, ?, 0, 1)",
+                (nid, board_id, nname, nc_id, prov_net),
+            )
 
     for pb in graph["pin_bindings"]:
         cid = comp_id_by_ref.get(pb["refdes"])

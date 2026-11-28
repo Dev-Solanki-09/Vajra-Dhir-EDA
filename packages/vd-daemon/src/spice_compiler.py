@@ -106,17 +106,29 @@ def compile_hwir_to_spice(
     cards: List[str] = []
     emitted_sources: set[str] = set()
 
+    has_buck_ic = any(
+        c["refdes"].upper().startswith("U") and any(k in c["value_str"].upper() for k in ("TPS54", "BUCK", "LM25"))
+        for c in comps
+    )
+
     for n in nets:
         raw_n = n["name"]
         sp_n = _spice_node(raw_n)
         net_uuid_map[sp_n] = n["id"]
         if sp_n == "0" or sp_n in emitted_sources:
             continue
-        vnom = n["nominal_voltage_v"]
         nu = raw_n.upper()
-        if vnom is None and any(k in nu for k in ("VBUS", "VIN", "12V", "5V", "3V3", "3.3V", "VDD", "VCC")):
-            vnom = v_in_override if (v_in_override is not None and ("VBUS" in nu or "VIN" in nu or "12" in nu)) else (5.0 if "5V" in nu else (3.3 if ("3V3" in nu or "3.3" in nu) else 12.0))
-        if vnom is not None:
+        # Only emit independent DC sources for actual input/supply power rails, NEVER output/switch/generic nets
+        is_input_rail = any(k in nu for k in ("VBUS", "VIN", "12V", "+12", "24V"))
+        is_explicit_power = n["signal_role"] == "power" and (n["nominal_voltage_v"] or 0.0) > 0.0
+        if has_buck_ic and not is_input_rail:
+            continue
+        vnom = None
+        if is_input_rail:
+            vnom = float(v_in_override) if v_in_override is not None else float(n["nominal_voltage_v"] or 12.0)
+        elif is_explicit_power:
+            vnom = float(n["nominal_voltage_v"])
+        if vnom is not None and vnom != 0.0:
             if fault_type == "overvoltage" and vnom > 0:
                 vnom = vnom * 2.0
             elif fault_type == "reverse_polarity":
@@ -128,9 +140,14 @@ def compile_hwir_to_spice(
             cards.append(f"V_{sp_n} {sp_n} 0 DC {float(vnom):.3f} AC 1")
             emitted_sources.add(sp_n)
 
+    vin_node = next(iter(emitted_sources), "vin_12v")
     if not emitted_sources:
-        vin_eff = float(v_in_override if v_in_override is not None else 5.0)
-        cards.append(f"V_vin vin 0 DC {vin_eff:.3f} AC 1")
+        vin_eff = float(v_in_override if v_in_override is not None else 12.0)
+        if fault_type == "overvoltage":
+            vin_eff *= 2.0
+        elif fault_type == "reverse_polarity":
+            vin_eff = -abs(vin_eff)
+        cards.append(f"V_{vin_node} {vin_node} 0 DC {vin_eff:.3f} AC 1")
 
     fidelity_badges: List[Dict[str, str]] = []
     generic_models_needed: set[str] = set()
@@ -144,22 +161,28 @@ def compile_hwir_to_spice(
         badge = classify_component_fidelity(c)
         fidelity_badges.append(badge)
 
-        n1 = _spice_node(binds[0]["net_name"]) if len(binds) >= 1 else "vin"
+        n1 = _spice_node(binds[0]["net_name"]) if len(binds) >= 1 else vin_node
         n2 = _spice_node(binds[1]["net_name"]) if len(binds) >= 2 else "0"
         if n1 == n2:
             n2 = "0" if n1 != "0" else "n_float"
 
         ru = ref.upper()
         if ru.startswith("R"):
+            if has_buck_ic and binds and len(binds) < 2:
+                continue
             tok = _parse_passive_token(val, "R") or (f"{params['r_ohm']}" if "r_ohm" in params else "1k")
             cards.append(f"R_{ref} {n1} {n2} {tok}")
         elif ru.startswith("C"):
+            if has_buck_ic:
+                continue
             if c_out_override_uf is not None and ru in ("C1", "COUT"):
                 tok = f"{c_out_override_uf:.3f}u"
             else:
                 tok = _parse_passive_token(val, "C") or (f"{params['c_nom_uf']}u" if "c_nom_uf" in params else "100n")
             cards.append(f"C_{ref} {n1} {n2} {tok}")
         elif ru.startswith("L"):
+            if has_buck_ic:
+                continue
             if l_override_uh is not None and ru in ("L1", "LOUT"):
                 tok = f"{l_override_uh:.3f}u"
             else:
@@ -167,24 +190,36 @@ def compile_hwir_to_spice(
             cards.append(f"L_{ref} {n1} {n2} {tok}")
         elif ru.startswith("D"):
             generic_models_needed.add("D")
-            cards.append(f"D_{ref} {n1} {n2} VD_GEN_D")
+            cards.append(f"D_{ref} 0 {vin_node} VD_GEN_D")
         elif badge["tier"] == "BEHAVIORAL_MACROMODEL":
-            # Switched/linear regulator behavioral source anchored to actual input & output net bindings
-            in_n = next((_spice_node(b["net_name"]) for b in binds if "IN" in b["pin_name"].upper() or "VIN" in b["net_name"].upper()), n1)
-            out_n = next((_spice_node(b["net_name"]) for b in binds if "OUT" in b["pin_name"].upper() or "3V3" in b["net_name"].upper() or "SW" in b["pin_name"].upper()), n2)
-            if out_n == "0":
-                out_n = "vout_3v3"
-            cards.append(f"* Behavioral Macromodel {ref} ({val})")
-            cards.append(f"E_{ref}_reg {out_n} 0 VALUE = {{ min(max(v({in_n})*0.8, 0), 3.3) }}")
+            v_in_eff = float(v_in_override if v_in_override is not None else 12.0)
+            duty = min(0.95, max(0.05, 3.3 / max(3.5, abs(v_in_eff))))
+            l_val = float(l_override_uh if l_override_uh is not None else 4.7)
+            c_val = float(c_out_override_uf if c_out_override_uf is not None else 22.0)
             r_load = float(r_load_override_ohm if r_load_override_ohm is not None else 2.2)
-            cards.append(f"R_{ref}_load {out_n} 0 {r_load:.3f}")
+            sw_expr = (
+                f"DC {duty * max(0.0, v_in_eff):.3f}"
+                if mode in ("op", "ac")
+                else f"PULSE(0 {max(0.1, v_in_eff):.3f} 0 40n 40n {duty*2.0:.4f}u 2u)"
+            )
+            net_uuid_map.setdefault("vout_3v3", net_uuid_map.get("3v3_out", c["id"]))
+            cards.append(f"* Behavioral Buck Macromodel {ref} ({val})")
+            cards.append(f"V_{ref}_sw sw_node 0 {sw_expr}")
+            cards.append(f"L_{ref}_l1 sw_node sw_mid {l_val}u")
+            cards.append(f"R_{ref}_dcr sw_mid vout_3v3 0.045")
+            ic_str = "IC=0.1" if fault_type == "short_circuit" else "IC=3.15"
+            cards.append(f"C_{ref}_cout vout_3v3 c_esr_n {c_val}u {ic_str}")
+            cards.append(f"R_{ref}_esr c_esr_n 0 0.012")
+            cards.append(f"R_{ref}_load vout_3v3 0 {r_load:.3f}")
+            if mode in ("tran", "fault"):
+                cards.append(f"I_{ref}_step vout_3v3 0 PULSE(0 0.4 30u 200n 200n 15u 60u)")
         else:
             unsupported_refs.append(ref)
             cards.append(f"* UNSUPPORTED_MODEL {ref} ({val}) connected nets: {[b['net_name'] for b in binds]}")
 
     if fault_type == "short_circuit":
-        target_rail = next((n for n in net_uuid_map if n != "0"), "vout_3v3")
-        cards.append(f"Rfault_short {target_rail} 0 0.05")
+        target_rail = "vout_3v3" if has_buck_ic else next((n for n in net_uuid_map if n != "0"), "vout_3v3")
+        cards.append(f"Rfault_short {target_rail} 0 0.02")
 
     model_cards = []
     if "D" in generic_models_needed:

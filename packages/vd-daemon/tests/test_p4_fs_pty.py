@@ -106,6 +106,7 @@ def test_fs_api_traversal_and_conpty_ws() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_ENABLE_PTY"] = "1"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],

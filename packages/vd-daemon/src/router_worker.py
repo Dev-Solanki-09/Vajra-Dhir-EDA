@@ -207,7 +207,7 @@ def snapshot_locked_copper(con: Optional[sqlite3.Connection], pcb_path: pathlib.
 
         v_rows = con.execute(
             """
-            SELECT v.id, n.name, v.x_nm, v.y_nm, v.size_nm, v.drill_nm
+            SELECT v.id, n.name, v.x_nm, v.y_nm, v.diameter_nm, v.drill_nm
             FROM vias v JOIN nets n ON v.net_id = n.id
             WHERE v.locked = 1 AND COALESCE(v.deleted, 0) = 0
             """
