@@ -38,6 +38,7 @@ pub struct HwIrStore {
 impl HwIrStore {
     pub const INIT_SQL: &'static str = include_str!("../schema/001_init.sql");
     pub const PERFECTION_SQL: &'static str = include_str!("../schema/002_manual_perfection.sql");
+    pub const PEC_IR_SQL: &'static str = include_str!("../schema/003_pec_ir.sql");
 
     /// Open an in-memory SQLite HW-IR database with all migrations applied.
     pub fn open_in_memory() -> Result<Self, HwIrError> {
@@ -65,6 +66,9 @@ impl HwIrStore {
         })?;
         self.conn.execute_batch(Self::PERFECTION_SQL).map_err(|e| {
             HwIrError::Migration(format!("Failed to execute 002_manual_perfection.sql: {}", e))
+        })?;
+        self.conn.execute_batch(Self::PEC_IR_SQL).map_err(|e| {
+            HwIrError::Migration(format!("Failed to execute 003_pec_ir.sql: {}", e))
         })?;
         Ok(())
     }

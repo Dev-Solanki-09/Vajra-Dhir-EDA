@@ -60,6 +60,7 @@ CACHE_DIR = pathlib.Path(os.environ.get("VD_CACHE_DIR") or ".vd-cache").resolve(
 PID_PATH = CACHE_DIR / "vd-daemon.pid"
 DB_PATH = DB_DIR / "prototype-v0.0.1.vd.db"
 SCHEMA_V001 = pathlib.Path("packages/hw-ir/schema/001_v001_init.sql")
+SCHEMA_PEC = pathlib.Path("packages/hw-ir/schema/003_pec_ir.sql")
 BUDGET_PATH = pathlib.Path("budget.json")
 
 _SSE_LOCK = threading.Lock()
@@ -410,6 +411,8 @@ def init_db(db_path: pathlib.Path) -> sqlite3.Connection:
     if not has_tables:
         if SCHEMA_V001.exists():
             con.executescript(SCHEMA_V001.read_text(encoding="utf-8"))
+    if SCHEMA_PEC.exists():
+        con.executescript(SCHEMA_PEC.read_text(encoding="utf-8"))
 
     for idx_sql in (
         "CREATE INDEX IF NOT EXISTS idx_components_board_id ON components(board_id);",
@@ -423,8 +426,8 @@ def init_db(db_path: pathlib.Path) -> sqlite3.Connection:
         except sqlite3.OperationalError:
             pass
 
-    # Ensure _tx_actor_ctx has human actor and external_id_map exists
-    con.execute("INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'human', 0)")
+    # Ensure _tx_actor_ctx initializes fail-closed and external_id_map exists
+    con.execute("INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'readonly_untrusted', 0)")
     _lazy_fn("kicad_bridge", "ensure_external_id_map")(con)
     con.commit()
     return con

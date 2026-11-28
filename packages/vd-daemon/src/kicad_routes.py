@@ -23,6 +23,8 @@ try:
         sync_kicad_pcb_to_hwir,
         sync_kicad_sch_to_hwir,
     )
+    from .kicad_sch_compiler import detect_kicad_lockfiles
+    from .git_truth import reconcile_external_locks, serialize_git_truth
 except ImportError:
     from board_3d import build_board_3d_payload, lookup_step_file
     from kicad_bridge import (
@@ -35,6 +37,8 @@ except ImportError:
         sync_kicad_pcb_to_hwir,
         sync_kicad_sch_to_hwir,
     )
+    from kicad_sch_compiler import detect_kicad_lockfiles
+    from git_truth import reconcile_external_locks, serialize_git_truth
 
 _DB_DIR = pathlib.Path(os.environ.get("VD_DB_DIR") or ".vd-dev")
 _BRIDGE = KiCad10Bridge(cas_dir=_DB_DIR / "cas")
@@ -218,6 +222,8 @@ def poll_external_changes(
         echo_suppressed = False
         external_changed = False
 
+        lock_status = detect_kicad_lockfiles(pcb_path.parent)
+        lock_conflict = None
         if pcb_changed or sch_changed:
             if (pcb_changed and _BRIDGE.echo_ring.should_suppress(pcb_sha)) or (
                 sch_changed and _BRIDGE.echo_ring.should_suppress(sch_sha)
@@ -225,14 +231,17 @@ def poll_external_changes(
                 echo_suppressed = True
             else:
                 external_changed = True
+                if con is not None:
+                    lock_conflict = reconcile_external_locks(con, pcb_path.parent)
+                    if not lock_conflict.get("ok"):
+                        broadcast_ws_event({"type": "lock_conflict", **lock_conflict})
                 if pcb_changed and con is not None and pcb_path.is_file():
-                    try:
-                        sync_kicad_pcb_to_hwir(con, pcb_path, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
-                    except Exception:
-                        pass
+                    sync_kicad_pcb_to_hwir(con, pcb_path, actor_kind="import", echo_ring=_BRIDGE.echo_ring)
                 if sch_changed and con is not None and sch_path.is_file():
+                    sync_kicad_sch_to_hwir(con, sch_path, actor_kind="import", echo_ring=_BRIDGE.echo_ring)
+                if con is not None:
                     try:
-                        sync_kicad_sch_to_hwir(con, sch_path, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
+                        serialize_git_truth(con, pcb_path.parent)
                     except Exception:
                         pass
                 _ACTIVE_STATE["revision"] += 1
@@ -249,6 +258,7 @@ def poll_external_changes(
                     "pcb_sha256": pcb_sha,
                     "sch_sha256": sch_sha,
                     "echo_suppressed": False,
+                    "kicad_lockfiles": lock_status,
                 })
 
         return {
@@ -257,6 +267,8 @@ def poll_external_changes(
             "sch_path": str(sch_path),
             "pcb_sha256": pcb_sha,
             "sch_sha256": sch_sha,
+            "kicad_lockfiles": lock_status,
+            "lock_conflict": lock_conflict,
             "external_changed": external_changed,
             "echo_suppressed": echo_suppressed,
         }
@@ -433,7 +445,24 @@ def handle_kicad_post(handler: Any, path: str, req: Dict[str, Any], con: Optiona
             if direction == "kicad_sch_to_hwir":
                 sch_path = _resolve_project_file(req, "sch_path", ".kicad_sch", prefer_active=True)
                 res = sync_kicad_sch_to_hwir(con, sch_path, actor_kind=actor_kind, echo_ring=_BRIDGE.echo_ring)
+                serialize_git_truth(con, sch_path.parent)
                 _send_json(handler, 200, res)
+                return True
+            if direction == "hwir_to_kicad_sch":
+                sch_path = _resolve_project_file(req, "sch_path", ".kicad_sch", prefer_active=True)
+                res = sync_hwir_to_kicad_sch(con, sch_path, echo_ring=_BRIDGE.echo_ring)
+                serialize_git_truth(con, sch_path.parent)
+                _send_json(handler, 200, res)
+                return True
+            if direction == "git_truth_sync":
+                proj_dir = _ensure_active_workspace()
+                res = serialize_git_truth(con, proj_dir)
+                _send_json(handler, 200, res)
+                return True
+            if direction == "git_truth_reconcile":
+                proj_dir = _ensure_active_workspace()
+                res = reconcile_external_locks(con, proj_dir)
+                _send_json(handler, 200 if res.get("ok") else 409, res)
                 return True
             _send_json(handler, 400, {"error": "INVALID_SYNC_DIRECTION", "direction": direction})
             return True
@@ -503,7 +532,7 @@ def handle_kicad_post(handler: Any, path: str, req: Dict[str, Any], con: Optiona
     except sqlite3.IntegrityError as exc:
         if con is not None:
             con.rollback()
-            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 0 WHERE singleton = 1")
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
             con.commit()
         msg = str(exc)
         code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in msg else "DB_INTEGRITY_ERROR"
