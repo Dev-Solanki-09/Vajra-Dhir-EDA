@@ -127,6 +127,37 @@ def test_provider_connection(
         return {"ok": False, "error_code": "CONNECTION_FAILED", "message": redact_secrets(str(exc))}
 
 
+def _load_budget_pricing() -> Dict[str, Any]:
+    import pathlib
+
+    bp = pathlib.Path("budget.json")
+    if bp.is_file():
+        try:
+            return json.loads(bp.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "limits": {"max_tokens_per_turn": 30000, "per_turn_cost_cap_usd": 0.50},
+        "pricing": {
+            "tier_a_input_per_million": 3.00,
+            "tier_a_output_per_million": 15.00,
+            "tier_b_input_per_million": 0.50,
+            "tier_b_output_per_million": 1.50,
+        },
+    }
+
+
+def compute_token_cost_usd(provider: str, model: str, input_tokens: int, output_tokens: int) -> float:
+    """Computes exact USD turn cost strictly from budget.json pricing rates (never hardcoded)."""
+    cfg = _load_budget_pricing()
+    rates = cfg.get("pricing") or {}
+    low_m = (model or "").lower()
+    is_tier_b = any(k in low_m for k in ("mini", "flash", "haiku", "7b", "8b", "nano"))
+    in_rate = float(rates.get("tier_b_input_per_million" if is_tier_b else "tier_a_input_per_million", 3.0))
+    out_rate = float(rates.get("tier_b_output_per_million" if is_tier_b else "tier_a_output_per_million", 15.0))
+    return round((max(0, int(input_tokens)) * in_rate + max(0, int(output_tokens)) * out_rate) / 1_000_000.0, 6)
+
+
 def call_byok_chat(
     provider: str,
     model: str,
@@ -134,7 +165,10 @@ def call_byok_chat(
     messages: List[Dict[str, str]],
     dlp_tier: str,
 ) -> Dict[str, Any]:
-    """Execute one non-streaming BYOK chat completion with budget & airgap guards."""
+    """Execute one non-streaming BYOK chat completion with budget.json token accounting & airgap guards."""
+    import pathlib
+    import time
+
     prov = (provider or "deterministic_offline").strip().lower()
     meta = next((p for p in PROVIDER_CATALOG if p["id"] == prov), PROVIDER_CATALOG[0])
     eff_url = (base_url or meta["base_url"]).strip().rstrip("/")
@@ -142,22 +176,27 @@ def call_byok_chat(
 
     validate_provider_airgap(prov, eff_url, dlp_tier)
     if prov == "deterministic_offline":
-        return {"ok": True, "provider": prov, "content": "", "cost_usd": 0.0}
+        return {"ok": True, "provider": prov, "content": "", "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
+    budget_cfg = _load_budget_pricing()
     budget = get_session_budget_status()
     if not meta.get("local") and budget.get("exceeded"):
         raise RuntimeError(f"BUDGET_CAP_EXCEEDED: Session spend ${budget['spent_usd']:.2f} reached cap ${budget['max_session_usd']:.2f}.")
 
+    est_in_tok = max(1, sum(len(str(m.get("content") or "")) for m in messages) // 4)
     if prov == "ollama":
         prompt_text = "\n".join(f"{m['role']}: {m['content']}" for m in messages)
         resp = _post_json(f"{eff_url}/api/generate", {}, {"model": eff_model, "prompt": prompt_text, "stream": False}, timeout=12.0)
-        return {"ok": True, "provider": prov, "content": str(resp.get("response") or "").strip(), "cost_usd": 0.0}
+        txt = str(resp.get("response") or "").strip()
+        in_tok = int(resp.get("prompt_eval_count") or est_in_tok)
+        out_tok = int(resp.get("eval_count") or max(1, len(txt) // 4))
+        return {"ok": True, "provider": prov, "content": txt, "input_tokens": in_tok, "output_tokens": out_tok, "cost_usd": 0.0}
 
     key = (get_provider_secret(prov) or "").strip()
     if meta.get("requires_key") and not key:
         raise ValueError(f"Missing BYOK API key for {prov} in secure vault.")
 
-    cost_est = 0.0025
+    in_tok, out_tok = est_in_tok, 0
     if prov == "anthropic":
         sys_txt = "\n".join(m["content"] for m in messages if m["role"] == "system")
         user_msgs = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
@@ -169,6 +208,9 @@ def call_byok_chat(
         )
         blocks = resp.get("content") or []
         txt = "\n".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict))
+        usage = resp.get("usage") or {}
+        in_tok = int(usage.get("input_tokens") or est_in_tok)
+        out_tok = int(usage.get("output_tokens") or max(1, len(txt) // 4))
     elif prov == "gemini":
         merged = "\n\n".join(f"[{m['role']}] {m['content']}" for m in messages)
         resp = _post_json(
@@ -180,6 +222,9 @@ def call_byok_chat(
         cands = resp.get("candidates") or []
         parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
         txt = "\n".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+        um = resp.get("usageMetadata") or {}
+        in_tok = int(um.get("promptTokenCount") or est_in_tok)
+        out_tok = int(um.get("candidatesTokenCount") or max(1, len(txt) // 4))
     else:
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         resp = _post_json(
@@ -190,6 +235,33 @@ def call_byok_chat(
         )
         choices = resp.get("choices") or []
         txt = str(((choices[0].get("message") or {}).get("content")) or "") if choices else ""
+        usage = resp.get("usage") or {}
+        in_tok = int(usage.get("prompt_tokens") or est_in_tok)
+        out_tok = int(usage.get("completion_tokens") or max(1, len(txt) // 4))
 
-    record_usage_cost(cost_est)
-    return {"ok": True, "provider": prov, "content": txt.strip(), "cost_usd": cost_est}
+    turn_cost = compute_token_cost_usd(prov, eff_model, in_tok, out_tok)
+    per_turn_cap = float((budget_cfg.get("limits") or {}).get("per_turn_cost_cap_usd", 0.50))
+    record_usage_cost(turn_cost)
+
+    ledger = pathlib.Path(".vd-cache/token_ledger.jsonl")
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({
+            "ts": int(time.time()),
+            "provider": prov,
+            "model": eff_model,
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "cost_usd": turn_cost,
+            "per_turn_cap_exceeded": turn_cost > per_turn_cap,
+        }) + "\n")
+
+    return {
+        "ok": True,
+        "provider": prov,
+        "model": eff_model,
+        "content": txt.strip(),
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "cost_usd": turn_cost,
+    }

@@ -321,6 +321,60 @@ def handle_agent_post(
         _send_json(handler, code, res)
         return True
 
+    if path == "/api/v1/agent/decompose":
+        try:
+            from .intelligence_core import decompose_system_spec
+        except ImportError:
+            from intelligence_core import decompose_system_spec  # type: ignore
+
+        amb = float(req["ambient_temp_c"]) if req.get("ambient_temp_c") is not None else None
+        _send_json(handler, 200, decompose_system_spec(str(req.get("prompt") or ""), ambient_temp_c=amb))
+        return True
+
+    if path == "/api/v1/agent/dfmea-mtbf":
+        try:
+            from .intelligence_core import generate_dfmea_and_mtbf
+        except ImportError:
+            from intelligence_core import generate_dfmea_and_mtbf  # type: ignore
+
+        _send_json(handler, 200, generate_dfmea_and_mtbf(handler.con, ambient_temp_c=float(req.get("ambient_temp_c", 35.0))))
+        return True
+
+    if path == "/api/v1/agent/dse-pareto":
+        try:
+            from .dse_pareto import evaluate_pareto_candidates
+        except ImportError:
+            from dse_pareto import evaluate_pareto_candidates  # type: ignore
+
+        _send_json(handler, 200, evaluate_pareto_candidates(req.get("candidates")))
+        return True
+
+    if path == "/api/v1/agent/debug-failure":
+        try:
+            from .failure_debugger import diagnose_failure_symptom
+        except ImportError:
+            from failure_debugger import diagnose_failure_symptom  # type: ignore
+
+        rv = float(req["rail_voltage_v"]) if req.get("rail_voltage_v") is not None else None
+        mv = float(req["measured_v"]) if req.get("measured_v") is not None else None
+        _send_json(handler, 200, diagnose_failure_symptom(str(req.get("symptom") or ""), rail_voltage_v=rv, measured_v=mv))
+        return True
+
+    if path == "/api/v1/agent/sim-to-real":
+        try:
+            from .sim_to_real import calibrate_sim_to_real
+        except ImportError:
+            from sim_to_real import calibrate_sim_to_real  # type: ignore
+
+        res = calibrate_sim_to_real(
+            sim_metrics=req.get("sim_metrics") or {},
+            scope_csv_text=str(req.get("scope_csv") or ""),
+            measured_samples_v=req.get("measured_samples_v"),
+            load_current_a=float(req.get("load_current_a", 1.0)),
+        )
+        _send_json(handler, 200 if res.get("ok") else 400, res)
+        return True
+
     if path in ("/api/v1/agent/chat", "/api/agent/chat"):
         pol = get_dlp_policy()
         if pol.get("mode") == "OFF" and not req.get("allow_in_off_mode"):
