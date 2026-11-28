@@ -548,11 +548,12 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                             electrical_touched = True
 
             cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
+            cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
             new_rev = int(cur.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0])
             con.commit()
         except sqlite3.IntegrityError as exc:
             con.rollback()
-            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 0 WHERE singleton = 1")
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
             con.commit()
             msg = str(exc)
             code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in msg else "DB_INTEGRITY_ERROR"
@@ -667,6 +668,7 @@ def _apply_file_and_entity_snapshot(
                 (e["id"], board_id, e["refdes"], e["value"], e["mpn"], e.get("package", "0603"), "Resistor_SMD:R_0603_1608Metric", e["x_nm"], e["y_nm"], e["rot_mdeg"], e["side"], 1 if e["locked"] else 0),
             )
     cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
+    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
     con.commit()
 
 
@@ -716,9 +718,44 @@ def handle_tx_get(handler: Any, path: str, full_path: str = "", con: Optional[sq
     return False
 
 
+def preview_tx_impact(con: sqlite3.Connection, req: Dict[str, Any]) -> Dict[str, Any]:
+    """Dry-run blast-radius analyzer for 2-Tier sync (zero DB mutations)."""
+    ops = list(req.get("ops") or [])
+    locked_conflicts: List[str] = []
+    affected_entities: List[str] = []
+    geom_impact = False
+    elec_impact = False
+    for op in ops:
+        tag = str(op.get("op") or "")
+        key = str(op.get("component_id") or op.get("refdes") or "")
+        if key:
+            row = con.execute("SELECT refdes, locked FROM components WHERE id = ? OR refdes = ? LIMIT 1", (key, key)).fetchone()
+            if row:
+                affected_entities.append(str(row[0]))
+                if int(row[1]) == 1 and tag in ("MOVE_COMPONENT", "ROTATE_COMPONENT", "DELETE_COMPONENT", "SET_VALUE"):
+                    locked_conflicts.append(str(row[0]))
+        if tag in ("MOVE_COMPONENT", "ROTATE_COMPONENT"):
+            geom_impact = True
+        else:
+            elec_impact = True
+    return {
+        "dry_run": True,
+        "ops_count": len(ops),
+        "affected_entities": sorted(set(affected_entities)),
+        "locked_conflicts": sorted(set(locked_conflicts)),
+        "would_block": len(locked_conflicts) > 0,
+        "stale_stages_predicted": (
+            ["P12_ROUTER", "P13_PI", "P14_THERMAL", "P15_GERBER", "P16_FAB", "P17_DOSSIER"] if geom_impact else []
+        ) + (["P7_BOM", "P9_EE", "P10_SPICE", "P11_COSIM"] if elec_impact else []),
+    }
+
+
 def handle_tx_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> bool:
     if con is None:
         return False
+    if path == "/api/v1/tx/preview":
+        _send_json(handler, 200, preview_tx_impact(con, req))
+        return True
     if path == "/api/v1/tx/commit":
         code, body = commit_tx(con, req)
         _send_json(handler, code, body)

@@ -198,12 +198,13 @@ impl SimulatedAnnealingPlacer {
             temp *= self.config.cooling_rate;
         }
 
-        // Restore best state found
+        // Restore best state found and run deterministic non-locked overlap legalization
         components.clone_from_slice(&best_state);
+        self.legalize_unlocked_overlaps(components);
 
         PlacementMetrics {
             initial_cost,
-            final_cost: best_cost,
+            final_cost: self.evaluate_cost(components, nets, keepouts),
             final_hpwl_nm: self.calculate_hpwl(components, nets),
             overlap_count: self.count_overlaps(components),
             iterations_completed: iterations,
@@ -221,12 +222,93 @@ impl SimulatedAnnealingPlacer {
         let thermal_penalty = self.calculate_thermal_penalty(components);
         let keepout_penalty = self.calculate_keepout_penalty(components, keepouts);
         let congestion_penalty = self.calculate_congestion_penalty(components, nets);
+        let decap_penalty = self.calculate_decoupling_proximity_penalty(components, nets);
 
         self.config.alpha_hpwl * hpwl
             + self.config.beta_overlap * overlap_penalty
             + self.config.gamma_thermal * thermal_penalty
             + self.config.delta_keepout * keepout_penalty
             + self.config.w_cong * congestion_penalty
+            + 2.5 * decap_penalty
+    }
+
+    fn effective_dims(c: &PlacerComponent) -> (Nm, Nm) {
+        if c.rot_mdeg == 90000 || c.rot_mdeg == 270000 {
+            (c.height_nm, c.width_nm)
+        } else {
+            (c.width_nm, c.height_nm)
+        }
+    }
+
+    /// Deterministically nudges unlocked overlapping components apart without ever moving locked parts.
+    pub fn legalize_unlocked_overlaps(&self, components: &mut [PlacerComponent]) {
+        let n = components.len();
+        for _pass in 0..8 {
+            let mut moved = false;
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let (w1, h1) = Self::effective_dims(&components[i]);
+                    let (w2, h2) = Self::effective_dims(&components[j]);
+                    let dx = components[j].x_nm - components[i].x_nm;
+                    let dy = components[j].y_nm - components[i].y_nm;
+                    let req_x = (w1 + w2) / 2 + 250_000;
+                    let req_y = (h1 + h2) / 2 + 250_000;
+                    if dx.abs() < req_x && dy.abs() < req_y {
+                        let push_x = req_x - dx.abs();
+                        let dir_x = if dx >= 0 { 1 } else { -1 };
+                        if !components[j].locked {
+                            let half_w = w2 / 2;
+                            components[j].x_nm = (components[j].x_nm + dir_x * push_x)
+                                .clamp(half_w, self.config.board_width_nm - half_w);
+                            moved = true;
+                        } else if !components[i].locked {
+                            let half_w = w1 / 2;
+                            components[i].x_nm = (components[i].x_nm - dir_x * push_x)
+                                .clamp(half_w, self.config.board_width_nm - half_w);
+                            moved = true;
+                        }
+                    }
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+    }
+
+    /// Penalizes decoupling capacitors (`C*`) placed further than 5 mm from active IC pins sharing a net.
+    pub fn calculate_decoupling_proximity_penalty(
+        &self,
+        components: &[PlacerComponent],
+        nets: &[PlacerNet],
+    ) -> f64 {
+        let mut penalty = 0.0;
+        for net in nets {
+            let ic_pins: Vec<&PlacerComponent> = net
+                .pins
+                .iter()
+                .filter_map(|p| components.iter().find(|c| c.id == p.comp_id && c.refdes.starts_with('U')))
+                .collect();
+            if ic_pins.is_empty() {
+                continue;
+            }
+            for p in &net.pins {
+                if let Some(cap) = components.iter().find(|c| c.id == p.comp_id && c.refdes.starts_with('C')) {
+                    let min_dist_mm = ic_pins
+                        .iter()
+                        .map(|ic| {
+                            let dx = (cap.x_nm - ic.x_nm) as f64 / 1_000_000.0;
+                            let dy = (cap.y_nm - ic.y_nm) as f64 / 1_000_000.0;
+                            (dx * dx + dy * dy).sqrt()
+                        })
+                        .fold(f64::INFINITY, f64::min);
+                    if min_dist_mm > 5.0 {
+                        penalty += min_dist_mm - 5.0;
+                    }
+                }
+            }
+        }
+        penalty
     }
 
     fn calculate_hpwl(&self, components: &[PlacerComponent], nets: &[PlacerNet]) -> u64 {
@@ -307,10 +389,12 @@ impl SimulatedAnnealingPlacer {
             for j in (i + 1)..n {
                 let c1 = &components[i];
                 let c2 = &components[j];
+                let (w1, h1) = Self::effective_dims(c1);
+                let (w2, h2) = Self::effective_dims(c2);
                 let dx = (c1.x_nm - c2.x_nm).abs();
                 let dy = (c1.y_nm - c2.y_nm).abs();
-                let min_x = (c1.width_nm + c2.width_nm) / 2;
-                let min_y = (c1.height_nm + c2.height_nm) / 2;
+                let min_x = (w1 + w2) / 2;
+                let min_y = (h1 + h2) / 2;
                 if dx < min_x && dy < min_y {
                     count += 1;
                 }
