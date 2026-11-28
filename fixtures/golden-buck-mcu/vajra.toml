@@ -1,0 +1,481 @@
+# Vajra-Dhir Plain-Text Hardware Truth Manifest (Deterministic i64 nm / i32 mdeg)
+schema_version = 1
+
+[project]
+id = "01a2201d-d875-7162-a10a-b498ec1cc357"
+name = "VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck"
+rev_lamport = 1
+current_gate = "G4_VIRTUAL_LAB"
+dlp_class = "NDA_AIRGAPPED"
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d132fb0a5f7d"
+refdes = "C1"
+value = "10uF 25V"
+mpn = "CL31B226KAHNNNE"
+package = "Capacitor_SMD:C_0603_1608Metric"
+x_nm = 24500000
+y_nm = 18500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d13322fdd8ea"
+refdes = "C2"
+value = "100nF"
+mpn = "CL10B104KB8NNNC"
+package = "Capacitor_SMD:C_0603_1608Metric"
+x_nm = 26000000
+y_nm = 22000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d138460b3a3d"
+refdes = "C3"
+value = "22uF"
+mpn = "CL21A226MAYNNNE"
+package = "Capacitor_SMD:C_0603_1608Metric"
+x_nm = 48000000
+y_nm = 17000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d13911939837"
+refdes = "C4"
+value = "100nF"
+mpn = "CL21A226MAYNNNE"
+package = "Capacitor_SMD:C_0603_1608Metric"
+x_nm = 48000000
+y_nm = 23000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d130f4d77eaf"
+refdes = "D1"
+value = "SMBJ22A TVS"
+mpn = "SMBJ22A"
+package = "SMB"
+x_nm = 14000000
+y_nm = 13000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d12fe8519159"
+refdes = "J1"
+value = "USB-C 16P"
+mpn = "TYPE-C-31-M-12"
+package = "USB_C_16P"
+x_nm = 5500000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+provenance = "human"
+locked = true
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d13a64105e67"
+refdes = "J2"
+value = "3.3V Output Term"
+mpn = "WJ128V-5.08-2P"
+package = "TERM_2P"
+x_nm = 55000000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d1358f75ac99"
+refdes = "L1"
+value = "10uH"
+mpn = "SWPA6045S100MT"
+package = "Inductor_SMD:L_6.3x6.3_H3"
+x_nm = 40000000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d13693b2ef8e"
+refdes = "R1"
+value = "100k"
+mpn = "RC0603FR-07100KL"
+package = "Resistor_SMD:R_0603_1608Metric"
+x_nm = 34000000
+y_nm = 27500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d137672b7622"
+refdes = "R2"
+value = "22.1k"
+mpn = "RC0603FR-0722K1L"
+package = "Resistor_SMD:R_0603_1608Metric"
+x_nm = 38000000
+y_nm = 27500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-dc3e-7004-b4e0-b577054678d3"
+refdes = "R3"
+value = "10k"
+mpn = "10k"
+package = "Resistor_SMD:R_0603_1608Metric"
+x_nm = 167640000
+y_nm = 121920000
+rot_mdeg = 0
+side = "top"
+provenance = "import"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d1317b7541c3"
+refdes = "U1"
+value = "TPS54302"
+mpn = "CH224K"
+package = "Package_TO_SOT_SMD:SOT-23-6"
+x_nm = 15500000
+y_nm = 26500000
+rot_mdeg = 0
+side = "top"
+provenance = "cubo"
+locked = false
+
+[[components]]
+id = "01a2201d-d876-75f4-80b2-d134120f913e"
+refdes = "U2"
+value = "TPS54302 3A Buck"
+mpn = "TPS54302DDCR"
+package = "SOT-23-6"
+x_nm = 31000000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+provenance = "human"
+locked = true
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b578ec205f5d"
+name = "+12V"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b579fb8994bb"
+name = "+3.3V"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d12ba6a32afd"
+name = "+3V3_OUT"
+signal_role = "power_rail"
+nominal_voltage_mv = 3300
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b57a58c430c2"
+name = "BOOT"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d12d36159550"
+name = "BUCK_FB"
+signal_role = "analog_low_noise"
+nominal_voltage_mv = 596
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d12af2421515"
+name = "BUCK_SW"
+signal_role = "switch_node"
+nominal_voltage_mv = 12000
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b57b5cc6fc4c"
+name = "FB"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d12c9a186df2"
+name = "GND"
+signal_role = "gnd_ref"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b57cdc1e57eb"
+name = "NET_N0412"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3e-7004-b4e0-b57d31b0b569"
+name = "NET_N1004"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d233537c1cc"
+name = "NET_N1154"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2463517c38"
+name = "NET_N1229"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d252b7cc437"
+name = "NET_N1763"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d265e8181bf"
+name = "NET_N2515"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2719a6f350"
+name = "NET_N3493"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d28f9f84ab5"
+name = "NET_N4100"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d293be3805f"
+name = "NET_N5271"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2a66fe9e1e"
+name = "NET_N5665"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2b65ba5c45"
+name = "NET_N6658"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2ceb0f9f6b"
+name = "NET_N7475"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2d92f95703"
+name = "NET_N8064"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2e914088d6"
+name = "NET_N8677"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d2fd28fbc37"
+name = "NRST"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-dc3f-7016-9b39-5d3093415153"
+name = "SW"
+signal_role = "generic"
+nominal_voltage_mv = 0
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d12eef1a6548"
+name = "USB_CC1"
+signal_role = "generic"
+nominal_voltage_mv = 5000
+locked = false
+
+[[nets]]
+id = "01a2201d-d876-75f4-80b2-d129a1d79540"
+name = "VBUS_12V"
+signal_role = "power_rail"
+nominal_voltage_mv = 12000
+locked = false
+
+[[traces]]
+id = "01a2201d-d876-75f4-80b2-d13bc0749cac"
+net = "VBUS_12V"
+layer = "F.Cu"
+x1_nm = 9500000
+y1_nm = 20000000
+x2_nm = 24500000
+y2_nm = 18500000
+width_nm = 1200000
+locked = false
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdb653049343"
+net = "VBUS_12V"
+layer = "F.Cu"
+x1_nm = 24500000
+y1_nm = 18500000
+x2_nm = 31000000
+y2_nm = 20000000
+width_nm = 1200000
+locked = true
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdb766a974a4"
+net = "BUCK_SW"
+layer = "F.Cu"
+x1_nm = 31000000
+y1_nm = 20000000
+x2_nm = 40000000
+y2_nm = 20000000
+width_nm = 1500000
+locked = true
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdb8954ae473"
+net = "+3V3_OUT"
+layer = "F.Cu"
+x1_nm = 40000000
+y1_nm = 20000000
+x2_nm = 48000000
+y2_nm = 17000000
+width_nm = 1200000
+locked = false
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdb926e7b23a"
+net = "+3V3_OUT"
+layer = "F.Cu"
+x1_nm = 48000000
+y1_nm = 17000000
+x2_nm = 55000000
+y2_nm = 20000000
+width_nm = 1200000
+locked = false
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdba3797f60d"
+net = "BUCK_FB"
+layer = "B.Cu"
+x1_nm = 31000000
+y1_nm = 20000000
+x2_nm = 34000000
+y2_nm = 27500000
+width_nm = 250000
+locked = false
+
+[[traces]]
+id = "01a2201d-d877-7613-9116-cdbb6f8600d7"
+net = "USB_CC1"
+layer = "F.Cu"
+x1_nm = 9500000
+y1_nm = 22000000
+x2_nm = 15500000
+y2_nm = 26500000
+width_nm = 250000
+locked = false
+
+[[vias]]
+id = "01a2201d-d877-7613-9116-cdbc7a77d84d"
+net = "GND"
+x_nm = 29500000
+y_nm = 17000000
+drill_nm = 300000
+diameter_nm = 600000
+start_layer = "F.Cu"
+end_layer = "B.Cu"
+locked = false
+
+[[vias]]
+id = "01a2201d-d877-7613-9116-cdbd7f720c7d"
+net = "GND"
+x_nm = 32500000
+y_nm = 17000000
+drill_nm = 300000
+diameter_nm = 600000
+start_layer = "F.Cu"
+end_layer = "B.Cu"
+locked = false
+
+[[vias]]
+id = "01a2201d-d877-7613-9116-cdbe864ea1a0"
+net = "GND"
+x_nm = 31000000
+y_nm = 23000000
+drill_nm = 300000
+diameter_nm = 600000
+start_layer = "F.Cu"
+end_layer = "B.Cu"
+locked = false
+
+[[vias]]
+id = "01a2201d-d877-7613-9116-cdbf997a4130"
+net = "GND"
+x_nm = 48000000
+y_nm = 26000000
+drill_nm = 300000
+diameter_nm = 600000
+start_layer = "F.Cu"
+end_layer = "B.Cu"
+locked = false

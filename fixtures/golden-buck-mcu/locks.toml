@@ -1,0 +1,34 @@
+# Vajra-Dhir Human Lock Manifest — Automated tools and external edits must respect locked=1 entities
+schema_version = 1
+
+[[locked_entities]]
+kind = "component"
+id = "01a2201d-d876-75f4-80b2-d12fe8519159"
+label = "J1"
+x_nm = 5500000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+sha256 = "74f48848a0efff9d57e8db90bac6f4b6bf99bf59f00c9f2fce7639a1f2fa128f"
+
+[[locked_entities]]
+kind = "component"
+id = "01a2201d-d876-75f4-80b2-d134120f913e"
+label = "U2"
+x_nm = 31000000
+y_nm = 20000000
+rot_mdeg = 0
+side = "top"
+sha256 = "05d9bf082cf2e3a16affa79c6692aecbb2e4ecf29920aa825e5c8397c646e431"
+
+[[locked_entities]]
+kind = "trace"
+id = "01a2201d-d877-7613-9116-cdb653049343"
+label = "VBUS_12V:F.Cu"
+sha256 = "76cb8d89660851725371ec761a97297e0f6f834bed92eb9e02667e5a28d8fb65"
+
+[[locked_entities]]
+kind = "trace"
+id = "01a2201d-d877-7613-9116-cdb766a974a4"
+label = "BUCK_SW:F.Cu"
+sha256 = "f4222290d1b18787bdbba99472e68f6fd91fc563e783c7be81704a858beb1cbd"
