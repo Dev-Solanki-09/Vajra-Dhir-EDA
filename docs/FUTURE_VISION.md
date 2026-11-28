@@ -1,6 +1,6 @@
 # Future Vision — Vajra-Dhīr EDA Roadmap
 
-This document tracks long-horizon research and post-Milestone-1 goals that are **not** claimed as production-ready in `v0.0.5`. For the honest, verifiable breakdown of what works today, see [capabilities.json](../capabilities.json) and the README support table.
+This document tracks long-horizon research and post-Milestone-1 goals that are **not** claimed as production-ready in `v0.0.6`. For the honest, verifiable breakdown of what works today, see [capabilities.json](../capabilities.json) and the README support table.
 
 ## Planned Evolution
 

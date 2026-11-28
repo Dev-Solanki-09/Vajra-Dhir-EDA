@@ -11,7 +11,7 @@
     <img src="https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/actions/workflows/ci-spec-integrity.yml/badge.svg" alt="Spec & Security CI">
   </a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0%20(%2B%20MIT%20Ring--1)-10B981.svg" alt="License: Apache-2.0"></a>
-  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Architecture-Frozen%20·%20Milestone%201%20(v0.0.5)-3B82F6.svg" alt="Architecture Frozen · Milestone 1 (v0.0.5)"></a>
+  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Architecture-Frozen%20·%20Milestone%201%20(v0.0.6)-3B82F6.svg" alt="Architecture Frozen · Milestone 1 (v0.0.6)"></a>
   <a href="#project-status--radical-transparency"><img src="https://img.shields.io/badge/Hardware-0%2F3%20Physically%20Fabricated-F59E0B.svg" alt="Hardware: 0/3 Physically Fabricated"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/DCO-Signed--off--by-8B5CF6.svg" alt="DCO Required"></a>
 </p>
@@ -43,7 +43,7 @@ pnpm start:portable   # or create an empty ./portable.flag file
 node scripts/launch.mjs --offline
 ```
 
-`launch.mjs` isolates Python 3.12 (`uv venv` under `.vd-runtime/py312/` or `.vd-portable/py312/`), builds `apps/workstation/dist` only if missing, binds cleanly to `127.0.0.1:41900–41950` with per-session token protection, and opens a distraction-free Chromium `--app` window (with OS default browser fallback). For container deployment strictly on loopback `127.0.0.1:41900`, run `docker compose -f docker/docker-compose.portable.yml up`.
+`launch.mjs` isolates a `uv` virtual environment (`.vd-runtime/py312/` or `.vd-portable/py312/`, falling back cleanly to `.venv` / Python 3.14+), builds `apps/workstation/dist` only if missing, binds cleanly to `127.0.0.1:41900–41950` with per-session token protection, and opens a distraction-free Chromium `--app` window (with OS default browser fallback). For container deployment strictly on loopback `127.0.0.1:41900`, run `docker compose -f docker/docker-compose.portable.yml up`.
 
 ---
 
@@ -53,17 +53,17 @@ We publish our complete, frozen industrial architecture and executable contracts
 
 | Layer | Current Status | Verifiable Artifacts in This Repo |
 |---|---|---|
-| **Architecture Overview (`v0.0.5`)** | **Architecture Frozen · Milestone 1 Build (`Ring 1 / Ring 2`)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| **Canonical `HW-IR` Schema** | **Schema-Verified (`SQLite WAL`)** | [`packages/hw-ir/schema/001_init.sql`](packages/hw-ir/schema/001_init.sql), [`packages/hw-ir/schema/002_manual_perfection.sql`](packages/hw-ir/schema/002_manual_perfection.sql) |
+| **Architecture Overview (`v0.0.6`)** | **Architecture Frozen · Milestone 1 Build (`Ring 1 / Ring 2`)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| **Canonical `HW-IR` Schema** | **Schema-Verified (`SQLite WAL`)** | [`packages/hw-ir/schema/001_init.sql`](packages/hw-ir/schema/001_init.sql), [`packages/hw-ir/schema/002_manual_perfection.sql`](packages/hw-ir/schema/002_manual_perfection.sql), [`packages/hw-ir/schema/003_pec_ir.sql`](packages/hw-ir/schema/003_pec_ir.sql) |
 | **Protocols & Security Model** | **Schema-Validated** | [`schemas/mcp-v2-12verbs.json`](schemas/mcp-v2-12verbs.json), [`schemas/worker_contract.v1.json`](schemas/worker_contract.v1.json), [`schemas/hw-plugin.v1.json`](schemas/hw-plugin.v1.json), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
-| **Release Readiness (`v0.0.5`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
+| **Release Readiness (`v0.0.6`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
 | **License & Acknowledgments** | **Apache-2.0 (+ Permissive Core Crates)** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
 
 ### What Works Today vs. Roadmap ([`capabilities.json`](capabilities.json))
 
-| Status | Verified Capabilities (`v0.0.5`) | Source / Truth Reference |
+| Status | Verified Capabilities (`v0.0.6`) | Source / Truth Reference |
 | :--- | :--- | :--- |
-| **Works Now** | Deterministic SQLite `i64` nm database + fail-closed human placement locks, plain-text `vajra.toml` + `locks.toml` git truth, `Z3` pinmux & `SymPy`/`Pint` physics audits, `UNKNOWN != SAFE` evidence gating, IEC/IPC/BIS slot-creepage calculator, circuit-graph SPICE compiler + `ngspice`/WASM worker, encrypted `scrypt`+AES-GCM vault, independent child-process auditor, and 5-repo verified bootstrapper. | [`docs/SAFETY_CODE_WALKTHROUGH.md`](docs/SAFETY_CODE_WALKTHROUGH.md), [`capabilities.json`](capabilities.json) |
+| **Works Now** | Deterministic SQLite `i64` nm database + fail-closed human placement locks, plain-text `vajra.toml` + `locks.toml` git truth, `Z3` pinmux & `SymPy`/`Pint` physics audits, `UNKNOWN != SAFE` evidence gating, IEC/IPC/BIS slot-creepage calculator, circuit-graph SPICE compiler + `ngspice`/WASM worker, encrypted `scrypt`+AES-GCM vault, independent child-process auditor, `vajra-bench` Suites A–E qualification, and 5-repo verified bootstrapper. | [`docs/SAFETY_CODE_WALKTHROUGH.md`](docs/SAFETY_CODE_WALKTHROUGH.md), [`capabilities.json`](capabilities.json) |
 | **Partial** | Lossless KiCad 10 `.kicad_sch` / `.kicad_pcb` sync works offline (live NNG socket requires KiCad 10+); Rust SA placer works offline (autorouting requires native `KiCadRoutingTools`); Hermes agent offline planner works locally (cloud models opt-in BYOK); Tauri v2 desktop wrapper builds in CI/online environments. | [`packages/vd-daemon/src/router_worker.py`](packages/vd-daemon/src/router_worker.py), [`apps/tauri-shell`](apps/tauri-shell) |
 | **Experimental** | Mixed-signal MCU + SPICE co-simulation (`cosim_engine`), WebGL2 3D PCB preview & parametric enclosure extrusion (`CadQuery` external). | [`packages/vd-daemon/src/cosim_engine.py`](packages/vd-daemon/src/cosim_engine.py) |
 | **Future** | Full-wave EM/FEM field solvers (`openEMS`, `Palace`, `ElmerFEM`), open silicon/ASIC tapeout packs (`LibreLane`), and physically fabricated bench validation (`0/3` fabricated today). | [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md) |

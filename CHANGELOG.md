@@ -5,6 +5,19 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-11-28
+
+### Added
+- **Plain-Text Git Truth & Lossless KiCad Compilers (`git_truth.py`, `kicad_sch_compiler.py`, `003_pec_ir.sql`):** Added deterministic `vajra.toml` + `locks.toml` manifest synchronization across all 3 reference boards (`designs/*`) and `fixtures/golden-buck-mcu/`, separated PEC-IR SQLite schemas (`packages/hw-ir/schema/003_pec_ir.sql`), and implemented a lossless S-expression schematic compiler (`kicad_sch_compiler.py`) alongside hardened Channel A/B PCB sync (`kicad_bridge.py`).
+- **Topological SPICE Graph Compiler & Multi-Objective Placement (`spice_compiler.py`, `spice_synth.py`, `placer.rs`):** Replaced template-only fallbacks with circuit-graph SPICE compilation (`spice_compiler.py`), 5-tier model fidelity badges, real fault injection (`short` / `open` handling), and Rust simulated-annealing placement + overlap legalizer (`placer.rs`).
+- **Standards Engine, Silicon Errata KB & Conditional Co-Sync (`standards-engine`, `errata_kb.py`, `firmware_cosync.py`):** Added clause-citing IEC 62368-1 / IEC 60664-1 / IPC-2221B / BIS tropical mains and milled-slot creepage evaluation (`packages/standards-engine`), silicon errata + tribal knowledge base (`packages/kg-brain/src/errata_kb.py`), and conditional firmware co-sync helpers (`firmware_cosync.py`).
+- **Token-Accurate Accounting, Pareto DSE & Engineering Triage (`dse_pareto.py`, `failure_debugger.py`, `sim_to_real.py`, `runtime.py`):** Added single-source `budget.json` token/cost tracking, task decomposition helpers, Pareto design-space exploration, differential failure triage, Sim-to-Real scope correlation, and DFMEA/MTBF estimators.
+- **Tauri v2 Desktop Shell, Ecosystem Lockfile & `vajra-bench` (`apps/tauri-shell`, `registry/ecosystem.lock.json`, `packages/vajra-bench`, `.github/workflows/ci-cross-platform-matrix.yml`):** Added Tauri v2 native wrapper scaffolding, SHA-256 pinned 5-repo companion `ecosystem.lock.json` manifest, `vajra-bench` Suites A–E (`runner.py`, `scripts/test-full-qualification.py`), `scripts/check-release-sync.mjs`, `capabilities.json` + `docs/FUTURE_VISION.md` honesty matrix, and 3-OS (`ubuntu-24.04`, `macos-latest`, `windows-latest`) GitHub Actions matrix.
+
+### Security & Hardening
+- **Fail-Closed Verification & Secret Protection (`db_queries.py`, `evidence.py`, `independent_auditor.py`, `approval_ledger.py`, `artifact_graph.py`, `process_sandbox.py`, `agent/vault.py`, `fs_pty_routes.py`):** Enforced schema assertions (`VD_INTERNAL_SCHEMA_ERROR` on missing tables/columns), strict `UNKNOWN != PASS` epistemic gating (`EPISTEMIC_INVARIANT_VIOLATION`), separate-process `?mode=ro` lock auditing, revision-bound SHA-256 approval chains, artifact freshness invalidation DAG, child subprocess secret scrubbing, OS keychain + `scrypt`/AES-GCM vault (`keyring_available()` probe), and default-disabled PTY (`403 PTY_DISABLED_BY_DEFAULT` unless `VD_ENABLE_PTY=1`).
+- **Removed Fake Fallbacks & Retired `.vbs` (`router_worker.py`, `spice_synth.py`, `daemon.py`, `Vajra-Dhir-EDA.vbs`):** Deleted silent autorouter geometric fallbacks (`ROUTER_UNAVAILABLE` when native router is unavailable), removed SPICE/datasheet/PTY shortcuts, fixed Channel A locked import & via diameter handling, and retired `Vajra-Dhir-EDA.vbs`.
+
 ## [0.0.5] - 2026-11-28
 
 ### Added
@@ -56,7 +69,8 @@ The format is based on Keep a Changelog.
 - **Clean-Room Manufacturing & Persistence:** Added Rust `panelizer`, `rs274x`, `eagle_xml`, `wire-harness`, `pcb-diff`, `i_triangle` `i64` copper pour, `occt-import-js` isolated Web Worker, `cas-store` zstd compression, WAL checkpointing, transactional Undo/Redo, Win64/POSIX child supervision, and SSE agent proposal endpoints.
 - **License, Docs & Verification Hygiene:** Unified root `LICENSE` under Apache License 2.0 (with `NOTICE` & `docs/LICENSE_EXCEPTIONS.md`), adaptive dark/light SVG branding, hardened `Spec & Security CI`, and verified offline SPDX firewall, secret scanning, and verification harness (`0/3` PCBs physically fabricated).
 
-[Unreleased]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.5...HEAD
+[Unreleased]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.6...HEAD
+[0.0.6]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.5...v0.0.6
 [0.0.5]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.4...v0.0.5
 [0.0.4]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.3...v0.0.4
 [0.0.3]: https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/compare/v0.0.2...v0.0.3
