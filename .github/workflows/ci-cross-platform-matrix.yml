@@ -31,23 +31,30 @@ jobs:
         with:
           node-version: '26.13.1'
 
-      - name: Setup Python 3.12
+      - name: Setup Python 3.14
         uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
-      - name: Install Python offline dependencies
-        run: python -m pip install -r requirements-ci.txt
+      - name: Install Python offline dependencies (frozen uv.lock)
+        run: |
+          python -m pip install uv==0.6.5
+          uv sync --frozen --extra dev
 
       - name: Verify release sync, SPDX firewall & secrets audit
         run: |
           node scripts/check-actions-lock.mjs
           node scripts/check-release-sync.mjs
           node scripts/check-spdx-firewall.mjs
-          python scripts/audit-secrets-and-paths.py
+          uv run --extra dev python scripts/audit-secrets-and-paths.py
 
       - name: Run Vajra-Bench Suites A-E & Full Qualification
-        run: python scripts/test-full-qualification.py
+        run: uv run --extra dev python scripts/test-full-qualification.py
+
+      - name: Setup Rust Toolchain (1.100.0)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.0
 
       - name: Check Rust workspace metadata & unit tests
         run: |
@@ -59,5 +66,6 @@ jobs:
           corepack enable
           corepack prepare pnpm@10.6.0 --activate
           pnpm install --frozen-lockfile
+          pnpm --filter './packages/*' build
           pnpm build
           pnpm test
