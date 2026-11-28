@@ -1,0 +1,9 @@
+{
+  "name": "@vajradhir/tauri-shell",
+  "version": "0.0.5",
+  "private": true,
+  "description": "Native Tauri v2 desktop wrapper for Vajra-Dhir EDA Workstation",
+  "scripts": {
+    "tauri": "tauri"
+  }
+}

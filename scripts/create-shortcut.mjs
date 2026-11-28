@@ -12,12 +12,19 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const portable = process.argv.includes('--portable');
 const desktopOnly = process.argv.includes('--desktop-only');
 
-function createWindowsShortcut(targetVbs, iconPath, shortcutPath, extraArgs = '') {
+function createWindowsShortcut(launchJs, iconPath, shortcutPath, extraArgs = '') {
+  const nativeTauriExe = path.join(ROOT, 'apps', 'tauri-shell', 'src-tauri', 'target', 'release', 'vajra-dhir.exe');
+  const useTauri = fs.existsSync(nativeTauriExe);
+  const targetPath = useTauri ? nativeTauriExe : 'powershell.exe';
+  const argStr = useTauri
+    ? (extraArgs || '')
+    : `-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "Set-Location -LiteralPath '${ROOT.replace(/'/g, "''")}'; node '${launchJs.replace(/'/g, "''")}'${extraArgs ? ' ' + extraArgs : ''}"`;
+
   const psScript = [
     '$ws = New-Object -ComObject WScript.Shell',
     `$sc = $ws.CreateShortcut('${shortcutPath.replace(/'/g, "''")}')`,
-    `$sc.TargetPath = 'wscript.exe'`,
-    `$sc.Arguments = '"${targetVbs}"${extraArgs ? ' ' + extraArgs : ''}'`,
+    `$sc.TargetPath = '${targetPath.replace(/'/g, "''")}'`,
+    `$sc.Arguments = '${argStr.replace(/'/g, "''")}'`,
     `$sc.WorkingDirectory = '${ROOT.replace(/'/g, "''")}'`,
     fs.existsSync(iconPath) ? `$sc.IconLocation = '${iconPath.replace(/'/g, "''")},0'` : '',
     '$sc.Description = "Vajra-Dhir EDA Local-First Workstation"',
@@ -31,19 +38,19 @@ function createWindowsShortcut(targetVbs, iconPath, shortcutPath, extraArgs = ''
 function main() {
   const desktopDir = path.join(os.homedir(), 'Desktop');
   if (process.platform === 'win32') {
-    const targetVbs = path.join(ROOT, 'Vajra-Dhir-EDA.vbs');
+    const launchJs = path.join(ROOT, 'scripts', 'launch.mjs');
     const iconIco = path.join(ROOT, 'assets', 'icons', 'vajra-dhir.ico');
     const args = portable ? '--portable' : '';
     if (fs.existsSync(desktopDir)) {
       const desktopLnk = path.join(desktopDir, 'Vajra-Dhir EDA.lnk');
-      createWindowsShortcut(targetVbs, iconIco, desktopLnk, args);
+      createWindowsShortcut(launchJs, iconIco, desktopLnk, args);
       console.log(`[shortcut] Created ${desktopLnk}`);
     }
     if (!desktopOnly && process.env.APPDATA) {
       const startMenuDir = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
       if (fs.existsSync(startMenuDir)) {
         const startLnk = path.join(startMenuDir, 'Vajra-Dhir EDA.lnk');
-        createWindowsShortcut(targetVbs, iconIco, startLnk, args);
+        createWindowsShortcut(launchJs, iconIco, startLnk, args);
         console.log(`[shortcut] Created ${startLnk}`);
       }
     }

@@ -1,7 +1,7 @@
 # Troubleshooting Guide
 
 ### Browser did not remember my settings / layout after reopening
-Ensure you launch via `Vajra-Dhir-EDA.vbs` (Windows) or `node scripts/launch.mjs`. Launches now persist a dedicated app profile under `<dataDir>/app-profile` rather than an ephemeral incognito directory.
+Ensure you launch via `launch.bat` / the **Vajra-Dhir EDA** shortcut (Windows) or `node scripts/launch.mjs`. Launches now persist a dedicated app profile under `<dataDir>/app-profile` rather than an ephemeral incognito directory.
 
 ### `kicad-cli` not detected on Windows
 1. Confirm KiCad 10+ is installed (default path: `%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe` or `C:\Program Files\KiCad\10.0\bin\kicad-cli.exe`).

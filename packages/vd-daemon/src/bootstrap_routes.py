@@ -153,12 +153,13 @@ def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
                 return parsed
             except Exception:
                 continue
-    bundled_reg = _REPO_ROOT / "registry" / "companion-registry.v1.json"
-    if bundled_reg.is_file():
-        try:
-            return json.loads(bundled_reg.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+    for lock_rel in ("registry/ecosystem.lock.json", "registry/companion-registry.v1.json"):
+        bundled_reg = _REPO_ROOT / lock_rel
+        if bundled_reg.is_file():
+            try:
+                return json.loads(bundled_reg.read_text(encoding="utf-8"))
+            except Exception:
+                pass
     return {"schema_version": "1.0.0", "release_tag": "v1.0.0", "packages": []}
 
 
