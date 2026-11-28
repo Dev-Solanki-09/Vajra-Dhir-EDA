@@ -185,7 +185,27 @@ class HermesRuntime:
                 return s
         return None
 
-    def propose_skill_write(self, skill: Dict[str, str], force_approve: bool = False) -> Dict[str, Any]:
+    def _approval_store_ctx(self, con: Optional[sqlite3.Connection] = None) -> tuple[sqlite3.Connection, bool, str, int, pathlib.Path]:
+        """Returns (approval_con, owns_con, project_id, rev_id, ledger_path)."""
+        ledger_path = _user_state_dir() / "audit_ledger.jsonl"
+        if con is not None:
+            try:
+                from ..db_queries import fetch_project_revision_meta
+            except Exception:
+                from db_queries import fetch_project_revision_meta  # type: ignore
+            meta = fetch_project_revision_meta(con)
+            return con, False, meta["project_id"], int(meta["rev_id"]), ledger_path
+        db_p = _user_state_dir() / "agent_approvals.db"
+        db_p.parent.mkdir(parents=True, exist_ok=True)
+        loc_con = sqlite3.connect(str(db_p))
+        return loc_con, True, "agent-local", 0, ledger_path
+
+    def propose_skill_write(
+        self,
+        skill: Dict[str, str],
+        force_approve: bool = False,
+        con: Optional[sqlite3.Connection] = None,
+    ) -> Dict[str, Any]:
         sid = re.sub(r"[^a-z0-9_-]", "-", (skill.get("id") or skill.get("title") or "custom-skill").lower()).strip("-") or "custom-skill"
         clean = {
             "id": sid,
@@ -194,9 +214,34 @@ class HermesRuntime:
             "body": str(skill.get("body") or "")[:4000],
         }
         if self.agent_settings.get("skills_write_approval", True) and not force_approve:
-            pid = f"skill-prop-{uuid.uuid4().hex[:8]}"
-            self.pending_approvals[pid] = {"kind": "skill_write", "id": pid, "payload": clean, "status": "pending"}
-            return {"status": "pending_approval", "approval_id": pid, "skill": clean}
+            try:
+                from ..approval_ledger import create_bound_approval
+            except Exception:
+                from approval_ledger import create_bound_approval  # type: ignore
+            a_con, owns, proj_id, rev_id, ledger_path = self._approval_store_ctx(con)
+            try:
+                pid = f"skill-prop-{uuid.uuid4().hex[:8]}"
+                rec = create_bound_approval(
+                    a_con,
+                    ledger_path,
+                    kind="skill_write",
+                    payload=clean,
+                    project_id=proj_id,
+                    rev_id=rev_id,
+                    patch_id=pid,
+                    scope="skills_write",
+                    approval_id=pid,
+                )
+                return {
+                    "status": "pending_approval",
+                    "approval_id": pid,
+                    "rev_id": rev_id,
+                    "patch_sha256": rec["patch_sha256"],
+                    "skill": clean,
+                }
+            finally:
+                if owns:
+                    a_con.close()
         dst = _skills_dir() / f"{sid}.json"
         dst.write_text(json.dumps(clean, indent=2), encoding="utf-8")
         return {"status": "saved", "skill": clean}
@@ -232,7 +277,15 @@ class HermesRuntime:
         finally:
             con.close()
 
-    def propose_memory_write(self, layer: str, title: str, content: str, project_id: str = "default", force_approve: bool = False) -> Dict[str, Any]:
+    def propose_memory_write(
+        self,
+        layer: str,
+        title: str,
+        content: str,
+        project_id: str = "default",
+        force_approve: bool = False,
+        con: Optional[sqlite3.Connection] = None,
+    ) -> Dict[str, Any]:
         entry = {
             "id": f"mem-{uuid.uuid4().hex[:10]}",
             "layer": layer if layer in ("session_summary", "board_decisions", "ee_lessons") else "ee_lessons",
@@ -242,42 +295,86 @@ class HermesRuntime:
             "created_at": int(time.time()),
         }
         if self.agent_settings.get("memory_write_approval", True) and not force_approve:
-            pid = f"mem-prop-{uuid.uuid4().hex[:8]}"
-            self.pending_approvals[pid] = {"kind": "memory_write", "id": pid, "payload": entry, "status": "pending"}
-            return {"status": "pending_approval", "approval_id": pid, "entry": entry}
+            try:
+                from ..approval_ledger import create_bound_approval
+            except Exception:
+                from approval_ledger import create_bound_approval  # type: ignore
+            a_con, owns, proj_id, rev_id, ledger_path = self._approval_store_ctx(con)
+            try:
+                pid = f"mem-prop-{uuid.uuid4().hex[:8]}"
+                rec = create_bound_approval(
+                    a_con,
+                    ledger_path,
+                    kind="memory_write",
+                    payload=entry,
+                    project_id=proj_id,
+                    rev_id=rev_id,
+                    patch_id=pid,
+                    scope="memory_write",
+                    approval_id=pid,
+                )
+                return {
+                    "status": "pending_approval",
+                    "approval_id": pid,
+                    "rev_id": rev_id,
+                    "patch_sha256": rec["patch_sha256"],
+                    "entry": entry,
+                }
+            finally:
+                if owns:
+                    a_con.close()
 
-        con = _ensure_memory_db()
+        m_con = _ensure_memory_db()
         try:
-            con.execute(
+            m_con.execute(
                 "INSERT OR REPLACE INTO memory_entries (id, layer, project_id, title, content, approved, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
                 (entry["id"], entry["layer"], entry["project_id"], entry["title"], entry["content"], entry["created_at"]),
             )
             try:
-                con.execute("INSERT INTO memory_fts (entry_id, title, content) VALUES (?, ?, ?)", (entry["id"], entry["title"], entry["content"]))
+                m_con.execute("INSERT INTO memory_fts (entry_id, title, content) VALUES (?, ?, ?)", (entry["id"], entry["title"], entry["content"]))
             except sqlite3.OperationalError:
                 pass
-            con.commit()
+            m_con.commit()
         finally:
-            con.close()
+            m_con.close()
         return {"status": "saved", "entry": entry}
 
-    def resolve_approval(self, approval_id: str, accept: bool) -> Dict[str, Any]:
-        item = self.pending_approvals.get(approval_id)
-        if not item:
-            return {"ok": False, "error": "APPROVAL_NOT_FOUND"}
-        if item.get("status") != "pending":
-            return {"ok": False, "error": "APPROVAL_ALREADY_RESOLVED"}
-        item["status"] = "accepted" if accept else "rejected"
+    def resolve_approval(
+        self,
+        approval_id: str,
+        accept: bool,
+        con: Optional[sqlite3.Connection] = None,
+        expected_patch_sha256: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        try:
+            from ..approval_ledger import resolve_bound_approval
+        except Exception:
+            from approval_ledger import resolve_bound_approval  # type: ignore
+        a_con, owns, _proj_id, cur_rev_id, ledger_path = self._approval_store_ctx(con)
+        try:
+            res = resolve_bound_approval(
+                a_con,
+                ledger_path,
+                approval_id,
+                accept=accept,
+                current_rev_id=cur_rev_id,
+                expected_patch_sha256=expected_patch_sha256,
+            )
+        finally:
+            if owns:
+                a_con.close()
+        if not res.get("ok"):
+            return res
         if not accept:
             return {"ok": True, "status": "rejected", "id": approval_id}
-        if item["kind"] == "memory_write":
-            p = item["payload"]
-            res = self.propose_memory_write(p["layer"], p["title"], p["content"], p["project_id"], force_approve=True)
-            return {"ok": True, "status": "accepted", **res}
-        if item["kind"] == "skill_write":
-            res = self.propose_skill_write(item["payload"], force_approve=True)
-            return {"ok": True, "status": "accepted", **res}
-        return {"ok": True, "status": "accepted"}
+        if res.get("kind") == "memory_write":
+            p = res["payload"]
+            saved = self.propose_memory_write(p["layer"], p["title"], p["content"], p["project_id"], force_approve=True, con=con)
+            return {"ok": True, "status": "accepted", **saved}
+        if res.get("kind") == "skill_write":
+            saved = self.propose_skill_write(res["payload"], force_approve=True, con=con)
+            return {"ok": True, "status": "accepted", **saved}
+        return {"ok": True, "status": "accepted", "id": approval_id}
 
     def resolve_at_context(self, con: sqlite3.Connection, prompt: str, project_dir: Optional[pathlib.Path]) -> Dict[str, Any]:
         tokens = re.findall(r"@([a-zA-Z0-9_.:/-]+)", prompt or "")
@@ -304,9 +401,11 @@ class HermesRuntime:
                 sres = run_spice_simulation_pipeline(con, mode="tran")
                 ctx["snippets"].append({"tag": "@spice", "metrics": sres.get("metrics"), "dc_nodes": sres.get("dc_nodes")})
             elif low.startswith("file:") and project_dir:
-                rel = tok.split(":", 1)[1]
-                target = (project_dir / rel).resolve()
-                if str(target).startswith(str(project_dir.resolve())) and target.is_file():
+                rel = tok.split(":", 1)[1].strip().lstrip("/\\")
+                proj_res = project_dir.resolve()
+                raw_target = project_dir / rel
+                target = raw_target.resolve()
+                if not raw_target.is_symlink() and target.is_relative_to(proj_res) and target.is_file():
                     raw = target.read_text(encoding="utf-8", errors="replace")
                     ctx["snippets"].append({"tag": f"@{tok}", "excerpt": frame_untrusted_text("file", raw)})
         return ctx
@@ -318,22 +417,15 @@ class HermesRuntime:
         return [dict(s) for s in self.active_plan]
 
     def run_dual_context_auditor(self, con: sqlite3.Connection) -> Dict[str, Any]:
-        """Fresh-context Dual Auditor validating active board against EE Footguns & DRC."""
+        """True separate-process Independent Auditor reading immutable read-only DB snapshot."""
         try:
             from ..ee_audit_routes import collect_unified_diagnostics
+            from ..independent_auditor import run_isolated_independent_audit
         except Exception:
             from ee_audit_routes import collect_unified_diagnostics  # type: ignore
+            from independent_auditor import run_isolated_independent_audit  # type: ignore
         diag = collect_unified_diagnostics(con)
-        locked_count = con.execute("SELECT COUNT(*) FROM components WHERE locked = 1").fetchone()[0]
-        return {
-            "auditor": "hermes-dual-context-auditor",
-            "isolated_context": True,
-            "error_count": diag.get("error_count", 0),
-            "warning_count": diag.get("warning_count", 0),
-            "human_locked_entities": int(locked_count),
-            "verdict": "PASS" if diag.get("error_count", 0) == 0 else "NEEDS_REMEDIATION",
-            "findings": (diag.get("diagnostics") or [])[:8],
-        }
+        return run_isolated_independent_audit(con, diag)
 
     def generate_plan_and_narrative(
         self,

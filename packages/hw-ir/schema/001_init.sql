@@ -377,10 +377,10 @@ CREATE TABLE gate_audit_ledger (
 -- ============================================================================
 CREATE TABLE _tx_actor_ctx (
     singleton           INTEGER PRIMARY KEY CHECK(singleton = 1),
-    actor_kind          TEXT NOT NULL CHECK(actor_kind IN ('human','agent','compiler','import')),
+    actor_kind          TEXT NOT NULL CHECK(actor_kind IN ('readonly_untrusted','human','agent','compiler','import')),
     allow_lock_override INTEGER NOT NULL DEFAULT 0 CHECK(allow_lock_override IN (0,1))
 );
-INSERT INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'human', 0);
+INSERT INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'readonly_untrusted', 0);
 
 CREATE TRIGGER trg_protect_locked_components_upd
 BEFORE UPDATE ON components

@@ -170,18 +170,25 @@ def _hash_segment(seg: Dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _hash_via(via: Dict[str, Any]) -> str:
+    canonical = f"via:{via['x_nm']}:{via['y_nm']}:{via['size_nm']}:{via['drill_nm']}:{via['net_name']}"
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def snapshot_locked_copper(con: Optional[sqlite3.Connection], pcb_path: pathlib.Path) -> Dict[str, Any]:
     """
     Snapshots SHA-256 hashes of all `locked = 1` traces, vias, and components in HW-IR,
-    plus matching geometric segments in the live `.kicad_pcb`.
+    plus matching geometric segments and vias in the live `.kicad_pcb`.
     """
     locked_trace_hashes: Dict[str, str] = {}
+    locked_via_hashes: Dict[str, str] = {}
     locked_comp_hashes: Dict[str, str] = {}
     locked_nets: Set[str] = set()
     locked_refs: Set[str] = set()
 
-    pcb_segs, _vias, _ = _extract_segments_and_vias(pcb_path)
+    pcb_segs, pcb_vias, _ = _extract_segments_and_vias(pcb_path)
     pre_pcb_hashes = {_hash_segment(s) for s in pcb_segs}
+    pre_via_hashes = {_hash_via(v) for v in pcb_vias}
 
     if con is not None:
         sync_kicad_pcb_to_hwir(con, pcb_path, actor_kind="import", echo_ring=_BRIDGE.echo_ring)
@@ -198,6 +205,19 @@ def snapshot_locked_copper(con: Optional[sqlite3.Connection], pcb_path: pathlib.
                 locked_trace_hashes[str(tid)] = h
                 locked_nets.add(str(nname))
 
+        v_rows = con.execute(
+            """
+            SELECT v.id, n.name, v.x_nm, v.y_nm, v.size_nm, v.drill_nm
+            FROM vias v JOIN nets n ON v.net_id = n.id
+            WHERE v.locked = 1 AND COALESCE(v.deleted, 0) = 0
+            """
+        ).fetchall()
+        for vid, nname, vx, vy, vsz, vdr in v_rows:
+            vh = hashlib.sha256(f"via:{vx}:{vy}:{vsz}:{vdr}:{nname}".encode("utf-8")).hexdigest()
+            if vh in pre_via_hashes:
+                locked_via_hashes[str(vid)] = vh
+                locked_nets.add(str(nname))
+
         c_rows = con.execute(
             "SELECT id, refdes, x_nm, y_nm, rot_mdeg, side FROM components WHERE locked = 1 AND COALESCE(deleted, 0) = 0"
         ).fetchall()
@@ -208,6 +228,7 @@ def snapshot_locked_copper(con: Optional[sqlite3.Connection], pcb_path: pathlib.
 
     return {
         "trace_hashes": locked_trace_hashes,
+        "via_hashes": locked_via_hashes,
         "component_hashes": locked_comp_hashes,
         "locked_nets": sorted(locked_nets),
         "locked_refs": sorted(locked_refs),
@@ -215,12 +236,16 @@ def snapshot_locked_copper(con: Optional[sqlite3.Connection], pcb_path: pathlib.
 
 
 def verify_locked_copper_integrity(snapshot: Dict[str, Any], pcb_path: pathlib.Path) -> Tuple[bool, Optional[str]]:
-    """Cryptographically verifies every locked trace hash still exists unaltered in routed `.kicad_pcb`."""
-    segs, _vias, _ = _extract_segments_and_vias(pcb_path)
+    """Cryptographically verifies every locked trace and via hash still exists unaltered in routed `.kicad_pcb`."""
+    segs, vias, _ = _extract_segments_and_vias(pcb_path)
     present_hashes = {_hash_segment(s) for s in segs}
     for tid, expected_hash in snapshot.get("trace_hashes", {}).items():
         if expected_hash not in present_hashes:
             return False, f"COPPER_LOCK_VIOLATION: locked trace {tid} (sha256={expected_hash[:12]}) missing or modified after routing"
+    present_via_hashes = {_hash_via(v) for v in vias}
+    for vid, expected_hash in snapshot.get("via_hashes", {}).items():
+        if expected_hash not in present_via_hashes:
+            return False, f"COPPER_LOCK_VIOLATION: locked via {vid} (sha256={expected_hash[:12]}) missing or modified after routing"
     return True, None
 
 
@@ -461,51 +486,33 @@ def run_autoroute(
         if _ROUTE_STATE.get("cancelled"):
             return {"ok": False, "cancelled": True, "error": "Autorouting cancelled by user"}
 
-        used_fallback_router = False
         if proc.returncode != 0 or not out_pcb.is_file():
-            # Pure-MIT deterministic octilinear fallback when native grid_router ABI mismatches host Python
-            used_fallback_router = True
-            trees = parse_sexpr(in_pcb.read_text(encoding="utf-8", errors="replace"))
-            root_fb = trees[0] if (isinstance(trees, list) and trees and isinstance(trees[0], list) and _atom_or_str_val(trees[0][0]) == "kicad_pcb") else trees
-            fps_pos: List[Tuple[float, float]] = []
-            for fp in _find_children(root_fb, "footprint"):
-                at_n = _find_child(fp, "at")
-                if at_n and len(at_n) >= 3:
-                    try:
-                        fps_pos.append((float(_atom_or_str_val(at_n[1])), float(_atom_or_str_val(at_n[2]))))
-                    except Exception:
-                        pass
-            net_idx_fb = 1
-            for n_k, n_v in orig_net_map.items():
-                if n_v and n_v not in locked_net_set:
-                    net_idx_fb = n_k
-                    break
-            if len(fps_pos) >= 2:
-                x1, y1 = fps_pos[0]
-                x2, y2 = fps_pos[1]
-                dx, dy = x2 - x1, y2 - y1
-                diag = min(abs(dx), abs(dy))
-                mx = x1 + (diag if dx >= 0 else -diag)
-                my = y1 + (diag if dy >= 0 else -diag)
-                for sx1, sy1, sx2, sy2 in ((x1, y1, mx, my), (mx, my, x2, y2)):
-                    if math.hypot(sx2 - sx1, sy2 - sy1) > 0.05:
-                        root_fb.append([
-                            "segment",
-                            ["start", f"{sx1:.3f}", f"{sy1:.3f}"],
-                            ["end", f"{sx2:.3f}", f"{sy2:.3f}"],
-                            ["width", f"{track_width_mm:.3f}"],
-                            ["layer", '"F.Cu"'],
-                            ["net", str(net_idx_fb)],
-                            ["uuid", f'"{new_uuidv7()}"'],
-                        ])
-            out_pcb.write_text(format_sexpr(root_fb) + "\n", encoding="utf-8")
-            routed_summary = {"engine": "mit-octilinear-fallback", "krt_stderr": (stderr_txt or "")[:200]}
+            _ROUTE_STATE["last_status"] = "router_unavailable"
+            return {
+                "ok": False,
+                "error_code": "ROUTER_UNAVAILABLE",
+                "error": (stderr_txt or f"KiCadRoutingTools exited with code {proc.returncode} without emitting routed PCB").strip()[:400],
+                "requires_tool": "kicad-routing-tools",
+                "elapsed_sec": round(time.time() - t0, 2),
+            }
 
-        # Cryptographic SHA-256 verification of all locked traces
+        # Cryptographic SHA-256 verification of all locked traces and vias BEFORE candidate promotion
         ok_lock, lock_err = verify_locked_copper_integrity(snap, out_pcb)
         if not ok_lock:
             _ROUTE_STATE["last_status"] = "lock_violation"
             return {"ok": False, "error_code": "COPPER_LOCK_VIOLATION", "error": lock_err}
+
+        if run_drc and not preview_only:
+            cand_drc = _BRIDGE.run_drc(out_pcb, con=None)
+            if cand_drc and int(cand_drc.get("error_count", 0)) > 0:
+                _ROUTE_STATE["last_status"] = "candidate_drc_failed"
+                return {
+                    "ok": False,
+                    "error_code": "CANDIDATE_DRC_FAILED",
+                    "error": f"Candidate routed PCB failed DRC with {cand_drc['error_count']} error(s); live PCB preserved.",
+                    "drc": cand_drc,
+                    "elapsed_sec": round(time.time() - t0, 2),
+                }
 
         new_segs, new_vias, _ = _extract_segments_and_vias(out_pcb)
         routed_new_segs = [s for s in new_segs if _hash_segment(s) not in orig_seg_hashes]
@@ -572,6 +579,11 @@ def run_autoroute(
             )
             cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1 WHERE id = ?", (proj_id,))
             con.commit()
+            try:
+                from .artifact_graph import invalidate_downstream_on_change
+            except ImportError:
+                from artifact_graph import invalidate_downstream_on_change  # type: ignore
+            invalidate_downstream_on_change(con, upstream_key="pcb", new_sha256=pcb_sha)
 
         drc_res: Optional[Dict[str, Any]] = None
         if run_drc:

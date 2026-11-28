@@ -1,21 +1,18 @@
-"""
-Encrypted Local BYOK Credential Vault, Airgap Enforcement & Cost Accounting.
+"""Encrypted Local BYOK Credential Vault, Airgap Enforcement & Cost Accounting (<250 LOC).
+
 Priority order:
-  1. OS Keychain via optional MIT `keyring` package
-  2. Encrypted local file (`<data_dir>/.vault.enc`) using PBKDF2-HMAC-SHA256 + CTR stream cipher
-Zero secrets are ever written to settings.json, SQLite HW-IR, or SSE logs.
+  1. OS Keychain via `keyring`
+  2. Authenticated AES-256-GCM encrypted file (`<data_dir>/.vault.enc`) keyed strictly via
+     user/session passphrase + `hashlib.scrypt` (zero hostname/username derived fallback).
 """
 
 from __future__ import annotations
 
 import base64
-import getpass
 import hashlib
-import hmac
 import json
 import os
 import pathlib
-import platform
 import secrets
 import threading
 from typing import Any, Dict, List, Optional
@@ -31,74 +28,76 @@ _REPO_ROOT = pathlib.Path(__file__).resolve().parents[4]
 
 def resolve_vault_dir() -> pathlib.Path:
     override = os.environ.get("VD_DATA_DIR") or os.environ.get("VD_DB_DIR")
-    if override:
-        base = pathlib.Path(override)
-    else:
-        base = _REPO_ROOT / ".vd-portable" / "data"
+    base = pathlib.Path(override) if override else (_REPO_ROOT / ".vd-portable" / "data")
     base.mkdir(parents=True, exist_ok=True)
     return base
 
 
-def _host_key_material() -> bytes:
-    # Stable host+user seed + random per-vault salt stored beside ciphertext
-    seed = f"{platform.node()}|{getpass.getuser()}|vajra-dhir-vault-v1".encode("utf-8")
-    return hashlib.sha256(seed).digest()
+def _require_passphrase(passphrase: Optional[str] = None) -> bytes:
+    raw = (passphrase or os.environ.get("VD_VAULT_PASSPHRASE") or "").strip()
+    if len(raw) < 8:
+        raise PermissionError(
+            "VAULT_PASSPHRASE_REQUIRED: OS Keychain unavailable; supply a >=8-char passphrase "
+            "via VD_VAULT_PASSPHRASE or passphrase field (weak host-derived keys disabled)."
+        )
+    return raw.encode("utf-8")
 
 
-def _keystream(key: bytes, nonce: bytes, length: int) -> bytes:
-    blocks: List[bytes] = []
-    counter = 0
-    while sum(len(b) for b in blocks) < length:
-        blocks.append(hmac.new(key, nonce + counter.to_bytes(4, "big"), hashlib.sha256).digest())
-        counter += 1
-    return b"".join(blocks)[:length]
+def _derive_scrypt_key(passphrase_bytes: bytes, salt: bytes) -> bytes:
+    return hashlib.scrypt(passphrase_bytes, salt=salt, n=16384, r=8, p=1, dklen=32)
 
 
-def _encrypt_blob(plaintext: bytes) -> str:
+def _encrypt_aes_gcm(plaintext: bytes, passphrase_bytes: bytes) -> str:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
     salt = secrets.token_bytes(16)
-    nonce = secrets.token_bytes(16)
-    enc_key = hashlib.pbkdf2_hmac("sha256", _host_key_material(), salt, 60_000, dklen=32)
-    mac_key = hashlib.sha256(enc_key + b":mac").digest()
-    stream = _keystream(enc_key, nonce, len(plaintext))
-    cipher = bytes(a ^ b for a, b in zip(plaintext, stream))
-    tag = hmac.new(mac_key, salt + nonce + cipher, hashlib.sha256).digest()
-    return base64.b64encode(salt + nonce + tag + cipher).decode("ascii")
+    nonce = secrets.token_bytes(12)
+    key = _derive_scrypt_key(passphrase_bytes, salt)
+    ct = AESGCM(key).encrypt(nonce, plaintext, b"vajra-dhir-vault-v2")
+    return json.dumps({
+        "v": 2,
+        "kdf": "scrypt-16384-8-1",
+        "aead": "AES-256-GCM",
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "nonce": base64.b64encode(nonce).decode("ascii"),
+        "ct": base64.b64encode(ct).decode("ascii"),
+    })
 
 
-def _decrypt_blob(token: str) -> bytes:
-    raw = base64.b64decode(token.encode("ascii"))
-    if len(raw) < 64:
-        raise ValueError("Corrupt encrypted vault payload")
-    salt, nonce, tag, cipher = raw[:16], raw[16:32], raw[32:64], raw[64:]
-    enc_key = hashlib.pbkdf2_hmac("sha256", _host_key_material(), salt, 60_000, dklen=32)
-    mac_key = hashlib.sha256(enc_key + b":mac").digest()
-    expected = hmac.new(mac_key, salt + nonce + cipher, hashlib.sha256).digest()
-    if not hmac.compare_digest(tag, expected):
-        raise ValueError("Vault integrity check failed")
-    stream = _keystream(enc_key, nonce, len(cipher))
-    return bytes(a ^ b for a, b in zip(cipher, stream))
+def _decrypt_aes_gcm(blob_str: str, passphrase_bytes: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    env = json.loads(blob_str)
+    if env.get("v") != 2 or env.get("aead") != "AES-256-GCM":
+        raise ValueError("Unsupported or legacy vault format")
+    salt = base64.b64decode(env["salt"])
+    nonce = base64.b64decode(env["nonce"])
+    ct = base64.b64decode(env["ct"])
+    key = _derive_scrypt_key(passphrase_bytes, salt)
+    return AESGCM(key).decrypt(nonce, ct, b"vajra-dhir-vault-v2")
 
 
 def _vault_file() -> pathlib.Path:
     return resolve_vault_dir() / ".vault.enc"
 
 
-def _load_file_vault() -> Dict[str, str]:
+def _load_file_vault(passphrase: Optional[str] = None) -> Dict[str, str]:
     vf = _vault_file()
     if not vf.is_file():
         return {}
-    try:
-        dec = _decrypt_blob(vf.read_text(encoding="utf-8").strip())
-        data = json.loads(dec.decode("utf-8"))
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+    pass_bytes = _require_passphrase(passphrase)
+    dec = _decrypt_aes_gcm(vf.read_text(encoding="utf-8").strip(), pass_bytes)
+    data = json.loads(dec.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Corrupt vault payload")
+    return {str(k): str(v) for k, v in data.items()}
 
 
-def _save_file_vault(data: Dict[str, str]) -> None:
+def _save_file_vault(data: Dict[str, str], passphrase: Optional[str] = None) -> None:
+    pass_bytes = _require_passphrase(passphrase)
     vf = _vault_file()
     vf.parent.mkdir(parents=True, exist_ok=True)
-    enc = _encrypt_blob(json.dumps(data).encode("utf-8"))
+    enc = _encrypt_aes_gcm(json.dumps(data).encode("utf-8"), pass_bytes)
     tmp = vf.with_suffix(".enc.tmp")
     tmp.write_text(enc, encoding="utf-8")
     os.replace(tmp, vf)
@@ -112,34 +111,32 @@ def mask_secret(secret: str) -> str:
     s = (secret or "").strip()
     if not s:
         return ""
-    if len(s) <= 8:
-        return "*" * len(s)
-    return f"{s[:4]}...{s[-4:]}"
+    return ("*" * len(s)) if len(s) <= 8 else f"{s[:4]}...{s[-4:]}"
 
 
-def set_provider_secret(provider: str, api_key: str) -> Dict[str, Any]:
+def set_provider_secret(provider: str, api_key: str, passphrase: Optional[str] = None) -> Dict[str, Any]:
     prov = (provider or "").strip().lower()
     key = (api_key or "").strip()
     if not prov:
         raise ValueError("Provider name required")
     if not key:
-        return clear_provider_secret(prov)
+        return clear_provider_secret(prov, passphrase=passphrase)
     with _VAULT_LOCK:
         _KNOWN_SECRETS.add(key)
-        backend = "encrypted_local_file"
         try:
             import keyring  # type: ignore
 
             keyring.set_password(KEYRING_SERVICE, prov, key)
             backend = "os_keychain"
         except Exception:
-            data = _load_file_vault()
+            data = _load_file_vault(passphrase=passphrase)
             data[prov] = key
-            _save_file_vault(data)
+            _save_file_vault(data, passphrase=passphrase)
+            backend = "scrypt_aes256gcm"
         return {"ok": True, "provider": prov, "configured": True, "masked": mask_secret(key), "backend": backend}
 
 
-def get_provider_secret(provider: str) -> Optional[str]:
+def get_provider_secret(provider: str, passphrase: Optional[str] = None) -> Optional[str]:
     prov = (provider or "").strip().lower()
     if not prov:
         return None
@@ -166,14 +163,19 @@ def get_provider_secret(provider: str) -> Optional[str]:
                 return val
         except Exception:
             pass
-        data = _load_file_vault()
+        if not _vault_file().is_file():
+            return None
+        try:
+            data = _load_file_vault(passphrase=passphrase)
+        except PermissionError:
+            return None
         val = data.get(prov)
         if val:
             _KNOWN_SECRETS.add(val)
         return val
 
 
-def clear_provider_secret(provider: str) -> Dict[str, Any]:
+def clear_provider_secret(provider: str, passphrase: Optional[str] = None) -> Dict[str, Any]:
     prov = (provider or "").strip().lower()
     with _VAULT_LOCK:
         try:
@@ -182,10 +184,11 @@ def clear_provider_secret(provider: str) -> Dict[str, Any]:
             keyring.delete_password(KEYRING_SERVICE, prov)
         except Exception:
             pass
-        data = _load_file_vault()
-        if prov in data:
-            data.pop(prov, None)
-            _save_file_vault(data)
+        if _vault_file().is_file():
+            data = _load_file_vault(passphrase=passphrase)
+            if prov in data:
+                data.pop(prov, None)
+                _save_file_vault(data, passphrase=passphrase)
     return {"ok": True, "provider": prov, "configured": False, "masked": ""}
 
 
@@ -193,10 +196,7 @@ def get_provider_secret_status(providers: List[str]) -> Dict[str, Dict[str, Any]
     out: Dict[str, Dict[str, Any]] = {}
     for p in providers:
         sec = get_provider_secret(p)
-        out[p] = {
-            "configured": bool(sec),
-            "masked": mask_secret(sec or ""),
-        }
+        out[p] = {"configured": bool(sec), "masked": mask_secret(sec or "")}
     return out
 
 
@@ -215,12 +215,9 @@ def get_session_budget_status() -> Dict[str, Any]:
     max_usd = 0.0
     inr_rate = 84.5
     if budget_file.is_file():
-        try:
-            data = json.loads(budget_file.read_text(encoding="utf-8"))
-            max_usd = float(data.get("max_session_usd", 0.0))
-            inr_rate = float(data.get("usd_to_inr_rate", 84.5))
-        except Exception:
-            pass
+        data = json.loads(budget_file.read_text(encoding="utf-8"))
+        max_usd = float(data.get("max_session_usd", data.get("limits", {}).get("session_cost_cap_usd", 0.0)))
+        inr_rate = float(data.get("usd_to_inr_rate", 84.5))
     with _SPEND_LOCK:
         spent = round(_SESSION_SPENT_USD, 6)
     return {

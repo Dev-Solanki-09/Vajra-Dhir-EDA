@@ -44,6 +44,7 @@ impl HwIrStore {
         let conn = Connection::open_in_memory()?;
         let mut store = Self { conn };
         store.migrate()?;
+        store.reset_actor_context()?;
         Ok(store)
     }
 
@@ -53,6 +54,7 @@ impl HwIrStore {
         conn.execute_batch("PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY;")?;
         let mut store = Self { conn };
         store.migrate()?;
+        store.reset_actor_context()?;
         Ok(store)
     }
 
@@ -67,14 +69,24 @@ impl HwIrStore {
         Ok(())
     }
 
-    /// Borrow the underlying raw Connection.
+    /// Borrow the underlying raw Connection (read-only queries only; mutations go through AuthorizedTx).
     pub fn connection(&self) -> &Connection {
         &self.conn
     }
 
-    /// Mutably borrow the underlying raw Connection.
-    pub fn connection_mut(&mut self) -> &mut Connection {
+    /// Crate-private mutable Connection accessor — never exposed publicly outside `vd-ir`.
+    #[allow(dead_code)]
+    fn connection_mut(&mut self) -> &mut Connection {
         &mut self.conn
+    }
+
+    /// Reset transaction actor context back to fail-closed `readonly_untrusted`.
+    pub fn reset_actor_context(&self) -> Result<(), HwIrError> {
+        self.conn.execute(
+            "UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1;",
+            [],
+        )?;
+        Ok(())
     }
 
     /// Set the current transaction actor context.
@@ -84,7 +96,7 @@ impl HwIrStore {
         allow_override: bool,
     ) -> Result<(), HwIrError> {
         let actor_str = actor.to_string();
-        let override_val = if allow_override { 1 } else { 0 };
+        let override_val = if allow_override && actor == Provenance::Human { 1 } else { 0 };
         let mut stmt = self.conn.prepare_cached(
             "UPDATE _tx_actor_ctx SET actor_kind = ?1, allow_lock_override = ?2 WHERE singleton = 1;",
         )?;
@@ -92,7 +104,7 @@ impl HwIrStore {
         Ok(())
     }
 
-    /// Execute a closure inside a transaction with the given actor context.
+    /// Execute a closure inside a transaction with RAII fail-closed actor cleanup on exit.
     pub fn with_actor_transaction<F, R>(
         &mut self,
         actor: Provenance,
@@ -102,34 +114,35 @@ impl HwIrStore {
     where
         F: FnOnce(&Transaction) -> Result<R, HwIrError>,
     {
-        let tx = self.conn.transaction()?;
         let actor_str = actor.to_string();
-        let override_val = if allow_override { 1 } else { 0 };
-        tx.execute(
-            "UPDATE _tx_actor_ctx SET actor_kind = ?1, allow_lock_override = ?2 WHERE singleton = 1;",
-            params![actor_str, override_val],
-        )?;
-
-        let result = f(&tx);
-
-        match result {
-            Ok(val) => {
-                tx.commit()?;
-                Ok(val)
-            }
-            Err(e) => {
-                let _ = tx.rollback();
-                // Map SQLite failure from lock trigger to LockViolation
-                match e {
-                    HwIrError::Sqlite(rusqlite::Error::SqliteFailure(_, Some(msg)))
-                        if msg.contains("KERNEL_LOCK_VIOLATION") =>
-                    {
-                        Err(HwIrError::LockViolation(msg))
+        let override_val = if allow_override && actor == Provenance::Human { 1 } else { 0 };
+        let result = {
+            let tx = self.conn.transaction()?;
+            tx.execute(
+                "UPDATE _tx_actor_ctx SET actor_kind = ?1, allow_lock_override = ?2 WHERE singleton = 1;",
+                params![actor_str, override_val],
+            )?;
+            let inner = f(&tx);
+            match inner {
+                Ok(val) => {
+                    tx.commit()?;
+                    Ok(val)
+                }
+                Err(e) => {
+                    let _ = tx.rollback();
+                    match e {
+                        HwIrError::Sqlite(rusqlite::Error::SqliteFailure(_, Some(msg)))
+                            if msg.contains("KERNEL_LOCK_VIOLATION") =>
+                        {
+                            Err(HwIrError::LockViolation(msg))
+                        }
+                        other => Err(other),
                     }
-                    other => Err(other),
                 }
             }
-        }
+        };
+        let _ = self.reset_actor_context();
+        result
     }
 
     /// Apply an atomic HardwarePatch to the database.

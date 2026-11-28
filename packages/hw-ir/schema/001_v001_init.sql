@@ -152,10 +152,10 @@ CREATE TABLE IF NOT EXISTS hardware_patches (
 
 CREATE TABLE IF NOT EXISTS _tx_actor_ctx (
     singleton           INTEGER PRIMARY KEY CHECK(singleton = 1),
-    actor_kind          TEXT NOT NULL CHECK(actor_kind IN ('human','agent','compiler','import')),
+    actor_kind          TEXT NOT NULL CHECK(actor_kind IN ('readonly_untrusted','human','agent','compiler','import')),
     allow_lock_override INTEGER NOT NULL DEFAULT 0 CHECK(allow_lock_override IN (0,1))
 );
-INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'human', 0);
+INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'readonly_untrusted', 0);
 
 -- FAIL-CLOSED KERNEL HUMAN-LOCK TRIGGERS
 CREATE TRIGGER IF NOT EXISTS trg_protect_locked_components_upd
@@ -301,12 +301,15 @@ CREATE TABLE IF NOT EXISTS variant_overrides (
 
 CREATE TABLE IF NOT EXISTS drc_waivers (
     id                  TEXT PRIMARY KEY,
-    board_id            TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
-    rule_id             TEXT NOT NULL,
-    entity_id           TEXT NOT NULL,
-    reason              TEXT NOT NULL,
+    project_id          TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    rule_code           TEXT NOT NULL,
+    entity_ids_json     TEXT NOT NULL,
+    geometry_sha256     TEXT NOT NULL,
     waived_by           TEXT NOT NULL DEFAULT 'human',
-    created_at_utc      TEXT NOT NULL
+    justification       TEXT NOT NULL DEFAULT '',
+    signature_ed25519   TEXT NOT NULL DEFAULT '',
+    created_at_utc      TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','invalidated_geom_changed','revoked'))
 );
 
 CREATE TABLE IF NOT EXISTS padstacks (

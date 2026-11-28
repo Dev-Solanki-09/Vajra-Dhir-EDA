@@ -875,7 +875,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             port = self.server.server_address[1] if getattr(self, "server", None) else PORT
             self.send_header("Access-Control-Allow-Origin", f"http://127.0.0.1:{port}")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-VD-Token")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "credentialless")
 
@@ -915,8 +915,9 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
 
         auth_hdr = (self.headers.get("Authorization") or "").strip()
         bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+        x_tok = (self.headers.get("X-VD-Token") or "").strip()
         qs = urllib.parse.parse_qs(parsed_url.query)
-        q_tok = (qs.get("token") or [""])[0].strip()
+        q_tok = (qs.get("token") or [""])[0].strip() if path in ("/", "/index.html") else ""
         cookie_tok = ""
         raw_cookie = self.headers.get("Cookie") or ""
         if raw_cookie:
@@ -928,10 +929,9 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 pass
 
-        for candidate in (bearer, q_tok, cookie_tok):
+        for candidate in (bearer, x_tok, q_tok, cookie_tok):
             if candidate and secrets.compare_digest(candidate, expected):
-                cookie_valid = bool(cookie_tok and secrets.compare_digest(cookie_tok, expected))
-                set_cookie = f"vd_session={expected}; HttpOnly; SameSite=Strict; Path=/" if (q_tok and not cookie_valid) else ""
+                set_cookie = f"vd_session={expected}; HttpOnly; SameSite=Strict; Path=/" if q_tok else ""
                 return True, set_cookie
 
         self.send_response(401)
@@ -990,6 +990,15 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
         if not ok:
             return
         self._pending_session_cookie = set_cookie_hdr
+        if set_cookie_hdr and path in ("/", "/index.html"):
+            qs_keep = [(k, v) for k, v in urllib.parse.parse_qsl(parsed.query) if k != "token"]
+            loc = path + (("?" + urllib.parse.urlencode(qs_keep)) if qs_keep else "")
+            self.send_response(302)
+            self.send_header("Location", loc or "/")
+            self.send_header("Set-Cookie", set_cookie_hdr)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
 
         if path in ("/api/v1/health", "/api/health"):
             snap = load_snapshot(self.con)
@@ -1606,7 +1615,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                     """, (patch_id, lamport[1], actor_kind, actor_id, lamport[0], summary, json.dumps(ops), json.dumps(inv_ops), "2026-11-24T00:00:00Z"))
 
-                    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 0 WHERE singleton = 1")
+                    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
                     self.con.commit()
                     maybe_checkpoint_wal(self.con, lamport[0], idle=False)
                     write_autosave_shadow(str(DB_DIR / "board.vd.autosave.jsonl"), ops)
@@ -1617,6 +1626,8 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                             sync_meta = _lazy_fn("kicad_routes", "sync_after_patch")(self.con, explicit_pcb_path=explicit_pcb, ops=ops, patch_id=patch_id)
                         except Exception:
                             sync_meta = {}
+                    pcb_sha = str(sync_meta.get("pcb_sha256") or f"rev:{lamport[0]}:{patch_id}")
+                    _lazy_fn("artifact_graph", "invalidate_downstream_on_change")(self.con, upstream_key="pcb", new_sha256=pcb_sha)
 
                 res = {
                     "applied": True,
@@ -1636,7 +1647,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             except sqlite3.IntegrityError as e:
                 with DB_LOCK:
                     self.con.rollback()
-                    self.con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 0 WHERE singleton = 1")
+                    self.con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
                     self.con.commit()
                 err_msg = str(e)
                 code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in err_msg else "DB_INTEGRITY_ERROR"
@@ -1722,8 +1733,10 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                     _lazy_fn("kicad_bridge", "sync_kicad_pcb_to_hwir")(self.con, p_dst, actor_kind="human")
             cur.execute("UPDATE hardware_patches SET undone = 1 WHERE seq_id = ?", (seq_id,))
             cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
+            cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
             lamport = cur.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0]
             self.con.commit()
+            _lazy_fn("artifact_graph", "invalidate_downstream_on_change")(self.con, upstream_key="pcb", new_sha256=f"undo:{seq_id}:rev:{lamport}")
             try:
                 if not any(op.get("op") == "RESTORE_PCB_SNAPSHOT" for op in inv_ops):
                     _lazy_fn("kicad_routes", "sync_after_patch")(self.con, ops=inv_ops, patch_id=f"undo:{seq_id}")
@@ -1756,8 +1769,10 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                                 (op["x_nm"], op["y_nm"], op.get("rot_mdeg", 0), op.get("side", "top"), op["component_id"]))
             cur.execute("UPDATE hardware_patches SET undone = 0 WHERE seq_id = ?", (seq_id,))
             cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
+            cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
             lamport = cur.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0]
             self.con.commit()
+            _lazy_fn("artifact_graph", "invalidate_downstream_on_change")(self.con, upstream_key="pcb", new_sha256=f"redo:{seq_id}:rev:{lamport}")
 
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

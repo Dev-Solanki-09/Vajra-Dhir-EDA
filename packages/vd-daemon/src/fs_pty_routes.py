@@ -156,6 +156,22 @@ def _parse_query(full_path: str) -> Dict[str, str]:
     return {k: v[0] for k, v in parsed.items() if v}
 
 
+def _pty_enabled() -> bool:
+    return os.environ.get("VD_ENABLE_PTY", "").strip() == "1"
+
+
+def _is_safe_mkdir_parent(parent_dir: pathlib.Path) -> bool:
+    root = _ensure_active_workspace().resolve()
+    home = pathlib.Path.home().resolve()
+    allowed_bases = [
+        root,
+        (home / "VajraDhirProjects").resolve(),
+        (home / "Documents").resolve(),
+        (home / "Desktop").resolve(),
+    ]
+    return any(parent_dir == base or parent_dir.is_relative_to(base) for base in allowed_bases)
+
+
 def _safe_resolve_under_root(root: pathlib.Path, rel_path: str) -> pathlib.Path:
     cleaned = urllib.parse.unquote(rel_path or "").replace("\\", "/").strip()
     if not cleaned or "\x00" in cleaned or cleaned.startswith("/") or ":" in cleaned.split("/")[0]:
@@ -164,7 +180,10 @@ def _safe_resolve_under_root(root: pathlib.Path, rel_path: str) -> pathlib.Path:
     if any(p in ("..", ".") for p in parts):
         raise PermissionError("PATH_TRAVERSAL_BLOCKED")
     root_res = root.resolve()
-    target = (root_res / "/".join(parts)).resolve()
+    raw_target = root_res / "/".join(parts)
+    if raw_target.is_symlink():
+        raise PermissionError("PATH_TRAVERSAL_BLOCKED")
+    target = raw_target.resolve()
     if not target.is_relative_to(root_res):
         raise PermissionError("PATH_TRAVERSAL_BLOCKED")
     return target
@@ -309,6 +328,12 @@ def handle_fs_pty_get(handler: Any, path: str, full_path: str = "", con: Optiona
         return True
 
     if path in ("/api/v1/pty/session", "/api/pty/session"):
+        if not _pty_enabled():
+            _send_json(handler, 403, {
+                "error": "PTY_DISABLED_BY_DEFAULT",
+                "detail": "Interactive workspace terminal is disabled by default. Launch with VD_ENABLE_PTY=1 to enable.",
+            })
+            return True
         root = ensure_ide_starter_files(_ensure_active_workspace())
         _send_json(handler, 200, mint_pty_token(root))
         return True
@@ -323,7 +348,10 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
         if not folder_name or any(sep in folder_name for sep in ("/", "\\", "..")) or "\x00" in folder_name:
             _send_json(handler, 400, {"error": "INVALID_FOLDER_NAME"})
             return True
-        parent_dir = (pathlib.Path(parent_raw) if parent_raw else pathlib.Path.cwd()).resolve()
+        parent_dir = (pathlib.Path(parent_raw) if parent_raw else _ensure_active_workspace()).resolve()
+        if not _is_safe_mkdir_parent(parent_dir):
+            _send_json(handler, 403, {"error": "PATH_OUTSIDE_ALLOWED_ROOT"})
+            return True
         if not parent_dir.exists() or not parent_dir.is_dir():
             _send_json(handler, 404, {"error": "PARENT_DIR_NOT_FOUND"})
             return True
@@ -345,12 +373,20 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
             _send_json(handler, 403, {"error": "PATH_TRAVERSAL_BLOCKED", "path": rel})
             return True
         _atomic_write_utf8(target, content)
+        file_sha = sha256_text(content)
         mcad_sync = None
         if target.suffix.lower() in (".kicad_pcb", ".kicad_sch"):
             try:
                 poll_external_changes(con)
             except Exception:
                 pass
+            if con is not None:
+                try:
+                    from .artifact_graph import invalidate_downstream_on_change
+                except ImportError:
+                    from artifact_graph import invalidate_downstream_on_change  # type: ignore
+                up_key = "pcb" if target.suffix.lower() == ".kicad_pcb" else "schematic"
+                invalidate_downstream_on_change(con, upstream_key=up_key, new_sha256=file_sha)
         elif target.name == "enclosure.py":
             try:
                 pcb_p = _resolve_project_file({"project_dir": str(root)}, "pcb_path", ".kicad_pcb", prefer_active=True)
@@ -360,13 +396,19 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
         _send_json(handler, 200, {
             "saved": True,
             "path": target.relative_to(root).as_posix(),
-            "sha256": sha256_text(content),
+            "sha256": file_sha,
             "size_bytes": len(content.encode("utf-8")),
             **({"mcad": {"clash": mcad_sync.get("clash"), "step_artifact": mcad_sync.get("step_artifact")}} if mcad_sync else {}),
         })
         return True
 
     if path in ("/api/v1/pty/session", "/api/pty/session"):
+        if not _pty_enabled():
+            _send_json(handler, 403, {
+                "error": "PTY_DISABLED_BY_DEFAULT",
+                "detail": "Interactive workspace terminal is disabled by default. Launch with VD_ENABLE_PTY=1 to enable.",
+            })
+            return True
         root = ensure_ide_starter_files(_ensure_active_workspace())
         _send_json(handler, 200, mint_pty_token(root))
         return True
@@ -394,6 +436,10 @@ def handle_ws_pty(handler: Any, full_path: str) -> None:
     import base64
     import hashlib
     import struct
+
+    if not _pty_enabled():
+        _send_json(handler, 403, {"error": "PTY_DISABLED_BY_DEFAULT"})
+        return
 
     q = _parse_query(full_path)
     cwd = validate_pty_token(q.get("token", ""))

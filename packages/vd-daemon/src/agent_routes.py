@@ -242,8 +242,15 @@ def handle_agent_post(
         if req.get("clear"):
             _send_json(handler, 200, clear_provider_secret(prov))
             return True
-        res = set_provider_secret(prov, str(req.get("api_key") or ""))
-        _send_json(handler, 200, res)
+        try:
+            res = set_provider_secret(
+                prov,
+                str(req.get("api_key") or ""),
+                passphrase=req.get("passphrase"),
+            )
+            _send_json(handler, 200, res)
+        except PermissionError as exc:
+            _send_json(handler, 400, {"error": str(exc), "error_code": "VAULT_PASSPHRASE_REQUIRED"})
         return True
 
     if path == "/api/v1/agent/test-connection":
@@ -271,12 +278,13 @@ def handle_agent_post(
             content=str(req.get("content") or ""),
             project_id=str(req.get("project_id") or "default"),
             force_approve=bool(req.get("approved", False)),
+            con=handler.con,
         )
         _send_json(handler, 200, res)
         return True
 
     if path == "/api/v1/agent/skills":
-        res = _HERMES_RUNTIME.propose_skill_write(req, force_approve=bool(req.get("approved", False)))
+        res = _HERMES_RUNTIME.propose_skill_write(req, force_approve=bool(req.get("approved", False)), con=handler.con)
         _send_json(handler, 200, res)
         return True
 
@@ -288,8 +296,13 @@ def handle_agent_post(
     app_match = APPROVAL_PATH_RE.match(path)
     if app_match:
         aid, action = app_match.group(1), app_match.group(2)
-        res = _HERMES_RUNTIME.resolve_approval(aid, accept=(action == "accept"))
-        _send_json(handler, 200 if res.get("ok") else 404, res)
+        res = _HERMES_RUNTIME.resolve_approval(
+            aid,
+            accept=(action == "accept"),
+            con=handler.con,
+            expected_patch_sha256=req.get("patch_sha256"),
+        )
+        _send_json(handler, 200 if res.get("ok") else 409, res)
         return True
 
     if path in ("/api/v1/agent/checkpoint", "/api/agent/checkpoint"):
