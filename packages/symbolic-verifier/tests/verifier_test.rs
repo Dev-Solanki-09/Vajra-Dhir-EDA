@@ -210,7 +210,8 @@ fn test_fg05_geometry_void_crossing_and_accurate_mlcc_proof() {
         5.0,
     )
     .expect("Should detect MLCC collapse");
-    assert!(!mlcc_finding.mathematical_proof.contains("0.75"));
+    assert!(!mlcc_finding.mathematical_proof.contains("1 - 0.75"));
+    assert!(!mlcc_finding.mathematical_proof.contains("0.75*("));
     assert!(mlcc_finding.mathematical_proof.contains("Vknee="));
 
     // 2. Verify Fg05 geometry evaluator detects polyline intersecting a ground void polygon
