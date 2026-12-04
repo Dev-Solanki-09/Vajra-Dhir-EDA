@@ -147,6 +147,10 @@ def test_split_ground_preservation_passive_units_and_hwir_params() -> None:
 
 
 def test_compiled_megaohm_divider_with_split_agnd_runs_in_ngspice_wasm() -> None:
+    if not (_ROOT / "packages" / "sim-worker" / "node_modules" / "eecircuit-engine").exists():
+        import pytest
+
+        pytest.skip("eecircuit-engine node_modules not installed in Python-only runner")
     con = _make_circuit_db()
     try:
         res = spice_compiler.compile_hwir_to_spice(con, mode="tran")

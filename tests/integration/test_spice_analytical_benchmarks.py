@@ -22,6 +22,10 @@ import ngspice_runner  # noqa: E402
 
 
 def _run_ngspice_wasm(netlist: str) -> dict:
+    if not (ROOT / "packages" / "sim-worker" / "node_modules" / "eecircuit-engine").exists():
+        import pytest
+
+        pytest.skip("eecircuit-engine node_modules not installed in Python-only runner")
     script = """
 import { Simulation } from 'eecircuit-engine';
 let input = '';

@@ -29,6 +29,7 @@ pub struct PlacerComponent {
 }
 
 impl PlacerComponent {
+    #[allow(clippy::too_many_arguments)]
     pub fn rect(
         id: impl Into<String>,
         refdes: impl Into<String>,
@@ -288,17 +289,16 @@ pub fn verify_placement_legality(
         let orig_map: HashMap<&str, &PlacerComponent> =
             orig.iter().map(|c| (c.id.as_str(), c)).collect();
         for c in components {
-            if c.locked {
-                if let Some(prev) = orig_map.get(c.id.as_str()) {
-                    if c.x_nm != prev.x_nm || c.y_nm != prev.y_nm || c.rot_mdeg != prev.rot_mdeg {
-                        violations.push(PlacementViolation {
-                            kind: ViolationKind::LockedEntityMoved,
-                            component_id: c.id.clone(),
-                            other_id: None,
-                            detail: format!("Locked component {} was mutated", c.refdes),
-                        });
-                    }
-                }
+            if c.locked
+                && let Some(prev) = orig_map.get(c.id.as_str())
+                && (c.x_nm != prev.x_nm || c.y_nm != prev.y_nm || c.rot_mdeg != prev.rot_mdeg)
+            {
+                violations.push(PlacementViolation {
+                    kind: ViolationKind::LockedEntityMoved,
+                    component_id: c.id.clone(),
+                    other_id: None,
+                    detail: format!("Locked component {} was mutated", c.refdes),
+                });
             }
         }
     }
