@@ -1,0 +1,17 @@
+id: no-ts-eval
+language: TypeScript
+severity: error
+message: Disallow eval() and new Function() in Ring 1 TypeScript/TSX source.
+rule:
+  any:
+    - pattern: eval($$$)
+    - pattern: new Function($$$)
+files:
+  - packages/**/*.ts
+  - packages/**/*.tsx
+  - apps/**/*.ts
+  - apps/**/*.tsx
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/target/**"

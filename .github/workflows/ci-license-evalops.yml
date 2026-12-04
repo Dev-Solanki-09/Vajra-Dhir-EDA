@@ -92,9 +92,11 @@ jobs:
         run: |
           uv sync --frozen --extra dev
 
-      - name: Run offline pytest suites
+      - name: Run Python static analysis & offline pytest suites
         run: |
-          uv run --extra dev pytest packages -q
+          uv run --extra dev python -m ruff check packages
+          uv run --extra dev python -m mypy packages/vd-daemon/src --ignore-missing-imports
+          uv run --extra dev pytest packages tests/integration -q
 
   cargo-workspace-tests:
     name: Cargo Clippy & Tests
@@ -108,6 +110,9 @@ jobs:
         with:
           toolchain: 1.100.0
           components: clippy, rustfmt
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2.7.8
 
       - name: Cargo Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

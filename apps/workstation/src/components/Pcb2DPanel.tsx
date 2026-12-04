@@ -7,6 +7,12 @@ import { globalPiHeatmapStore, lookupPiSampleAtWorldMm, samplePiColormapHex, use
 import { useMcadThermal } from '../mcadThermalStore';
 import { useDesignStore } from '../store/useDesignStore';
 import {
+  getProvenanceBannerMeta,
+  resolveDataProvenanceState,
+  selectPcbSourceText,
+  type DataProvenanceState,
+} from '../dataProvenance';
+import {
   computeAlignmentGuides,
   computeAltRedlineDistance,
   emitLiveCursorCoords,
@@ -57,6 +63,7 @@ export interface Pcb2DPanelProps {
   ratsnestVisible?: boolean;
   lockRingsVisible?: boolean;
   useLegacyCanvasTestId?: boolean;
+  isDemoMode?: boolean;
 }
 
 export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
@@ -64,8 +71,12 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
   ratsnestVisible = true,
   lockRingsVisible = true,
   useLegacyCanvasTestId = true,
+  isDemoMode: isDemoModeProp = false,
 }) => {
   const sync = useKiCadSync();
+  const [demoMode, setDemoMode] = useState(isDemoModeProp);
+  const demoModeRef = useRef(demoMode);
+  demoModeRef.current = demoMode;
   const probe = useSyncExternalStore(
     globalCrossProbeBus.subscribeSnapshot,
     globalCrossProbeBus.getSnapshot
@@ -113,7 +124,18 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
     sha256: string;
   } | null>(null);
 
-  const selectedRefdes = probe.selection.entityIds[0] ?? 'J1';
+  const selectedRefdes = probe.selection.entityIds[0] ?? fpItems[0]?.refdes ?? 'none';
+
+  const provenance: DataProvenanceState = resolveDataProvenanceState({
+    isDemoMode: demoMode,
+    loaded: sync.loaded,
+    loading: sync.loading,
+    error: sync.error,
+    wsConnected: sync.wsConnected,
+    hasContent: Boolean(sync.pcbText.trim()),
+    entityCount: fpItems.length || (sync.pcbText.includes('(footprint ') ? 1 : 0),
+  });
+  const provenanceMeta = getProvenanceBannerMeta(provenance, sync.error);
 
   const projectOverlay = useCallback(() => {
     const viewer = viewerRef.current;
@@ -200,8 +222,18 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
         projectOverlay();
       });
 
-      const latestText = globalKiCadSyncStore.getSnapshot().pcbText || OFFLINE_FALLBACK_PCB;
-      const isReal = Boolean(globalKiCadSyncStore.getSnapshot().pcbText);
+      const snap = globalKiCadSyncStore.getSnapshot();
+      const initProv = resolveDataProvenanceState({
+        isDemoMode: demoModeRef.current,
+        loaded: snap.loaded,
+        loading: snap.loading,
+        error: snap.error,
+        wsConnected: snap.wsConnected,
+        hasContent: Boolean(snap.pcbText.trim()),
+        entityCount: snap.pcbText.includes('(footprint ') ? 1 : 0,
+      });
+      const latestText = selectPcbSourceText(initProv, snap.pcbText, OFFLINE_FALLBACK_PCB);
+      const isReal = initProv !== 'DEMO_FIXTURE' && initProv !== 'EMPTY_PROJECT' && initProv !== 'SYNC_ERROR';
       const doc = new kc.KicadPCB('active.kicad_pcb', latestText);
       pcbDocRef.current = doc;
       await viewer.load(doc);
@@ -215,8 +247,11 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
     if (container && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {
         const viewer = viewerRef.current;
-        if (viewer?.renderer) {
+        if (viewer?.renderer && container.clientWidth > 0 && container.clientHeight > 0) {
           viewer.renderer.update_canvas_size();
+          if (!Number.isFinite(viewer.viewport?.camera?.zoom ?? 0) || (viewer.viewport?.camera?.zoom ?? 0) <= 0) {
+            viewer.zoom_to_board();
+          }
           viewer.draw();
           projectOverlay();
         }
@@ -232,11 +267,13 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
     };
   }, [projectOverlay]);
 
-  // Reload PCB file when P1 pushes a delta while strictly preserving pan/zoom
+  // Reload PCB file when P1 pushes a delta or provenance state switches (live vs empty vs demo)
   useEffect(() => {
     const viewer = viewerRef.current;
     const kc = kcModuleRef.current;
-    if (!viewer || !kc || !sync.pcbText) return;
+    if (!viewer || !kc) return;
+    const nextText = selectPcbSourceText(provenance, sync.pcbText, OFFLINE_FALLBACK_PCB);
+    if (!nextText) return;
     let active = true;
 
     const cam = viewer.viewport?.camera;
@@ -245,7 +282,7 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
 
     let nextDoc: KicadPCB;
     try {
-      nextDoc = new kc.KicadPCB('active.kicad_pcb', sync.pcbText);
+      nextDoc = new kc.KicadPCB('active.kicad_pcb', nextText);
     } catch (err) {
       setStatusNote(err instanceof Error ? `PCB parse error: ${err.message}` : 'PCB parse error');
       return;
@@ -253,13 +290,13 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
     pcbDocRef.current = nextDoc;
     void viewer.load(nextDoc).then(() => {
       if (!active) return;
-      if (savedCenter && savedZoom && viewer.viewport?.camera) {
+      if (savedCenter && savedZoom && viewer.viewport?.camera && provenance !== 'EMPTY_PROJECT') {
         viewer.viewport.camera.center = savedCenter;
         viewer.viewport.camera.zoom = savedZoom;
         viewer.draw();
       } else {
         viewer.zoom_to_board();
-        initialFitDoneRef.current = true;
+        initialFitDoneRef.current = provenance !== 'DEMO_FIXTURE' && provenance !== 'EMPTY_PROJECT';
       }
       projectOverlay();
     });
@@ -267,7 +304,7 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
     return () => {
       active = false;
     };
-  }, [sync.pcbText, sync.pcbSha256, projectOverlay]);
+  }, [sync.pcbText, sync.pcbSha256, provenance, projectOverlay]);
 
   // Toggle copper opacity when Layers button changes in shell
   useEffect(() => {
@@ -603,6 +640,44 @@ export const Pcb2DPanel: React.FC<Pcb2DPanelProps> = ({
         position: 'relative',
       }}
     >
+      {/* Persistent Data Provenance Banner */}
+      <div
+        data-testid="pcb-provenance-banner"
+        data-provenance={provenance}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: '4px 8px',
+          borderRadius: 4,
+          fontSize: 11,
+          border: '1px solid var(--vd-border-subtle)',
+          backgroundColor:
+            provenanceMeta.tone === 'error'
+              ? 'rgba(194,75,75,0.16)'
+              : provenanceMeta.tone === 'demo'
+                ? 'rgba(167,139,250,0.16)'
+                : provenanceMeta.tone === 'warn'
+                  ? 'rgba(245,158,11,0.14)'
+                  : 'var(--vd-bg-panel)',
+          color: 'var(--vd-text-primary)',
+        }}
+      >
+        <span>
+          <strong>{provenanceMeta.label}</strong> — {provenanceMeta.detail}
+        </span>
+        <button
+          type="button"
+          data-testid="pcb-toggle-demo-btn"
+          className="vd-btn"
+          style={{ minHeight: 20, padding: '1px 6px', fontSize: 10 }}
+          onClick={() => setDemoMode((v) => !v)}
+        >
+          {demoMode ? 'Exit Demo' : 'Demo Fixture'}
+        </button>
+      </div>
+
       {/* Top interactive KiCanvas toolbar */}
       <div
         className="vd-metric"

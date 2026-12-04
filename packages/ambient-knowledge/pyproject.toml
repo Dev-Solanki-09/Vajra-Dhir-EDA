@@ -1,8 +1,8 @@
 [project]
 name = "ambient-knowledge"
-version = "0.0.6"
+version = "0.0.7"
 description = "Vajra-Dhīr EDA — 7-Level Ambient Knowledge UX Engine"
-requires-python = ">=3.10"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "duckdb>=1.1.0",
     "pydantic>=2.9.0",

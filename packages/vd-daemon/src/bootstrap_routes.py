@@ -10,6 +10,7 @@ Implements:
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import importlib.util
 import json
@@ -28,6 +29,13 @@ import urllib.parse
 import urllib.request
 import zipfile
 from typing import Any, Dict, List, Optional
+
+try:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+except ImportError:  # pragma: no cover
+    InvalidSignature = Exception  # type: ignore[assignment,misc]
+    Ed25519PublicKey = None  # type: ignore[assignment,misc]
 
 try:
     from .polish_engine import probe_tool_manager_status
@@ -117,6 +125,106 @@ _FIVE_REPO_LABELS = {
     "resources": "Resources",
 }
 
+# Pinned Ed25519 public verifying keys for companion pack release signatures.
+# Private signing keys never live inside this repository.
+OFFICIAL_COMPANION_TRUST_ROOTS: Dict[str, str] = {
+    "vd-release-2026-v1": "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+}
+
+
+def canonical_pack_signing_bytes(pkg: Dict[str, Any], actual_sha256: str) -> bytes:
+    pid = str(pkg.get("id") or "").strip()
+    version = str(pkg.get("version") or "v1.0.0").strip()
+    archive_name = str(pkg.get("archive_name") or f"{pid}.tar.zst").strip()
+    size_bytes = int(pkg.get("size_bytes") or 0)
+    return f"vajradhir-companion-v1|{pid}|{version}|{archive_name}|{size_bytes}|{actual_sha256.lower()}".encode("utf-8")
+
+
+def _load_trusted_ed25519_pubkeys(trusted_pubkeys: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    if trusted_pubkeys is not None:
+        return dict(trusted_pubkeys)
+    roots = dict(OFFICIAL_COMPANION_TRUST_ROOTS)
+    override_file = os.environ.get("VD_COMPANION_TRUST_ROOTS_FILE", "").strip()
+    if override_file:
+        p = pathlib.Path(override_file)
+        if p.is_file():
+            loaded = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                for k, v in loaded.items():
+                    if isinstance(k, str) and isinstance(v, str):
+                        roots[k] = v.strip()
+    return roots
+
+
+def _decode_key_or_sig(raw: str, expected_len: int) -> bytes:
+    s = raw.strip()
+    if len(s) == expected_len * 2 and all(c in "0123456789abcdefABCDEF" for c in s):
+        return bytes.fromhex(s)
+    padded = s + ("=" * ((4 - len(s) % 4) % 4))
+    return base64.b64decode(padded, validate=False)
+
+
+def verify_companion_pack_signature(
+    pkg: Dict[str, Any],
+    archive_path: pathlib.Path,
+    *,
+    actual_sha256: Optional[str] = None,
+    trusted_pubkeys: Optional[Dict[str, str]] = None,
+    allow_unsigned_dev: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Fail-closed SHA-256 + Ed25519 signature verification for companion archives."""
+    pid = str(pkg.get("id") or archive_path.name)
+    digest = (actual_sha256 or _sha256_file(archive_path)).lower()
+    expected_sha = str(pkg.get("sha256") or "").strip().lower()
+    if expected_sha and digest != expected_sha:
+        raise ValueError(f"SHA256_MISMATCH for {pid}: expected {expected_sha}, got {digest}")
+
+    sig_str = str(pkg.get("signature_ed25519") or "").strip()
+    signer_id = str(pkg.get("signer_key_id") or "vd-release-2026-v1").strip()
+    if not sig_str:
+        sidecar_sig = archive_path.with_name(archive_path.name + ".sig.json")
+        if sidecar_sig.is_file():
+            try:
+                sc = json.loads(sidecar_sig.read_text(encoding="utf-8"))
+                if isinstance(sc, dict):
+                    sig_str = str(sc.get("signature_ed25519") or "").strip()
+                    if sc.get("signer_key_id"):
+                        signer_id = str(sc.get("signer_key_id")).strip()
+            except Exception as exc:
+                raise ValueError(f"ERR_INVALID_SIGNATURE: malformed sidecar for {pid}: {exc}") from exc
+
+    allow_unsigned = (
+        allow_unsigned_dev
+        if allow_unsigned_dev is not None
+        else (os.environ.get("VD_ALLOW_UNSIGNED_DEV", "").strip() == "1")
+    )
+    if not sig_str:
+        if allow_unsigned:
+            return {"verified": False, "unsigned_dev_override": True, "sha256": digest}
+        raise ValueError(f"ERR_INVALID_SIGNATURE: missing signature_ed25519 for {pid}")
+
+    if Ed25519PublicKey is None:
+        raise ValueError("ERR_INVALID_SIGNATURE: cryptography Ed25519 verifier unavailable")
+
+    roots = _load_trusted_ed25519_pubkeys(trusted_pubkeys)
+    pub_raw = roots.get(signer_id)
+    if not pub_raw:
+        raise ValueError(f"ERR_INVALID_SIGNATURE: untrusted signer_key_id '{signer_id}' for {pid}")
+
+    try:
+        pub_key = Ed25519PublicKey.from_public_bytes(_decode_key_or_sig(pub_raw, 32))
+        sig_bytes = _decode_key_or_sig(sig_str, 64)
+        if len(sig_bytes) != 64:
+            raise ValueError(f"invalid signature length {len(sig_bytes)}")
+        msg = canonical_pack_signing_bytes(pkg, digest)
+        pub_key.verify(sig_bytes, msg)
+    except InvalidSignature as exc:
+        raise ValueError(f"ERR_INVALID_SIGNATURE: Ed25519 verification failed for {pid}") from exc
+    except Exception as exc:
+        raise ValueError(f"ERR_INVALID_SIGNATURE: Ed25519 verification error for {pid}: {exc}") from exc
+
+    return {"verified": True, "signer_key_id": signer_id, "sha256": digest}
+
 
 def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
     data_dir = resolve_data_dir()
@@ -134,7 +242,8 @@ def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
             pass
     if allow_network and not is_offline_mode():
         manifest = load_manifest()
-        creg = manifest.get("companion_registry") if isinstance(manifest.get("companion_registry"), dict) else {}
+        creg_raw = manifest.get("companion_registry")
+        creg: Dict[str, Any] = creg_raw if isinstance(creg_raw, dict) else {}
         expected_sha = str(creg.get("sha256") or "")
         for url in [creg.get("url"), creg.get("raw_fallback_url")]:
             if not url or not str(url).startswith("https://"):
@@ -220,11 +329,13 @@ def _summarize_5repos(packages_status: List[Dict[str, Any]], offline: bool) -> L
 def _check_pack_status(entry: Dict[str, Any], packs_root: pathlib.Path) -> Dict[str, Any]:
     pack_id = str(entry.get("pack_id") or entry.get("name") or "").lower()
     audience = str(entry.get("audience") or "developer_reference")
-    tier = int(entry.get("tier") if entry.get("tier") is not None else 2)
+    tier_val = entry.get("tier")
+    tier = int(tier_val) if tier_val is not None else 2
     commit_sha = entry.get("commit_sha")
     sha12 = str(commit_sha)[:12] if commit_sha else "pinned"
     source_kind = str(entry.get("source_kind") or "lockfile")
-    artifacts = entry.get("artifacts") if isinstance(entry.get("artifacts"), dict) else {}
+    art_raw = entry.get("artifacts")
+    artifacts: Dict[str, Any] = art_raw if isinstance(art_raw, dict) else {}
     expected_sha256 = str(artifacts.get("archive_sha256") or "")
 
     verified = False
@@ -292,7 +403,7 @@ def build_doctor_report() -> Dict[str, Any]:
     data_dir = resolve_data_dir()
     packs_root = data_dir / "packs"
     dist_dir = _REPO_ROOT / "apps" / "workstation" / "dist"
-    py312_dir = data_dir / "py312"
+    py314_dir = data_dir / "py314"
     manifest = load_manifest()
     entries = manifest.get("entries", [])
     packs = [_check_pack_status(e, packs_root) for e in entries if isinstance(e, dict)]
@@ -308,8 +419,8 @@ def build_doctor_report() -> Dict[str, Any]:
         "offline_mode": is_offline_mode(),
         "data_dir": str(data_dir),
         "packs_dir": str(packs_root),
-        "py312_venv": str(py312_dir),
-        "py312_present": (py312_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")).is_file(),
+        "py314_venv": str(py314_dir),
+        "py314_present": (py314_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")).is_file(),
         "workstation_dist_built": (dist_dir / "index.html").is_file(),
         "host_python": sys.version.split()[0],
         "target": _target_triple(),
@@ -392,10 +503,10 @@ def _safe_extract_archive(archive_path: pathlib.Path, dest_dir: pathlib.Path) ->
             zf.extractall(dest_dir)
     elif name_l.endswith((".tar.gz", ".tgz")):
         with tarfile.open(archive_path, "r:gz") as tf:
-            for member in tf.getmembers():
-                target = (dest_dir / member.name).resolve()
+            for gz_member in tf.getmembers():
+                target = (dest_dir / gz_member.name).resolve()
                 if not str(target).startswith(str(dest_resolved)):
-                    raise ValueError(f"Unsafe tar path traversal: {member.name}")
+                    raise ValueError(f"Unsafe tar path traversal: {gz_member.name}")
             tf.extractall(dest_dir, filter="data")
     elif name_l.endswith(".tar.zst"):
         extracted = False
@@ -407,10 +518,10 @@ def _safe_extract_archive(archive_path: pathlib.Path, dest_dir: pathlib.Path) ->
             raw_bytes = archive_path.read_bytes()
             tar_bytes = std_zstd.decompress(raw_bytes)
             with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tf:
-                for member in tf.getmembers():
-                    target = (dest_dir / member.name).resolve()
+                for zst_member in tf.getmembers():
+                    target = (dest_dir / zst_member.name).resolve()
                     if not str(target).startswith(str(dest_resolved)):
-                        raise ValueError(f"Unsafe tar.zst path traversal: {member.name}")
+                        raise ValueError(f"Unsafe tar.zst path traversal: {zst_member.name}")
                 tf.extractall(dest_dir, filter="data")
             extracted = True
         except ImportError:
@@ -424,11 +535,11 @@ def _safe_extract_archive(archive_path: pathlib.Path, dest_dir: pathlib.Path) ->
                     dctx = zstd.ZstdDecompressor()
                     with dctx.stream_reader(raw_f) as reader:
                         with tarfile.open(fileobj=reader, mode="r|*") as tf:
-                            for member in tf:
-                                target = (dest_dir / member.name).resolve()
+                            for zstd_member in tf:
+                                target = (dest_dir / zstd_member.name).resolve()
                                 if not str(target).startswith(str(dest_resolved)):
-                                    raise ValueError(f"Unsafe tar.zst path traversal: {member.name}")
-                                tf.extract(member, dest_dir, filter="data")
+                                    raise ValueError(f"Unsafe tar.zst path traversal: {zstd_member.name}")
+                                tf.extract(zstd_member, dest_dir, filter="data")
                 extracted = True
             except ImportError:
                 pass
@@ -591,7 +702,8 @@ def _sync_5repo_packages(target_tiers: List[int], pack_ids: Optional[List[str]])
                         raise
             if expected_sha and digest.lower() != expected_sha.lower():
                 raise ValueError(f"SHA256 mismatch for {pid}")
-            _broadcast_event({"type": "pack_progress", "repo_bucket": bucket, "pack_id": pid, "phase": "verifying_sha256"})
+            sig_meta = verify_companion_pack_signature(pkg, tmp_archive, actual_sha256=digest)
+            _broadcast_event({"type": "pack_progress", "repo_bucket": bucket, "pack_id": pid, "phase": "verifying_ed25519", "signed": bool(sig_meta.get("verified"))})
             _broadcast_event({"type": "pack_progress", "repo_bucket": bucket, "pack_id": pid, "phase": "extracting"})
             if tmp_extract.exists():
                 shutil.rmtree(tmp_extract, ignore_errors=True)
@@ -650,13 +762,15 @@ def _run_sync_worker(target_tiers: List[int], pack_ids: Optional[List[str]]) -> 
             continue
         if e.get("source_kind") != "pinned_archive":
             continue
-        artifacts = e.get("artifacts") if isinstance(e.get("artifacts"), dict) else {}
+        art_entry_raw = e.get("artifacts")
+        artifacts_entry: Dict[str, Any] = art_entry_raw if isinstance(art_entry_raw, dict) else {}
         pid = str(e.get("pack_id") or e.get("name") or "").lower()
-        t = int(e.get("tier") if e.get("tier") is not None else 2)
+        t_val = e.get("tier")
+        t = int(t_val) if t_val is not None else 2
         if wanted_ids is not None:
             if pid not in wanted_ids:
                 continue
-        elif t not in target_tiers or not str(artifacts.get("archive_sha256") or "").strip():
+        elif t not in target_tiers or not str(artifacts_entry.get("archive_sha256") or "").strip():
             continue
         candidates.append(e)
 
@@ -676,16 +790,18 @@ def _run_sync_worker(target_tiers: List[int], pack_ids: Optional[List[str]]) -> 
             _broadcast_event({"type": "pack_verified", "pack_id": pid, "cached": True, "progress_pct": _SYNC_STATE["progress_pct"]})
             continue
 
-        artifacts = entry.get("artifacts") if isinstance(entry.get("artifacts"), dict) else {}
+        art_raw2 = entry.get("artifacts")
+        artifacts2: Dict[str, Any] = art_raw2 if isinstance(art_raw2, dict) else {}
         triple = _target_triple()
-        target_urls = artifacts.get("targets") if isinstance(artifacts.get("targets"), dict) else {}
+        turls_raw = artifacts2.get("targets")
+        target_urls: Dict[str, Any] = turls_raw if isinstance(turls_raw, dict) else {}
         urls = [
             str(target_urls.get(triple) or ""),
-            str(artifacts.get("mirror_url") or ""),
-            str(artifacts.get("upstream_archive") or ""),
+            str(artifacts2.get("mirror_url") or ""),
+            str(artifacts2.get("upstream_archive") or ""),
         ]
         urls = [u for u in urls if u]
-        expected_sha = str(artifacts.get("archive_sha256") or "")
+        expected_sha = str(artifacts2.get("archive_sha256") or "")
 
         with _SYNC_LOCK:
             _SYNC_STATE["active_pack"] = pid
@@ -854,6 +970,11 @@ def handle_bootstrap_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
             if expected_sha and actual_sha.lower() != expected_sha.lower():
                 _send_json(handler, 422, {"ok": False, "error": "SHA256_MISMATCH", "expected": expected_sha, "actual": actual_sha})
                 return True
+            try:
+                sig_meta = verify_companion_pack_signature(reg_entry, archive_path, actual_sha256=actual_sha)
+            except ValueError as exc:
+                _send_json(handler, 422, {"ok": False, "error": "ERR_INVALID_SIGNATURE", "detail": str(exc)})
+                return True
             data_dir = resolve_data_dir()
             dest_dir = (data_dir / str(reg_entry.get("target_dir") or f"packs/{pack_id}")).resolve()
             tmp_extract = data_dir / "packs" / f".offline-extract-5r-{pack_id}-{int(time.time())}"
@@ -870,13 +991,15 @@ def handle_bootstrap_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
                         "repo_bucket": reg_entry.get("repo_bucket", "packs"),
                         "version": reg_entry.get("version", "v1.0.0"),
                         "archive_sha256": actual_sha,
+                        "signature_verified": bool(sig_meta.get("verified")),
+                        "signer_key_id": sig_meta.get("signer_key_id"),
                         "license_spdx": reg_entry.get("license_spdx", "Apache-2.0"),
                         "verified_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                         "source": "offline_usb_import",
                     }, indent=2),
                     encoding="utf-8",
                 )
-                _send_json(handler, 200, {"ok": True, "pack_id": pack_id, "sha256": actual_sha, "dest_dir": str(dest_dir)})
+                _send_json(handler, 200, {"ok": True, "pack_id": pack_id, "sha256": actual_sha, "signature_verified": bool(sig_meta.get("verified")), "dest_dir": str(dest_dir)})
             finally:
                 if tmp_extract.exists():
                     shutil.rmtree(tmp_extract, ignore_errors=True)
@@ -887,8 +1010,9 @@ def handle_bootstrap_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
         if not entry:
             _send_json(handler, 404, {"ok": False, "error": "UNKNOWN_PACK", "pack_id": pack_id})
             return True
-        artifacts = entry.get("artifacts") if isinstance(entry.get("artifacts"), dict) else {}
-        expected_sha = str(artifacts.get("archive_sha256") or "")
+        art_raw3 = entry.get("artifacts")
+        artifacts3: Dict[str, Any] = art_raw3 if isinstance(art_raw3, dict) else {}
+        expected_sha = str(artifacts3.get("archive_sha256") or "")
         actual_sha = _sha256_file(archive_path)
         if expected_sha and actual_sha.lower() != expected_sha.lower():
             _send_json(handler, 422, {"ok": False, "error": "SHA256_MISMATCH", "expected": expected_sha, "actual": actual_sha})

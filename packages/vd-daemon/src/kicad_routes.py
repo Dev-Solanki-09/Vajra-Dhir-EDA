@@ -9,14 +9,13 @@ import shutil
 import sqlite3
 import struct
 import threading
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
 try:
     from .board_3d import build_board_3d_payload, lookup_step_file
     from .kicad_bridge import (
         KiCad10Bridge,
         ensure_external_id_map,
-        new_uuidv7,
         sha256_text,
         sync_hwir_to_kicad_pcb,
         sync_hwir_to_kicad_sch,
@@ -30,7 +29,6 @@ except ImportError:
     from kicad_bridge import (
         KiCad10Bridge,
         ensure_external_id_map,
-        new_uuidv7,
         sha256_text,
         sync_hwir_to_kicad_pcb,
         sync_hwir_to_kicad_sch,

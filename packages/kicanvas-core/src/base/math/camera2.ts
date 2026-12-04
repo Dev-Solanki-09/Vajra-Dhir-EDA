@@ -82,6 +82,9 @@ export class Camera2 {
      * Bounding box representing the camera's view
      */
     get bbox(): BBox {
+        if (!Number.isFinite(this.zoom) || this.zoom <= 0) {
+            return new BBox(this.center.x, this.center.y, 0, 0);
+        }
         const m = this.matrix.inverse();
         const start = m.transform(new Vec2(0, 0));
         const end = m.transform(
@@ -95,12 +98,20 @@ export class Camera2 {
      * view.
      */
     set bbox(bbox: BBox) {
-        const zoom_w = this.viewport_size.x / bbox.w;
-        const zoom_h = this.viewport_size.y / bbox.h;
+        if (bbox.w <= 0 || bbox.h <= 0 || !Number.isFinite(bbox.x) || !Number.isFinite(bbox.y)) {
+            return;
+        }
         const center_x = bbox.x + bbox.w / 2;
         const center_y = bbox.y + bbox.h / 2;
-        this.zoom = Math.min(zoom_w, zoom_h);
         this.center.set(center_x, center_y);
+        if (this.viewport_size.x > 0 && this.viewport_size.y > 0) {
+            const zoom_w = this.viewport_size.x / bbox.w;
+            const zoom_h = this.viewport_size.y / bbox.h;
+            const z = Math.min(zoom_w, zoom_h);
+            if (Number.isFinite(z) && z > 0) {
+                this.zoom = z;
+            }
+        }
     }
 
     get top() {

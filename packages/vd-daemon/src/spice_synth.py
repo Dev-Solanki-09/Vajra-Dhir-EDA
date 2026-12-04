@@ -27,7 +27,7 @@ if _SV_SRC not in sys.path:
     sys.path.insert(0, _SV_SRC)
 
 try:
-    from ee_audit_runner import run_full_ee_audit  # noqa: E402
+    from ee_audit_runner import run_full_ee_audit
 except Exception:
     run_full_ee_audit = None  # type: ignore
 

@@ -5,6 +5,13 @@ import { globalKiCadSyncStore, useKiCadSync } from '../kicadSyncClient';
 import { useSpiceOverlay } from '../spiceSimStore';
 import { useDesignStore } from '../store/useDesignStore';
 import {
+  getProvenanceBannerMeta,
+  resolveDataProvenanceState,
+  selectSchSourceText,
+  shouldInjectDemoSeeds,
+  type DataProvenanceState,
+} from '../dataProvenance';
+import {
   computeAlignmentGuides,
   computeAltRedlineDistance,
   emitLiveCursorCoords,
@@ -37,14 +44,19 @@ const OFFLINE_FALLBACK_SCH = `(kicad_sch (version 20250114) (generator "vajra-dh
 export interface Schematic2DPanelProps {
   useLegacySvgTestId?: boolean;
   onOpenContextMenu?: (e: React.MouseEvent, refdes: string) => void;
+  isDemoMode?: boolean;
 }
 
 export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
   useLegacySvgTestId = true,
   onOpenContextMenu,
+  isDemoMode: isDemoModeProp = false,
 }) => {
   const sync = useKiCadSync();
   const spiceOverlay = useSpiceOverlay();
+  const [demoMode, setDemoMode] = useState(isDemoModeProp);
+  const demoModeRef = useRef(demoMode);
+  demoModeRef.current = demoMode;
   const probe = useSyncExternalStore(
     globalCrossProbeBus.subscribeSnapshot,
     globalCrossProbeBus.getSnapshot
@@ -79,8 +91,20 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
   const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [hoveredPin, setHoveredPin] = useState<{ refdes: string; num: string; sx: number; sy: number } | null>(null);
 
-  const selectedRefdes = probe.selection.entityIds[0] ?? symItems[0]?.refdes ?? 'U2';
+  const selectedRefdes = probe.selection.entityIds[0] ?? symItems[0]?.refdes ?? 'none';
   const highlightedNet = probe.activeHighlight.netId;
+
+  const storeEntCount = Object.keys(useDesignStore((s) => s.entitiesByRefdes)).length;
+  const provenance: DataProvenanceState = resolveDataProvenanceState({
+    isDemoMode: demoMode,
+    loaded: sync.loaded,
+    loading: sync.loading,
+    error: sync.error,
+    wsConnected: sync.wsConnected,
+    hasContent: Boolean(sync.schText.trim()),
+    entityCount: symItems.length || storeEntCount || (sync.schText.includes('(symbol ') ? 1 : 0),
+  });
+  const provenanceMeta = getProvenanceBannerMeta(provenance, sync.error);
 
   const projectOverlay = useCallback(() => {
     const viewer = viewerRef.current;
@@ -128,10 +152,24 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
       wires.push({ key: w.uuid || `w-${idx}`, points: ptsStr });
     });
 
+    const snap = globalKiCadSyncStore.getSnapshot();
+    const activeProv = resolveDataProvenanceState({
+      isDemoMode: demoModeRef.current,
+      loaded: snap.loaded,
+      loading: snap.loading,
+      error: snap.error,
+      wsConnected: snap.wsConnected,
+      hasContent: Boolean(snap.schText.trim()),
+      entityCount: list.length || Object.keys(useDesignStore.getState().entitiesByRefdes).length,
+    });
+
     if (list.length === 0) {
       const storeEnts = Object.values(useDesignStore.getState().entitiesByRefdes);
+      const allowDemoSeeds = shouldInjectDemoSeeds(activeProv);
+      const allowStoreSeeds =
+        activeProv === 'LIVE_PROJECT' || activeProv === 'CACHED_PROJECT' || activeProv === 'STALE_PROJECT';
       const seeds =
-        storeEnts.length > 0
+        allowStoreSeeds && storeEnts.length > 0
           ? storeEnts.map((e, idx) => ({
               refdes: e.refdes,
               uuid: e.id,
@@ -140,11 +178,13 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
               xMm: 75 + (idx % 4) * 28,
               yMm: 70 + Math.floor(idx / 4) * 24,
             }))
-          : [
-              { refdes: 'U2', uuid: 'fb-u2', value: 'TPS54302', libId: 'Regulator:TPS54302', xMm: 85, yMm: 70 },
-              { refdes: 'L1', uuid: 'fb-l1', value: '4.7uH', libId: 'Device:L', xMm: 115, yMm: 70 },
-              { refdes: 'C1', uuid: 'fb-c1', value: '22uF', libId: 'Device:C', xMm: 145, yMm: 70 },
-            ];
+          : allowDemoSeeds
+            ? [
+                { refdes: 'U2', uuid: 'fb-u2', value: 'TPS54302', libId: 'Regulator:TPS54302', xMm: 85, yMm: 70 },
+                { refdes: 'L1', uuid: 'fb-l1', value: '4.7uH', libId: 'Device:L', xMm: 115, yMm: 70 },
+                { refdes: 'C1', uuid: 'fb-c1', value: '22uF', libId: 'Device:C', xMm: 145, yMm: 70 },
+              ]
+            : [];
       for (const s of seeds) {
         const pt = cam.world_to_screen(new kc.Vec2(s.xMm, s.yMm));
         const pins = [
@@ -168,7 +208,7 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
       }
     }
 
-    if (wires.length < 3) {
+    if (shouldInjectDemoSeeds(activeProv) && wires.length < 3) {
       const fbWires: Array<Array<[number, number]>> = [
         [[80, 70], [115, 70]],
         [[80, 85], [110, 85], [110, 70]],
@@ -213,8 +253,18 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
 
       canvas.addEventListener('panzoom', () => projectOverlay());
 
-      const latestSch = globalKiCadSyncStore.getSnapshot().schText || OFFLINE_FALLBACK_SCH;
-      const isReal = Boolean(globalKiCadSyncStore.getSnapshot().schText);
+      const snap = globalKiCadSyncStore.getSnapshot();
+      const initProv = resolveDataProvenanceState({
+        isDemoMode: demoModeRef.current,
+        loaded: snap.loaded,
+        loading: snap.loading,
+        error: snap.error,
+        wsConnected: snap.wsConnected,
+        hasContent: Boolean(snap.schText.trim()),
+        entityCount: snap.schText.includes('(symbol ') ? 1 : Object.keys(useDesignStore.getState().entitiesByRefdes).length,
+      });
+      const latestSch = selectSchSourceText(initProv, snap.schText, OFFLINE_FALLBACK_SCH);
+      const isReal = initProv !== 'DEMO_FIXTURE' && initProv !== 'EMPTY_PROJECT' && initProv !== 'SYNC_ERROR';
       const doc = new kc.KicadSch('active.kicad_sch', latestSch);
       schDocRef.current = doc;
       await viewer.load(doc);
@@ -228,8 +278,11 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
     if (container && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {
         const viewer = viewerRef.current;
-        if (viewer?.renderer) {
+        if (viewer?.renderer && container.clientWidth > 0 && container.clientHeight > 0) {
           viewer.renderer.update_canvas_size();
+          if (!Number.isFinite(viewer.viewport?.camera?.zoom ?? 0) || (viewer.viewport?.camera?.zoom ?? 0) <= 0) {
+            viewer.zoom_to_page();
+          }
           viewer.draw();
           projectOverlay();
         }
@@ -248,7 +301,9 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
   useEffect(() => {
     const viewer = viewerRef.current;
     const kc = kcModuleRef.current;
-    if (!viewer || !kc || !sync.schText) return;
+    if (!viewer || !kc) return;
+    const nextSch = selectSchSourceText(provenance, sync.schText, OFFLINE_FALLBACK_SCH);
+    if (!nextSch) return;
     let active = true;
 
     const cam = viewer.viewport?.camera;
@@ -257,7 +312,7 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
 
     let doc: KicadSch;
     try {
-      doc = new kc.KicadSch('active.kicad_sch', sync.schText);
+      doc = new kc.KicadSch('active.kicad_sch', nextSch);
     } catch (err) {
       setStatusNote(err instanceof Error ? `Schematic parse error: ${err.message}` : 'Schematic parse error');
       return;
@@ -265,13 +320,13 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
     schDocRef.current = doc;
     void viewer.load(doc).then(() => {
       if (!active) return;
-      if (savedCenter && savedZoom && viewer.viewport?.camera) {
+      if (savedCenter && savedZoom && viewer.viewport?.camera && provenance !== 'EMPTY_PROJECT') {
         viewer.viewport.camera.center = savedCenter;
         viewer.viewport.camera.zoom = savedZoom;
         viewer.draw();
       } else {
         viewer.zoom_to_page();
-        initialFitDoneRef.current = true;
+        initialFitDoneRef.current = provenance !== 'DEMO_FIXTURE' && provenance !== 'EMPTY_PROJECT';
       }
       projectOverlay();
     });
@@ -279,7 +334,7 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
     return () => {
       active = false;
     };
-  }, [sync.schText, sync.schSha256, projectOverlay]);
+  }, [sync.schText, sync.schSha256, provenance, projectOverlay]);
 
   useEffect(() => {
     return globalCrossProbeBus.onSelection((ev) => {
@@ -385,6 +440,42 @@ export const Schematic2DPanel: React.FC<Schematic2DPanelProps> = ({
       }}
       style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 340, gap: 4, outline: 'none' }}
     >
+      <div
+        data-testid="sch-provenance-banner"
+        data-provenance={provenance}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: '4px 8px',
+          borderRadius: 4,
+          fontSize: 11,
+          border: '1px solid var(--vd-border-subtle)',
+          backgroundColor:
+            provenanceMeta.tone === 'error'
+              ? 'rgba(194,75,75,0.16)'
+              : provenanceMeta.tone === 'demo'
+                ? 'rgba(167,139,250,0.16)'
+                : provenanceMeta.tone === 'warn'
+                  ? 'rgba(245,158,11,0.14)'
+                  : 'var(--vd-bg-panel)',
+          color: 'var(--vd-text-primary)',
+        }}
+      >
+        <span>
+          <strong>{provenanceMeta.label}</strong> — {provenanceMeta.detail}
+        </span>
+        <button
+          type="button"
+          data-testid="sch-toggle-demo-btn"
+          className="vd-btn"
+          style={{ minHeight: 20, padding: '1px 6px', fontSize: 10 }}
+          onClick={() => setDemoMode((v) => !v)}
+        >
+          {demoMode ? 'Exit Demo' : 'Demo Fixture'}
+        </button>
+      </div>
       <div
         style={{
           position: 'relative',

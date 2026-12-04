@@ -7,7 +7,7 @@ gain margin (>=10 dB), and full Bode magnitude/phase curves for Workstation uPlo
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import control as ct
 import numpy as np

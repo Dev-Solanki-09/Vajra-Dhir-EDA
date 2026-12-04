@@ -55,12 +55,15 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
+_TEST_TOKEN = "vd-x3-sim-vcd-token"
+
+
 def _post_json(url: str, payload: dict) -> tuple[int, dict]:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "X-VD-Token": _TEST_TOKEN},
     )
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
@@ -125,6 +128,7 @@ def test_x3_cosim_and_ring2_zero_egress() -> None:
     env = dict(os.environ)
     env["PYTHONUTF8"] = "1"
     env["VD_LLM_PROVIDER"] = "deterministic_offline"
+    env["VD_SESSION_TOKEN"] = _TEST_TOKEN
 
     proc = subprocess.Popen(
         [sys.executable, str(DAEMON_ENTRY), str(port)],
@@ -145,17 +149,16 @@ def test_x3_cosim_and_ring2_zero_egress() -> None:
                 time.sleep(0.1)
         assert ready, "vd-daemon failed to boot for X3 gate"
 
-        # 1. Renode <-> ngspice lockstep co-simulation step
+        # 1. Synthetic cosim-step is disabled (501 NOT_IMPLEMENTED)
         status, cosim = _post_json(f"{base}/api/v1/sim/cosim-step", {
             "quantum_ns": 1000,
             "vbus_mv": 12000,
             "target_vout_mv": 3300,
             "steps": 5,
         })
-        assert status == 200 and len(cosim["trace"]) == 5, f"Co-sim failed: {cosim}"
-        assert cosim["engine"] == "renode-ngspice-lockstep"
+        assert status == 501 and cosim["error"] == "NOT_IMPLEMENTED", f"Expected 501 fail-closed: {status} {cosim}"
 
-        # 2. Ring-2 zero-egress field solver (network_mode='none' PASS, 'bridge' 403 FAIL-CLOSED)
+        # 2. Ring-2 zero-egress field solver (network_mode='none' 503 SOLVER_UNAVAILABLE, 'bridge' 403 FAIL-CLOSED)
         valid_digest = "sha256:" + ("a" * 64)
         status, ok_field = _post_json(f"{base}/api/v1/sim/field-solve", {
             "solver": "openems",
@@ -164,7 +167,8 @@ def test_x3_cosim_and_ring2_zero_egress() -> None:
             "image_digest_sha256": valid_digest,
             "fmax_ghz": 5.0,
         })
-        assert status == 200 and ok_field["status"] == "converged", f"Field solve failed: {ok_field}"
+        assert status == 503 and ok_field["error"] == "SOLVER_UNAVAILABLE", f"Expected 503 fail-closed: {status} {ok_field}"
+        assert "s11_worst_db" not in ok_field
 
         status, blocked = _post_json(f"{base}/api/v1/sim/field-solve", {
             "solver": "palace",

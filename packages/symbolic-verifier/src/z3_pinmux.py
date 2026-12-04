@@ -29,7 +29,7 @@ def solve_pinmux_smt(
     pin_vars: Dict[str, z3.ArithRef] = {}
     
     all_pads = set()
-    for sig, pads in candidates.items():
+    for _sig, pads in candidates.items():
         all_pads.update(pads)
         
     pad_to_id = {pad: idx for idx, pad in enumerate(sorted(all_pads))}

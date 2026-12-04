@@ -5,6 +5,21 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-04
+
+### Added
+- **Reactive Event Bus & KiCad 10 Bridge Decomposition (`reactive_bus.py`, `kicad/{sexpr,cst_store,pcb_sync,sch_sync,cli_runner}.py`):** Added bounded-queue pub/sub SSE streaming (`/api/v1/events/stream`, `tx.committed`, `drc.completed`), split the 2,380-line KiCad bridge into focused modules behind a `<190`-line facade, and enabled `--refill-all-zones` in `KiCad10Bridge.run_drc`.
+- **Parasitic-Coupled SPICE & CAM-to-Netlist Parity (`spice_compiler.py`, `cam_parity.py`):** Added `i64` nm copper trace/via RL extraction (`extract_hwir_net_parasitics`) and RS-274X Gerber / Excellon drill parity verification (`verify_cam_netlist_parity`).
+- **Zero-Hallucination KG Contract, Z3 Firmware Sync & Datasheet/3D Clash (`catalog_store.py`, `sync_pins.py`, `datasheet_quarantine.py`, `req_feasibility.py`, `clash_3d.py`):** Added fail-closed `verify_part_pin_contract`, Z3-verified `validate_and_reverse_sync_board_pins`, `pdfplumber` coordinate-preserving citations, `pint`+Z3 feasibility solving, and `i64` nm 3D enclosure clash detection.
+- **Principal-EE Analysis, ECO Diffing & M1 Fab-Readiness (`wcca_engine.py`, `power_safety.py`, `emc_analog_audit.py`, `reliability_dru.py`, `avl_cpl.py`, `eco_diff.py`, `physics_overlays.py`, `m1_fab_readiness.py`):** Added EVA/RSS/Monte-Carlo WCCA, power sequencing & ESD back-powering checks, 44-rule EMC + analog noise budget, `.kicad_dru`/DFMEA/Arrhenius FIT, multi-variant AVL/CPL normalization, semantic ECO diffing + bring-up runbooks, 2D/3D SI/PI/Thermal overlays, and M1 `VD-BRD-001..003` software fab-readiness audits (`NOT_FABRICATED_0_OF_3`).
+
+### Security & Hardening
+- **Fail-Closed Auth, SQLite Serialization, Body Caps & Egress Guard (`auth_middleware.py`, `db_tx.py`, `egress_guard.py`, `hw-dlp`, `static_server.py`):** Enforced fail-closed `VD_SESSION_TOKEN` + single-use exchange-code auth, `RLock` + `BEGIN IMMEDIATE` `_tx_actor_ctx` transaction isolation, bounded request bodies (`413`), SSRF-resistant loopback egress checks, and removed `'unsafe-eval'` from `STEP_WORKER_CSP`.
+- **Workstation Ergonomics & Accessibility (`ScrubInput.tsx`, `StudioDrawerRail.tsx`, `dataProvenance.ts`):** Added synchronous window-level pointer drag tracking in `ScrubInput`, `aria-pressed` state attributes on outliner lock/visibility controls, and 6-state data provenance isolation.
+
+### Changed
+- **Schema Unification & Repository Hygiene (`0004_unify.sql`, `.editorconfig`, `.github/dependabot.yml`, `.gitignore`):** Unified SQLite HW-IR migrations, added `.editorconfig`, Dependabot config, and feature-request form, and excluded generated `graphify-out/` artifacts from Git tracking.
+
 ## [0.0.6] - 2026-11-28
 
 ### Added

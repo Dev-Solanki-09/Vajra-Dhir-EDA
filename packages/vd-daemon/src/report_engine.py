@@ -9,30 +9,32 @@ embeds (verified cleanly via pypdfium2) zero-dependency offline.
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import pathlib
 import shutil
 import sqlite3
 import subprocess
-import sys
 import tempfile
 import time
 import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
 try:
-    from .kicad_bridge import _run_kicad_cli, sha256_bytes, sha256_text, write_text_atomic
+    from .kicad_bridge import _run_kicad_cli, sha256_text, write_text_atomic
     from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
     from .pi_worker import get_last_pi_result
-    from . import mcad_thermal_worker as _mcad_mod
     from .fab_pack_engine import _LAST_BUNDLE_LOCK_STATE, _parse_pcb_summary
 except ImportError:
-    from kicad_bridge import _run_kicad_cli, sha256_bytes, sha256_text, write_text_atomic
+    from kicad_bridge import _run_kicad_cli, sha256_text, write_text_atomic
     from kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
     from pi_worker import get_last_pi_result
-    import mcad_thermal_worker as _mcad_mod
     from fab_pack_engine import _LAST_BUNDLE_LOCK_STATE, _parse_pcb_summary
+
+_mcad_mod: Any = importlib.import_module(
+    f"{__package__}.mcad_thermal_worker" if __package__ else "mcad_thermal_worker"
+)
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _DEFAULT_TYP_PATH = pathlib.Path(__file__).resolve().parents[1] / "templates" / "typst" / "engineering_dossier.typ"

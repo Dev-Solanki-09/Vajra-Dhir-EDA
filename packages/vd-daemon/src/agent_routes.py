@@ -25,10 +25,12 @@ from typing import Callable, Mapping
 try:
     from .acp_orchestrator import (
         CANONICAL_12_VERBS,
+        check_agent_role_capability,
         create_dual_checkpoint,
         get_dlp_policy,
         rewind_dual_checkpoint,
         run_autonomous_ee_loop,
+        serialize_role_capabilities,
         set_dlp_policy,
     )
     from .agent import (
@@ -44,10 +46,12 @@ try:
 except ImportError:
     from acp_orchestrator import (
         CANONICAL_12_VERBS,
+        check_agent_role_capability,
         create_dual_checkpoint,
         get_dlp_policy,
         rewind_dual_checkpoint,
         run_autonomous_ee_loop,
+        serialize_role_capabilities,
         set_dlp_policy,
     )
     from agent import (
@@ -168,6 +172,7 @@ def handle_agent_get(handler, path: str, full_path: str = "", con: sqlite3.Conne
     if path in ("/api/v1/agent/policy", "/api/agent/policy"):
         pol = get_dlp_policy()
         pol["canonical_verbs"] = list(CANONICAL_12_VERBS)
+        pol["role_capabilities"] = serialize_role_capabilities()
         pol["agent_settings"] = dict(_HERMES_RUNTIME.agent_settings)
         _send_json(handler, 200, pol)
         return True
@@ -316,6 +321,15 @@ def handle_agent_post(
         return True
 
     if path in ("/api/v1/agent/autonomous", "/api/agent/autonomous"):
+        headers = getattr(handler, "headers", None)
+        agent_role = req.get("agent_role") or (headers.get("X-VD-Agent-Role") if headers is not None else None)
+        denial = check_agent_role_capability(
+            str(agent_role) if agent_role is not None else None,
+            verb="hw_patch" if bool(req.get("apply", False)) else "hw_verify",
+        )
+        if denial is not None:
+            _send_json(handler, 403, denial)
+            return True
         res = run_autonomous_ee_loop(handler.con, req, _PROPOSAL_STORE)
         code = int(res.pop("_http_status", 200 if res.get("success") else 400))
         _send_json(handler, code, res)
@@ -424,14 +438,13 @@ def handle_agent_post(
             _send_json(handler, 404, {"error": "No components found in HW-IR"})
             return True
 
-        comp_id = str(comp["id"])
         refdes = str(comp["refdes"])
         locked = bool(int(comp["locked"] or 0))
         proj_dir = _ACTIVE_STATE.get("project_dir")
         at_ctx = _HERMES_RUNTIME.resolve_at_context(
             handler.con, prompt, pathlib.Path(str(proj_dir)) if proj_dir else None
         )
-        hermes_res = hermes_test or _HERMES_RUNTIME.generate_plan_and_narrative(
+        _ = hermes_test or _HERMES_RUNTIME.generate_plan_and_narrative(
             handler.con,
             prompt,
             str(pol.get("tier") or "NDA_AIRGAPPED"),
@@ -439,79 +452,11 @@ def handle_agent_post(
             refdes,
             locked,
         )
-        x_nm = int(comp["x_nm"])
-        y_nm = int(comp["y_nm"])
-        dx_nm = 1_000_000
-        dy_nm = 0
-        proposal_id = _uuid7()
-
-        ops = [
-            {
-                "op": "MOVE_COMPONENT",
-                "component_id": comp_id,
-                "x_nm": x_nm + dx_nm,
-                "y_nm": y_nm + dy_nm,
-                "rot_mdeg": int(comp["rot_mdeg"] or 0),
-                "side": str(comp["side"] or "top"),
-            }
-        ]
-
-        _store_proposal(
-            {
-                "proposal_id": proposal_id,
-                "component_id": comp_id,
-                "refdes": refdes,
-                "locked": locked,
-                "summary": f"Translate {refdes} (+1.00 mm X) to reduce loop area",
-                "dx_nm": dx_nm,
-                "dy_nm": dy_nm,
-                "ops": ops,
-                "status": "pending",
-            }
-        )
-
-        handler.send_response(200)
-        handler.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        handler.send_header("Cache-Control", "no-cache")
-        handler.send_header("Connection", "close")
-        handler._send_cors()
-        handler.end_headers()
-
-        ollama_note = _maybe_query_loopback_ollama(ollama_endpoint, prompt) if ollama_endpoint else None
-        thought_msg = ollama_note or hermes_res.get("thought") or (
-            f"Evaluating integer-nm clearance around {refdes} "
-            f"({'LOCKED by human' if locked else 'unlocked'})."
-        )
-        _write_sse(handler, "plan_card", {"stages": hermes_res.get("plan", _HERMES_RUNTIME.active_plan)})
-        _write_sse(handler, "thought_delta", {"text": thought_msg})
-
-        verb = "hw_inspect"
-        assert verb in ALLOWED_MCP_VERBS
-        _write_sse(handler, "tool_call", {"verb": verb, "args": {"refdes": refdes, "component_id": comp_id}})
-        _write_sse(
-            handler,
-            "tool_result",
-            {"verb": verb, "summary": f"{refdes} at ({x_nm} nm, {y_nm} nm), locked={locked}"},
-        )
-        _write_sse(
-            handler,
-            "proposal_card",
-            {
-                "proposal_id": proposal_id,
-                "title": f"Shift {refdes} +1.00 mm X",
-                "component_id": comp_id,
-                "refdes": refdes,
-                "locked": locked,
-                "before_x_nm": x_nm,
-                "before_y_nm": y_nm,
-                "after_x_nm": x_nm + dx_nm,
-                "after_y_nm": y_nm + dy_nm,
-                "dx_nm": dx_nm,
-                "dy_nm": dy_nm,
-                "ops": ops,
-            },
-        )
-        _write_sse(handler, "done", {"provider": provider, "airgap": True})
+        _send_json(handler, 501, {
+            "ok": False,
+            "error_code": "NOT_IMPLEMENTED",
+            "message": "Deterministic placement delta solver not wired for free-text chat; refusing to fabricate +1.00 mm X proposal.",
+        })
         return True
 
     match = PROPOSAL_PATH_RE.match(path)
@@ -545,6 +490,17 @@ def handle_agent_post(
                 return True
 
             # Atomically reserve transition before SQLite execution to prevent concurrent double-accept
+            headers = getattr(handler, "headers", None)
+            agent_role = req.get("agent_role") or (headers.get("X-VD-Agent-Role") if headers is not None else None)
+            denial = check_agent_role_capability(
+                str(agent_role) if agent_role is not None else None,
+                verb="hw_patch",
+                ops=list(proposal["ops"]),
+            )
+            if denial is not None:
+                _send_json(handler, 403, denial)
+                return True
+
             proposal["status"] = "applying"
             ops_snapshot = list(proposal["ops"])
             summary_snapshot = str(proposal["summary"])
@@ -623,19 +579,19 @@ def handle_agent_post(
         except sqlite3.IntegrityError as e:
             handler.con.rollback()
             err_msg = str(e)
-            code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in err_msg else "DB_INTEGRITY_ERROR"
-            status = 409 if code == "KERNEL_LOCK_VIOLATION" else 400
+            err_code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in err_msg else "DB_INTEGRITY_ERROR"
+            err_status = 409 if err_code == "KERNEL_LOCK_VIOLATION" else 400
             with _PROPOSAL_LOCK:
                 if proposal_id in _PROPOSAL_STORE:
                     # Keep rejected/conflict finality on lock violations or revert non-lock error to pending
-                    _PROPOSAL_STORE[proposal_id]["status"] = "conflict" if code == "KERNEL_LOCK_VIOLATION" else "pending"
+                    _PROPOSAL_STORE[proposal_id]["status"] = "conflict" if err_code == "KERNEL_LOCK_VIOLATION" else "pending"
             _send_json(
                 handler,
-                status,
+                err_status,
                 {
                     "accepted": False,
                     "proposal_id": proposal_id,
-                    "error_code": code,
+                    "error_code": err_code,
                     "message": err_msg,
                 },
             )
@@ -647,6 +603,12 @@ def handle_agent_post(
                     _PROPOSAL_STORE[proposal_id]["status"] = "pending"
             _send_json(handler, 500, {"accepted": False, "error_code": "PROPOSAL_EXEC_ERROR", "message": str(e)})
             return True
+        finally:
+            try:
+                cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+                handler.con.commit()
+            except sqlite3.Error:
+                pass
 
     if path.startswith("/api/v1/agent/proposals/") or path.startswith("/api/agent/proposals/"):
         _send_json(handler, 404, {"error": "Malformed proposal route"})

@@ -1,6 +1,6 @@
 use vd_component_kg::{
     CaseSize, ComponentCatalog, DatasheetFactCitation, DielectricType, InductorSaturationEngine,
-    InductorSpec, MlccDeratingEngine, MlccSpec,
+    InductorSpec, MlccDeratingEngine, MlccSpec, ProvenanceStatus,
 };
 
 #[test]
@@ -83,4 +83,40 @@ fn test_datasheet_citation_hash() {
     let hash = citation.compute_citation_hash();
     assert!(!hash.is_empty());
     assert_eq!(hash.len(), 64, "SHA-256 hash must be 64 hex characters");
+}
+
+#[test]
+fn test_mlcc_dielectric_differentiation_and_mpn_unknown() {
+    let make_spec = |diel: DielectricType| MlccSpec {
+        nominal_capacitance_uf: 10.0,
+        rated_voltage_v: 16.0,
+        dielectric: diel,
+        case_size: CaseSize::Metric1608,
+    };
+    let x8r = MlccDeratingEngine::calculate_effective_capacitance(&make_spec(DielectricType::X8R), 6.0);
+    let x7r = MlccDeratingEngine::calculate_effective_capacitance(&make_spec(DielectricType::X7R), 6.0);
+    let x5r = MlccDeratingEngine::calculate_effective_capacitance(&make_spec(DielectricType::X5R), 6.0);
+    let y5v = MlccDeratingEngine::calculate_effective_capacitance(&make_spec(DielectricType::Y5V), 6.0);
+
+    assert!(x8r.effective_capacitance_uf > x7r.effective_capacitance_uf);
+    assert!(x7r.effective_capacitance_uf > x5r.effective_capacitance_uf);
+    assert!(x5r.effective_capacitance_uf > y5v.effective_capacitance_uf);
+
+    let mpn_known = MlccDeratingEngine::calculate_for_mpn(
+        Some("GRM188R61C106MA73D"),
+        &make_spec(DielectricType::X5R),
+        6.3,
+        true,
+    );
+    assert_eq!(mpn_known.provenance_status, ProvenanceStatus::ManufacturerCurve);
+    assert!((mpn_known.effective_capacitance_uf - 3.7).abs() < 0.05);
+
+    let unknown_strict = MlccDeratingEngine::calculate_for_mpn(
+        Some("UNKNOWN-MPN-999"),
+        &make_spec(DielectricType::X5R),
+        6.3,
+        true,
+    );
+    assert_eq!(unknown_strict.provenance_status, ProvenanceStatus::Unknown);
+    assert!(unknown_strict.is_critical_drop);
 }

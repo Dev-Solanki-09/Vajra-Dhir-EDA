@@ -40,7 +40,7 @@ def _send_json(handler: Any, status: int, body: Dict[str, Any]) -> None:
 def handle_polish_get(handler: Any, path: str, full_path: str = "", con: Optional[sqlite3.Connection] = None) -> bool:
     if path == "/api/v1/polish/fab-presets":
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(full_path or path).query)
-        pid = (qs.get("preset") or [None])[0]
+        pid = next(iter(qs.get("preset", ())), None)
         _send_json(handler, 200, get_fab_presets_state(pid))
         return True
     if path == "/api/v1/polish/tools":

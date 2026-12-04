@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 from typing import Any
@@ -31,7 +32,8 @@ FIDELITY_TIERS = (
     "UNSUPPORTED",
 )
 
-_GROUND_NAMES = frozenset({"", "gnd", "vss", "pgnd", "agnd", "dgnd", "0"})
+_GROUND_NAMES = frozenset({"", "gnd", "0"})
+_SPLIT_RETURN_TOKENS = ("agnd", "dgnd", "pgnd", "gnda", "gndd", "gndp", "vss", "avss", "dvss")
 _REGULATOR_TOKENS = ("BUCK", "TPS54", "LM25", "MP15", "LDO", "AMS1117", "REG", "XC62")
 _INPUT_SUPPLY_TOKENS = ("VBUS", "VIN", "+12", "12V", "+24", "24V", "+5V", "5V", "VBAT")
 
@@ -48,16 +50,31 @@ def _spice_node(raw_net: str) -> str:
 def _parse_passive_token(val: str, kind: str) -> str | None:
     raw = (val or "").strip()
     if kind == "R":
-        m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(meg|k|m|r|ohm)?\b", raw, re.IGNORECASE)
+        # Check RKM notation first (e.g. 4k7, 1M2, 2R2) preserving M (mega) vs m (milli)
+        rkm = re.search(r"\b([0-9]+)(MEG|meg|M|K|k|m|R|r)([0-9]+)\b", raw)
+        if rkm:
+            whole, sym, frac = rkm.group(1), rkm.group(2), rkm.group(3)
+            num_str = f"{whole}.{frac}"
+            if sym in ("M", "MEG", "meg"):
+                return f"{num_str}meg"
+            if sym in ("K", "k"):
+                return f"{num_str}k"
+            if sym == "m":
+                return f"{num_str}m"
+            return num_str
+
+        m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(megohm|meg|Mohm|MOHM|mohm|M|K|k|m|R|r|ohm|OHM)?\b", raw)
         if not m:
             return None
-        num, unit = m.group(1), (m.group(2) or "").lower()
-        if unit == "meg":
+        num, raw_unit = m.group(1), (m.group(2) or "")
+        if raw_unit in ("M", "Mohm", "MOHM") or raw_unit.lower() in ("meg", "megohm"):
             return f"{num}meg"
-        if unit == "k":
+        if raw_unit.lower() == "k":
             return f"{num}k"
-        if unit == "m":
+        if raw_unit in ("m", "mohm"):
             return f"{num}m"
+        if float(num) == 0.0:
+            return "1m"
         return num
     if kind == "C":
         m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(u|µ|n|p|m)f?\b", raw, re.IGNORECASE)
@@ -171,6 +188,75 @@ def _estimate_fb_vout(
     return 3.3, next(iter(out_candidates), None)
 
 
+_CU_RESISTIVITY_OHM_M = 1.68e-8
+_CU_1OZ_THICKNESS_M = 35e-6
+_MICROSTRIP_H_M = 2.0e-4
+_BOARD_THICKNESS_IN = 1.6 / 25.4
+
+
+def extract_hwir_net_parasitics(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """Compute per-net copper trace R (ohm) and trace+via L (nH) from HW-IR geometry."""
+    net_names: dict[str, str] = {}
+    try:
+        for row in con.execute("SELECT id, name FROM nets").fetchall():
+            net_names[str(row[0])] = _spice_node(str(row[1]))
+    except sqlite3.Error:
+        return {}
+
+    summary: dict[str, dict[str, Any]] = {}
+
+    def _entry(net: str) -> dict[str, Any]:
+        return summary.setdefault(
+            net,
+            {"r_ohm": 0.0, "l_nh": 0.0, "length_mm": 0.0, "trace_count": 0, "via_count": 0},
+        )
+
+    try:
+        trace_rows = con.execute(
+            "SELECT net_id, x1_nm, y1_nm, x2_nm, y2_nm, width_nm FROM traces"
+        ).fetchall()
+    except sqlite3.Error:
+        trace_rows = []
+
+    for net_id, x1, y1, x2, y2, w_nm in trace_rows:
+        sp_net = net_names.get(str(net_id))
+        if not sp_net:
+            continue
+        length_m = math.hypot(int(x2) - int(x1), int(y2) - int(y1)) * 1e-9
+        if length_m <= 0.0:
+            continue
+        width_m = max(int(w_nm or 200_000), 50_000) * 1e-9
+        r_seg = _CU_RESISTIVITY_OHM_M * length_m / (width_m * _CU_1OZ_THICKNESS_M)
+        ratio = max(1.5, (2.0 * _MICROSTRIP_H_M) / (width_m + _CU_1OZ_THICKNESS_M))
+        l_seg_nh = 200.0 * length_m * math.log(ratio)
+        ent = _entry(sp_net)
+        ent["r_ohm"] += r_seg
+        ent["l_nh"] += l_seg_nh
+        ent["length_mm"] += length_m * 1e3
+        ent["trace_count"] += 1
+
+    try:
+        via_rows = con.execute("SELECT net_id, drill_nm FROM vias").fetchall()
+    except sqlite3.Error:
+        via_rows = []
+
+    for net_id, drill_nm in via_rows:
+        sp_net = net_names.get(str(net_id))
+        if not sp_net:
+            continue
+        d_in = max(int(drill_nm or 300_000), 150_000) * 1e-6 / 25.4
+        l_via_nh = 5.08 * _BOARD_THICKNESS_IN * (math.log((4.0 * _BOARD_THICKNESS_IN) / d_in) + 1.0)
+        ent = _entry(sp_net)
+        ent["l_nh"] += max(0.05, l_via_nh)
+        ent["via_count"] += 1
+
+    for ent in summary.values():
+        ent["r_ohm"] = round(ent["r_ohm"], 6)
+        ent["l_nh"] = round(ent["l_nh"], 4)
+        ent["length_mm"] = round(ent["length_mm"], 4)
+    return summary
+
+
 def compile_hwir_to_spice(
     con: sqlite3.Connection | None,
     *,
@@ -180,6 +266,8 @@ def compile_hwir_to_spice(
     c_out_override_uf: float | None = None,
     l_override_uh: float | None = None,
     r_load_override_ohm: float | None = None,
+    include_parasitics: bool = True,
+    inject_parasitic_elements: bool = False,
 ) -> dict[str, Any]:
     """Compiles full HW-IR component & pin-net topology into a genuine ngspice deck."""
     if con is None:
@@ -206,6 +294,26 @@ def compile_hwir_to_spice(
     fidelity_badges: list[dict[str, str]] = []
     generic_models_needed: set[str] = set()
     unsupported_refs: list[str] = []
+    warnings: list[str] = []
+    macromodel_assumptions: list[dict[str, Any]] = []
+
+    distinct_ground_domains = sorted(
+        {
+            _spice_node(n["name"])
+            for n in nets
+            if _spice_node(n["name"]) in _SPLIT_RETURN_TOKENS
+        }
+    )
+
+    # Read optional PEC net current constraints if present
+    pec_net_max_ma: dict[str, int] = {}
+    try:
+        for row in con.execute(
+            "SELECT n.name, p.max_current_ma FROM pec_net_constraints p JOIN nets n ON n.id = p.net_id WHERE p.max_current_ma IS NOT NULL"
+        ).fetchall():
+            pec_net_max_ma[_spice_node(str(row[0]))] = int(row[1])
+    except sqlite3.Error:
+        pass
 
     # Collect passive resistors first so regulator feedback divider math uses real R values
     resistor_info: list[tuple[str, str, str, float]] = []
@@ -248,7 +356,7 @@ def compile_hwir_to_spice(
     primary_vin_node: str | None = None
     primary_vin_v: float = float(v_in_override if v_in_override is not None else 12.0)
 
-    for c, binds in regulators:
+    for _c, binds in regulators:
         vin_n = _find_pin_node(binds, "VIN", "PVIN", "IN", "VCC", "VDD")
         if vin_n and vin_n != "0":
             primary_vin_node = vin_n
@@ -263,7 +371,7 @@ def compile_hwir_to_spice(
         is_explicit_in = (sp_n == primary_vin_node) or any(k in nu for k in _INPUT_SUPPLY_TOKENS)
         is_unregulated_pwr = (
             not regulators
-            and n["signal_role"] == "power"
+            and n["signal_role"] in ("power", "power_rail")
             and (n["nominal_voltage_v"] or 0.0) > 0.0
         )
         if not (is_explicit_in or is_unregulated_pwr):
@@ -384,6 +492,18 @@ def compile_hwir_to_spice(
                 target_v = 3.3
             out_n = primary_output_node or "3_3v"
             duty = min(0.95, max(0.05, target_v / max(3.5, abs(primary_vin_v))))
+            raw_fsw = params.get("f_sw_hz") or params.get("switching_freq_hz") or params.get("fsw_hz")
+            if raw_fsw is not None and float(raw_fsw) > 0:
+                f_sw_hz = float(raw_fsw)
+                macromodel_assumptions.append({"refdes": ref, "parameter": "f_sw_hz", "value": f_sw_hz, "source": "hwir_params"})
+            else:
+                f_sw_hz = 500_000.0
+                macromodel_assumptions.append({"refdes": ref, "parameter": "f_sw_hz", "value": f_sw_hz, "source": "default_assumed"})
+                warnings.append(f"{ref}: f_sw_hz absent in params_json; assumed 500 kHz for macromodel")
+            period_us = 1e6 / f_sw_hz
+            ton_us = duty * period_us
+            tr_ns = min(40.0, period_us * 1000.0 * 0.02)
+
             if fault_type == "reverse_polarity" and mode == "fault":
                 sw_expr = "DC -0.45 AC 0"
             elif mode == "op":
@@ -391,15 +511,43 @@ def compile_hwir_to_spice(
             elif mode == "ac":
                 sw_expr = f"DC {target_v:.3f} AC 1"
             else:
-                sw_expr = f"PULSE(0 {max(0.1, primary_vin_v):.3f} 0 40n 40n {duty * 2.0:.4f}u 2u)"
-            r_load = float(r_load_override_ohm if r_load_override_ohm is not None else 2.2)
+                sw_expr = (
+                    f"PULSE(0 {max(0.1, primary_vin_v):.3f} 0 {tr_ns:.2f}n {tr_ns:.2f}n "
+                    f"{ton_us:.4f}u {period_us:.4f}u)"
+                )
+
+            raw_rload = params.get("r_load_ohm") or params.get("load_resistance_ohm")
+            raw_iload = params.get("i_load_a")
+            pec_ma = pec_net_max_ma.get(out_n)
+            if r_load_override_ohm is not None:
+                r_load = float(r_load_override_ohm)
+                macromodel_assumptions.append({"refdes": ref, "parameter": "r_load_ohm", "value": r_load, "source": "override"})
+            elif raw_rload is not None and float(raw_rload) > 0:
+                r_load = float(raw_rload)
+                macromodel_assumptions.append({"refdes": ref, "parameter": "r_load_ohm", "value": r_load, "source": "hwir_params"})
+            elif raw_iload is not None and float(raw_iload) > 0:
+                r_load = max(0.1, target_v / float(raw_iload))
+                macromodel_assumptions.append({"refdes": ref, "parameter": "r_load_ohm", "value": r_load, "source": "hwir_i_load_a"})
+            elif pec_ma and pec_ma > 0:
+                r_load = max(0.1, target_v / (pec_ma / 1000.0))
+                macromodel_assumptions.append({"refdes": ref, "parameter": "r_load_ohm", "value": r_load, "source": "pec_net_constraints"})
+            else:
+                r_load = 2.2
+                macromodel_assumptions.append({"refdes": ref, "parameter": "r_load_ohm", "value": r_load, "source": "default_assumed"})
+                warnings.append(f"{ref}: r_load_ohm absent in params_json/PEC; assumed 2.2 ohm")
+
+            raw_istep = params.get("i_step_a")
+            i_step_a = float(raw_istep) if raw_istep is not None else 0.35
+            if raw_istep is None and mode in ("tran", "fault"):
+                macromodel_assumptions.append({"refdes": ref, "parameter": "i_step_a", "value": i_step_a, "source": "default_assumed"})
+
             cards.append(
-                f"* Pin-Bound Regulator Macromodel {ref} ({val}) VIN={primary_vin_node} SW={sw_n} OUT={out_n} Vtarget={target_v:.3f}V"
+                f"* Pin-Bound Regulator Macromodel {ref} ({val}) VIN={primary_vin_node} SW={sw_n} OUT={out_n} Vtarget={target_v:.3f}V Fsw={f_sw_hz:.0f}Hz"
             )
             cards.append(f"V_{ref}_sw {sw_n} {gnd_n} {sw_expr}")
             cards.append(f"R_{ref}_load {out_n} {gnd_n} {r_load:.3f}")
             if mode in ("tran", "fault"):
-                cards.append(f"I_{ref}_step {out_n} {gnd_n} PULSE(0 0.35 280u 200n 200n 20u 80u)")
+                cards.append(f"I_{ref}_step {out_n} {gnd_n} PULSE(0 {i_step_a:.3f} 280u 200n 200n 20u 80u)")
         elif ru.startswith("U"):
             unsupported_refs.append(ref)
             vdd_n = _find_pin_node(binds, "VDD", "VCC", "3V3", "VIN")
@@ -407,7 +555,17 @@ def compile_hwir_to_spice(
             if vdd_n and vdd_n != "0":
                 if primary_output_node is None and vdd_n != primary_vin_node:
                     primary_output_node = vdd_n
-                cards.append(f"R_{ref}_vdd_load {vdd_n} {gnd_n} 120")
+                raw_vdd_r = params.get("vdd_load_ohm")
+                pd_mw = float(c.get("power_diss_mw") or 0.0)
+                if raw_vdd_r is not None and float(raw_vdd_r) > 0:
+                    ic_load_r = float(raw_vdd_r)
+                elif pd_mw > 0:
+                    nom_v = next((float(n["nominal_voltage_v"]) for n in nets if _spice_node(n["name"]) == vdd_n and n.get("nominal_voltage_v")), 3.3)
+                    ic_load_r = max(1.0, (nom_v * nom_v) / (pd_mw / 1000.0))
+                else:
+                    ic_load_r = 120.0
+                    warnings.append(f"{ref}: IC power dissipation unspecified; assumed {ic_load_r:.1f} ohm rail load")
+                cards.append(f"R_{ref}_vdd_load {vdd_n} {gnd_n} {ic_load_r:.3f}")
             cards.append(
                 f"* {ref} ({val}): digital/mixed-signal IC — power pin {vdd_n or 'none'} modeled as load; signal pins uncoupled"
             )
@@ -420,6 +578,19 @@ def compile_hwir_to_spice(
 
     if fault_type == "short_circuit" and primary_output_node:
         cards.append(f"Rfault_short {primary_output_node} 0 0.02")
+
+    parasitic_summary = extract_hwir_net_parasitics(con) if include_parasitics else {}
+    if parasitic_summary:
+        cards.append("* PARASITIC_COUPLED_RL (extracted from HW-IR traces & vias)")
+        for pnet, pvals in sorted(parasitic_summary.items()):
+            cards.append(
+                f"* PARASITIC_NET {pnet} R={pvals['r_ohm']:.6f}ohm L={pvals['l_nh']:.4f}nH "
+                f"traces={pvals['trace_count']} vias={pvals['via_count']}"
+            )
+            if inject_parasitic_elements and pnet != "0" and pvals["r_ohm"] > 0:
+                mid = f"{pnet}_par_mid"
+                cards.append(f"R_par_{pnet} {pnet} {mid} {max(pvals['r_ohm'], 1e-4):.6f}")
+                cards.append(f"L_par_{pnet} {mid} {pnet}_par {max(pvals['l_nh'], 0.05):.4f}n")
 
     model_cards = []
     if "D" in generic_models_needed:
@@ -437,15 +608,42 @@ def compile_hwir_to_spice(
         "",
     ])
 
+    # Check whether split return domains (agnd/dgnd/pgnd/vss) have a DC path to global '0'
+    adj: dict[str, set[str]] = {}
+    for _ref, rn1, rn2, _ohm in resistor_info:
+        adj.setdefault(rn1, set()).add(rn2)
+        adj.setdefault(rn2, set()).add(rn1)
+    for ln1, neighbors in inductor_targets.items():
+        for ln2 in neighbors:
+            adj.setdefault(ln1, set()).add(ln2)
+            adj.setdefault(ln2, set()).add(ln1)
+    reachable_from_gnd: set[str] = {"0"}
+    stack = ["0"]
+    while stack:
+        cur_n = stack.pop()
+        for nxt in adj.get(cur_n, ()):
+            if nxt not in reachable_from_gnd:
+                reachable_from_gnd.add(nxt)
+                stack.append(nxt)
+    floating_return_domains = [d for d in distinct_ground_domains if d not in reachable_from_gnd]
+    for dom in floating_return_domains:
+        warnings.append(f"SPLIT_GROUND_NO_STAR_TIE: domain '{dom}' has no explicit return bridge to '0'")
+
     return {
         "netlist": deck,
         "mode": mode,
         "fault_type": fault_type,
         "primary_output_node": primary_output_node,
         "net_uuid_map": net_uuid_map,
+        "distinct_ground_domains": distinct_ground_domains,
+        "floating_return_domains": floating_return_domains,
+        "macromodel_assumptions": macromodel_assumptions,
+        "warnings": warnings,
         "fidelity_badges": fidelity_badges,
         "unsupported_components": unsupported_refs,
         "has_unsupported": len(unsupported_refs) > 0,
         "component_count": len(comps),
         "compiled_cards_count": len(cards),
+        "parasitic_extraction_included": bool(parasitic_summary),
+        "parasitic_summary": parasitic_summary,
     }

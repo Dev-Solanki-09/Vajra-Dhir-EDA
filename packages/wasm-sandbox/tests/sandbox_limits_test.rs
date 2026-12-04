@@ -147,3 +147,23 @@ fn test_output_cap_truncates_at_16kib() {
         res.stdout.len()
     );
 }
+
+#[test]
+fn test_unlinked_wasi_host_import_denied_airgap() {
+    let runner = WasmSandboxRunner::new().expect("Failed to create runner");
+    let wat = r#"
+        (module
+            (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))
+            (func (export "_start")
+                (drop (call $fd_write (i32.const 1) (i32.const 0) (i32.const 0) (i32.const 0)))
+            )
+        )
+    "#;
+    let wasm = wat::parse_str(wat).expect("WAT parse failed");
+    let res = runner.execute_module(&wasm, ExecutionLimits::default());
+    assert!(
+        matches!(res, Err(SandboxError::Trap(ref msg)) if msg.contains("import") || msg.contains("wasi")),
+        "Airgapped Wasmtime sandbox must deny unlinked WASI host imports, got {:?}",
+        res
+    );
+}

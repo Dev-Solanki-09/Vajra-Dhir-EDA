@@ -159,18 +159,9 @@ def _generate_step_ap214(outer_min: Tuple[float, float, float], outer_max: Tuple
     ])
 
 
-def _try_native_cadquery(script_text: str, out_step: pathlib.Path, out_stl: pathlib.Path) -> Optional[str]:
-    try:
-        import cadquery as cq  # type: ignore
-    except Exception:
-        return None
-    ns: Dict[str, Any] = {"cq": cq}
-    exec(compile(script_text, "enclosure.py", "exec"), ns)
-    result = ns.get("result") or ns.get("enclosure")
-    if result is not None:
-        cq.exporters.export(result, str(out_step))
-        cq.exporters.export(result, str(out_stl))
-        return "cadquery-ocp-native"
+def _try_native_cadquery(params: Dict[str, Any], out_step: pathlib.Path, out_stl: pathlib.Path) -> Optional[str]:
+    # Arbitrary Python exec() is disabled (M-CRIT-01); parametric B-Rep/STL is generated declaratively from params.
+    _ = (params, out_step, out_stl)
     return None
 
 
@@ -644,7 +635,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="vd_cq_") as td:
             out_step = pathlib.Path(td) / "enclosure.step"
             out_stl = pathlib.Path(td) / "enclosure.stl"
-            native_eng = _try_native_cadquery(script_text, out_step, out_stl) if script_text.strip() else None
+            native_eng = _try_native_cadquery(params, out_step, out_stl)
             if native_eng and out_step.is_file() and out_stl.is_file():
                 engine_used = native_eng
                 step_text = out_step.read_text(encoding="utf-8", errors="replace")

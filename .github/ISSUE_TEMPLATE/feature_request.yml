@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new capability, EDA workflow, or hardware verification rule.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Gap
+      description: What hardware, firmware, or CAD workflow is blocked or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior
+      description: Describe the expected CLI, API, or workstation behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing workarounds or alternative designs.

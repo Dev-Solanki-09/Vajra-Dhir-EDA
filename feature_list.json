@@ -1,0 +1,18 @@
+[
+  {
+    "id": "H01",
+    "behavior": "Deterministic verification gate passes fail-fast across ast-grep, linters, SPDX/secrets firewalls, tsc, and fast unit tests",
+    "verification": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1",
+    "state": "active",
+    "evidence": "pending verification run",
+    "notes": "Runs cheapest-first and caps error output to <=60 lines"
+  },
+  {
+    "id": "H02",
+    "behavior": "Adversarial diff review packet packs active invariants, git diff, and verify output into .review-packet.md",
+    "verification": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-review.ps1",
+    "state": "active",
+    "evidence": "pending verification run",
+    "notes": "Used only in a fresh session via global hostile-diff-reviewer custom agent"
+  }
+]

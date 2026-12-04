@@ -54,27 +54,11 @@ def handle_acp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
 
     if method == "session/prompt":
         sid = str(params.get("sessionId") or "")
-        prompt = str(params.get("prompt") or "")
         with _SESSION_LOCK:
             sess = _SESSIONS.get(sid)
             if sess is None:
                 return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32001, "message": f"Unknown session {sid}"}}
-            if sess.get("cancelled"):
-                return {"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "cancelled", "sessionId": sid}}
-            sess["history"].append(prompt)
-        return {
-            "jsonrpc": "2.0",
-            "id": rid,
-            "result": {
-                "stopReason": "end_turn",
-                "sessionId": sid,
-                "updates": [
-                    {"sessionUpdate": "thought_chunk", "text": f"ACP offline evaluation: {prompt}"},
-                    {"sessionUpdate": "tool_call", "tool": "hw_inspect", "status": "completed"},
-                ],
-                "gate8RequiredForSignoff": True,
-            },
-        }
+        return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "ACP live prompt execution is not wired; use /api/v1/agent/chat."}}
 
     if rid is None:
         return None

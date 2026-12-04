@@ -1,0 +1,14 @@
+id: no-py-shell-true
+language: Python
+severity: error
+message: Disallow subprocess calls with shell=True to prevent command injection.
+rule:
+  any:
+    - pattern: subprocess.run($$$, shell=True, $$$)
+    - pattern: subprocess.Popen($$$, shell=True, $$$)
+    - pattern: subprocess.call($$$, shell=True, $$$)
+files:
+  - packages/**/*.py
+ignores:
+  - "**/.venv/**"
+  - "**/__pycache__/**"

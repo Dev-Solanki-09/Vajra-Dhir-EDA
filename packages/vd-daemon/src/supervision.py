@@ -110,7 +110,8 @@ class SupervisedProcessGroup:
         if sys.platform == "win32":
             proc = subprocess.Popen(cmd, **kwargs)
             if self._job_handle and self._k32 is not None:
-                if not self._k32.AssignProcessToJobObject(self._job_handle, wintypes.HANDLE(int(proc._handle))):
+                proc_handle = int(getattr(proc, "_handle", 0))
+                if not self._k32.AssignProcessToJobObject(self._job_handle, wintypes.HANDLE(proc_handle)):
                     err = ctypes.get_last_error()
                     proc.kill()
                     raise OSError(err, "AssignProcessToJobObject failed")

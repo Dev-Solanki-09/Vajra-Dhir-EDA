@@ -68,7 +68,7 @@ jobs:
 
       - name: 3. Real JSON Schema Validation & Budget Integrity Guard
         run: |
-          pip install --quiet jsonschema
+          pip install --quiet -r requirements-ci.txt
           python3 - <<'EOF'
           import json, pathlib, sys
           import jsonschema

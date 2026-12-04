@@ -176,7 +176,7 @@ def handle_x1_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
     if path in ("/api/v1/dfm/scorecard", "/api/dfm/scorecard"):
         if str(_DFM_SRC) not in sys.path:
             sys.path.insert(0, str(_DFM_SRC))
-        from scorecard import compute_dfm_dfa_pi_scorecard  # noqa: E402
+        from scorecard import compute_dfm_dfa_pi_scorecard
 
         res = compute_dfm_dfa_pi_scorecard(
             trace_segments=list(req.get("trace_segments", [])),

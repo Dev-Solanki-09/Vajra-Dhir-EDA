@@ -21,9 +21,11 @@
       "archive_name": "deps-py312-recipes.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-py312-recipes.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-py312-recipes.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-py312-recipes.tar.zst",
+      "fallback_url": null,
       "size_bytes": 516,
-      "sha256": "8c58613b3f443bc6ba3700ab1f28ef40a8777677f276ad5337893c8ce93b6bb5"
+      "sha256": "8c58613b3f443bc6ba3700ab1f28ef40a8777677f276ad5337893c8ce93b6bb5",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "deps-wasm-core",
@@ -36,9 +38,11 @@
       "archive_name": "deps-wasm-core.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-wasm-core.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-wasm-core.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Dependencies/releases/download/v1.0.0/deps-wasm-core.tar.zst",
+      "fallback_url": null,
       "size_bytes": 414,
-      "sha256": "464ee8f38be7a9a1fe0ff8d799559a3b5b735a8e6394bb15f7423815fb0b7932"
+      "sha256": "464ee8f38be7a9a1fe0ff8d799559a3b5b735a8e6394bb15f7423815fb0b7932",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "tool-recipes-core",
@@ -51,9 +55,11 @@
       "archive_name": "tool-recipes-core.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-recipes-core.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-recipes-core.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-recipes-core.tar.zst",
+      "fallback_url": null,
       "size_bytes": 680,
-      "sha256": "7cbd069ac9339ecbac29aff1183fd45faa857d9ef850dbffa8b5eb4dbfdebaf5"
+      "sha256": "7cbd069ac9339ecbac29aff1183fd45faa857d9ef850dbffa8b5eb4dbfdebaf5",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "tool-ring2-oci",
@@ -66,9 +72,11 @@
       "archive_name": "tool-ring2-oci.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-ring2-oci.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-ring2-oci.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Tools/releases/download/v1.0.0/tool-ring2-oci.tar.zst",
-      "size_bytes": 788,
-      "sha256": "8ea94b1cbf87a7a7da797404b93ca99fb057c83fdc7f995f097b7530c9242cb7"
+      "fallback_url": null,
+      "size_bytes": 868,
+      "sha256": "cc210bf1bdd53eacab6db6d4798a96f8dbf6844f552c1c2537c897ed2aa9b254",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "lib-starter-core",
@@ -81,9 +89,11 @@
       "archive_name": "lib-starter-core.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-starter-core.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-starter-core.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-starter-core.tar.zst",
-      "size_bytes": 11109,
-      "sha256": "f11b4bb951a23e60a29c1a31b4153e97d65886e6f26838dec8d807c34f929450"
+      "fallback_url": null,
+      "size_bytes": 11622,
+      "sha256": "d5def5c0271850580830943f9c662047d986fe0bdfb90b060645cee39fc8b723",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "lib-spice-models",
@@ -96,9 +106,11 @@
       "archive_name": "lib-spice-models.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-spice-models.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-spice-models.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-spice-models.tar.zst",
+      "fallback_url": null,
       "size_bytes": 681,
-      "sha256": "4d1fac507c291d6ea95d49d99aff07e79c9de916a1eba7e14a2e2d2be494892f"
+      "sha256": "4d1fac507c291d6ea95d49d99aff07e79c9de916a1eba7e14a2e2d2be494892f",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "lib-open-cubo",
@@ -111,9 +123,11 @@
       "archive_name": "lib-open-cubo.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-open-cubo.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-open-cubo.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-open-cubo.tar.zst",
+      "fallback_url": null,
       "size_bytes": 1491,
-      "sha256": "307361dafd0dfc3b1209fc65dc556b219a538761f1dc9134812b76278c09adbe"
+      "sha256": "307361dafd0dfc3b1209fc65dc556b219a538761f1dc9134812b76278c09adbe",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "lib-sbc-modules",
@@ -126,9 +140,11 @@
       "archive_name": "lib-sbc-modules.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-sbc-modules.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-sbc-modules.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Libraries/releases/download/v1.0.0/lib-sbc-modules.tar.zst",
+      "fallback_url": null,
       "size_bytes": 750,
-      "sha256": "1011bcc6bc14c46dd2216ebf7f410dafe50a7ad23e9b3603fa7bd805fbe2ad9a"
+      "sha256": "1011bcc6bc14c46dd2216ebf7f410dafe50a7ad23e9b3603fa7bd805fbe2ad9a",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "res-ee-skills",
@@ -141,9 +157,11 @@
       "archive_name": "res-ee-skills.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-ee-skills.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-ee-skills.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-ee-skills.tar.zst",
-      "size_bytes": 17313,
-      "sha256": "b008ef75cf62a2e8f3b86e23642ea558c2a767e954f993bad681f506cf1a4fd9"
+      "fallback_url": null,
+      "size_bytes": 19792,
+      "sha256": "5b0c0fb3eb34b7b582ad7b70b00200e7028f53ebc40e57ae62d6dfb38f0d7706",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "res-guides-and-templates",
@@ -156,9 +174,11 @@
       "archive_name": "res-guides-and-templates.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-guides-and-templates.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-guides-and-templates.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-guides-and-templates.tar.zst",
-      "size_bytes": 6363,
-      "sha256": "1c340359c37d9e344039ddbc9a287d3f4f290be74e0b49c07ba98d0bbff379da"
+      "fallback_url": null,
+      "size_bytes": 6371,
+      "sha256": "65893cc5655555568b5dfe84d4925af17ab773c714a48a47c011cbac659759fc",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "res-golden-corpus",
@@ -171,9 +191,11 @@
       "archive_name": "res-golden-corpus.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-golden-corpus.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-golden-corpus.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Resources/releases/download/v1.0.0/res-golden-corpus.tar.zst",
+      "fallback_url": null,
       "size_bytes": 308,
-      "sha256": "2115c1039d7e191c9c81e0cb03a35fa823164ae421b60b1a933f48f53b488bc7"
+      "sha256": "2115c1039d7e191c9c81e0cb03a35fa823164ae421b60b1a933f48f53b488bc7",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "pack-official-plugins",
@@ -186,9 +208,11 @@
       "archive_name": "pack-official-plugins.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-official-plugins.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-official-plugins.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-official-plugins.tar.zst",
+      "fallback_url": null,
       "size_bytes": 2571,
-      "sha256": "1b63fdd0c980505b87540be7a9a12bbf0e32a0bc805fb24cb6f41b2cdb989b6d"
+      "sha256": "1b63fdd0c980505b87540be7a9a12bbf0e32a0bc805fb24cb6f41b2cdb989b6d",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "pack-fab-profiles",
@@ -201,9 +225,11 @@
       "archive_name": "pack-fab-profiles.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-fab-profiles.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-fab-profiles.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-fab-profiles.tar.zst",
+      "fallback_url": null,
       "size_bytes": 738,
-      "sha256": "dcb09059e3b6f8ae460c058af72b86dfa4be8c4c5164bee0bafd8530c9aa923e"
+      "sha256": "dcb09059e3b6f8ae460c058af72b86dfa4be8c4c5164bee0bafd8530c9aa923e",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     },
     {
       "id": "pack-domain-bundles",
@@ -216,9 +242,12 @@
       "archive_name": "pack-domain-bundles.tar.zst",
       "download_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-domain-bundles.tar.zst",
       "sha256_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-domain-bundles.tar.zst.sha256",
-      "fallback_url": "https://github.com/Dev-Solanki-09/Vajra-Dhir-Packs/releases/download/v1.0.0/pack-domain-bundles.tar.zst",
+      "fallback_url": null,
       "size_bytes": 320,
-      "sha256": "4c9b39acd84aca4e094fb9be9987cefe2397f397fd22862e9f0e2408e4b67870"
+      "sha256": "4c9b39acd84aca4e094fb9be9987cefe2397f397fd22862e9f0e2408e4b67870",
+      "signer_key_id": "vd-release-2026-v1",
+      "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
     }
-  ]
+  ],
+  "distribution_status": "STAGING_BOOTSTRAP_RECIPES"
 }

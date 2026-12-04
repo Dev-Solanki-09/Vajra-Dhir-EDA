@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use vd_component_kg::{MlccDeratingEngine, MlccSpec};
+use vd_component_kg::{MlccDeratingEngine, MlccSpec, ProvenanceStatus};
 use vd_ir::model::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,7 +46,7 @@ impl FootgunChecker {
         operating_voltage_v: f64,
     ) -> Option<FootgunFinding> {
         let derating = MlccDeratingEngine::calculate_effective_capacitance(spec, operating_voltage_v);
-        if derating.derating_percentage > 50.0 {
+        if derating.derating_percentage > 50.0 || derating.provenance_status == ProvenanceStatus::Unknown {
             Some(FootgunFinding {
                 kind: FootgunKind::Fg01MlccDcBiasCollapse,
                 severity: FindingSeverity::Error,
@@ -61,8 +61,8 @@ impl FootgunChecker {
                 ),
                 remedy: "Upsize component case footprint (e.g. 0603 -> 0805), select higher voltage rating, or switch to X7R/C0G dielectric.".into(),
                 mathematical_proof: format!(
-                    "C_eff = C_nom * (1 - 0.75 * (V_op / V_rated)^1.4) = {:.3} uF < 0.5 * C_nom ({:.3} uF)",
-                    derating.effective_capacitance_uf,
+                    "{} (< 0.5 * C_nom = {:.3} uF)",
+                    derating.formula_note,
                     spec.nominal_capacitance_uf * 0.5
                 ),
             })
@@ -374,4 +374,150 @@ impl FootgunChecker {
             None
         }
     }
+
+    /// Geometry-derived Fg05 evaluator: detects high-speed trace polylines intersecting void/split ground polygons.
+    /// `traces`: `(net_name, track_id, points_nm, is_high_speed)`.
+    pub fn audit_traces_over_void_zones(
+        traces: &[(&str, &str, Vec<(i64, i64)>, bool)],
+        void_polygons: &[Vec<(i64, i64)>],
+    ) -> Vec<FootgunFinding> {
+        let mut out = Vec::new();
+        for (net_name, track_id, pts, is_high_speed) in traces {
+            if !*is_high_speed || pts.len() < 2 {
+                continue;
+            }
+            let crosses = void_polygons
+                .iter()
+                .any(|poly| poly.len() >= 3 && polyline_intersects_polygon_nm(pts, poly));
+            if let Some(finding) = Self::check_split_plane_crossing(net_name, track_id, crosses) {
+                out.push(finding);
+            }
+        }
+        out
+    }
+
+    /// Connectivity-derived Fg03 evaluator from `(refdes, pin_name, entity_id, is_input, is_connected, has_internal_pull)`.
+    pub fn audit_floating_cmos_pins(
+        pins: &[(&str, &str, &str, bool, bool, bool)],
+    ) -> Vec<FootgunFinding> {
+        pins.iter()
+            .filter_map(|&(refdes, pin_name, eid, is_in, conn, pull)| {
+                Self::check_floating_input(refdes, pin_name, eid, is_in, conn, pull)
+            })
+            .collect()
+    }
+
+    /// Connectivity-derived Fg08 evaluator from `(mcu_refdes, mcu_id, pin_name, pull_state_opt, required_state)`.
+    /// Missing pull (`None`) or wrong pull state triggers a boot strapping finding.
+    pub fn audit_mcu_boot_straps(
+        strapping_pins: &[(&str, &str, &str, Option<bool>, bool)],
+    ) -> Vec<FootgunFinding> {
+        let mut out = Vec::new();
+        for &(refdes, eid, pin_name, pull_state, required_state) in strapping_pins {
+            match pull_state {
+                None => out.push(FootgunFinding {
+                    kind: FootgunKind::Fg08McuBootStrapping,
+                    severity: FindingSeverity::Fatal,
+                    title: format!("Unstrapped MCU Boot Pin {}.{}", refdes, pin_name),
+                    affected_entities: vec![eid.to_string()],
+                    explanation: format!(
+                        "Boot strapping pin {}.{} lacks an external pull resistor.",
+                        refdes, pin_name
+                    ),
+                    remedy: format!(
+                        "Add a 10k pull resistor on {} pulling to {} state.",
+                        pin_name,
+                        if required_state { "HIGH" } else { "LOW" }
+                    ),
+                    mathematical_proof: "Boot pin net has 0 pull resistor bindings (floating at reset).".into(),
+                }),
+                Some(actual) => {
+                    if let Some(f) = Self::check_mcu_boot_strap(refdes, eid, pin_name, actual, required_state) {
+                        out.push(f);
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+fn point_in_polygon_nm(pt: (i64, i64), poly: &[(i64, i64)]) -> bool {
+    let mut inside = false;
+    let n = poly.len();
+    let mut j = n - 1;
+    let (px, py) = (pt.0 as f64, pt.1 as f64);
+    for i in 0..n {
+        let (xi, yi) = (poly[i].0 as f64, poly[i].1 as f64);
+        let (xj, yj) = (poly[j].0 as f64, poly[j].1 as f64);
+        if ((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+fn orient_nm(a: (i64, i64), b: (i64, i64), c: (i64, i64)) -> i128 {
+    let abx = (b.0 - a.0) as i128;
+    let aby = (b.1 - a.1) as i128;
+    let acx = (c.0 - a.0) as i128;
+    let acy = (c.1 - a.1) as i128;
+    abx * acy - aby * acx
+}
+
+fn on_segment_nm(a: (i64, i64), b: (i64, i64), p: (i64, i64)) -> bool {
+    p.0 >= a.0.min(b.0)
+        && p.0 <= a.0.max(b.0)
+        && p.1 >= a.1.min(b.1)
+        && p.1 <= a.1.max(b.1)
+}
+
+fn segments_intersect_nm(a: (i64, i64), b: (i64, i64), c: (i64, i64), d: (i64, i64)) -> bool {
+    let min_ab_x = a.0.min(b.0);
+    let max_ab_x = a.0.max(b.0);
+    let min_cd_x = c.0.min(d.0);
+    let max_cd_x = c.0.max(d.0);
+    let min_ab_y = a.1.min(b.1);
+    let max_ab_y = a.1.max(b.1);
+    let min_cd_y = c.1.min(d.1);
+    let max_cd_y = c.1.max(d.1);
+    if max_ab_x < min_cd_x || max_cd_x < min_ab_x || max_ab_y < min_cd_y || max_cd_y < min_ab_y {
+        return false;
+    }
+    let o1 = orient_nm(a, b, c);
+    let o2 = orient_nm(a, b, d);
+    let o3 = orient_nm(c, d, a);
+    let o4 = orient_nm(c, d, b);
+    if ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0)) {
+        return true;
+    }
+    (o1 == 0 && on_segment_nm(a, b, c))
+        || (o2 == 0 && on_segment_nm(a, b, d))
+        || (o3 == 0 && on_segment_nm(c, d, a))
+        || (o4 == 0 && on_segment_nm(c, d, b))
+}
+
+fn polyline_intersects_polygon_nm(pts: &[(i64, i64)], poly: &[(i64, i64)]) -> bool {
+    for &p in pts {
+        if point_in_polygon_nm(p, poly) {
+            return true;
+        }
+    }
+    for win in pts.windows(2) {
+        let a = win[0];
+        let b = win[1];
+        let mid = ((a.0 + b.0) / 2, (a.1 + b.1) / 2);
+        if point_in_polygon_nm(mid, poly) {
+            return true;
+        }
+        for i in 0..poly.len() {
+            let c = poly[i];
+            let d = poly[(i + 1) % poly.len()];
+            if segments_intersect_nm(a, b, c, d) {
+                return true;
+            }
+        }
+    }
+    false
 }

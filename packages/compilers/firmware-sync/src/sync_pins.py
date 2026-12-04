@@ -70,9 +70,9 @@ def generate_zephyr_overlay(
         lines.append("\t\tsensor-bus = &i2c1;")
     if can_nodes:
         lines.append("\t\tcan-bus = &can1;")
-    lines.append("\t};");
-    lines.append("};");
-    lines.append("");
+    lines.append("\t};")
+    lines.append("};")
+    lines.append("")
 
     if i2c_nodes:
         lines.append("&i2c1 {")
@@ -104,3 +104,69 @@ def reverse_sync_board_pins(header_content: str) -> Dict[str, int]:
         sig, pin = match.group(1), int(match.group(2))
         extracted[sig] = pin
     return extracted
+
+
+def validate_and_reverse_sync_board_pins(
+    header_content: str,
+    pad_candidates: List[Dict[str, Any]],
+    *,
+    locked_assignments: Optional[Dict[str, int]] = None,
+) -> Dict[str, Any]:
+    """
+    Parse modified board_pins.h, reject locked-signal changes, and verify pinmux
+    satisfiability via Z3 before committing back to HW-IR.
+    """
+    import pathlib
+    import sys
+
+    pin_map = reverse_sync_board_pins(header_content)
+    if not pin_map:
+        return {"ok": False, "error_code": "EMPTY_BOARD_PINS_HEADER", "pin_map": {}}
+
+    if locked_assignments:
+        for sig, locked_pin in locked_assignments.items():
+            if sig in pin_map and pin_map[sig] != int(locked_pin):
+                return {
+                    "ok": False,
+                    "error_code": "LOCKED_SIGNAL_MUTATION",
+                    "signal": sig,
+                    "locked_pin": int(locked_pin),
+                    "requested_pin": pin_map[sig],
+                }
+
+    sym_src = pathlib.Path(__file__).resolve().parents[3] / "symbolic-verifier" / "src"
+    if str(sym_src) not in sys.path:
+        sys.path.insert(0, str(sym_src))
+    from z3_pinmux import solve_pinmux_smt
+
+    signals = list(pin_map.keys())
+    candidates: Dict[str, List[str]] = {}
+    for sig, req_pin in pin_map.items():
+        matching = [
+            c
+            for c in pad_candidates
+            if c.get("signal") == sig and int(c.get("pin_num", -1)) == int(req_pin)
+        ]
+        if not matching:
+            return {
+                "ok": False,
+                "error_code": "UNSUPPORTED_PIN_FUNCTION",
+                "signal": sig,
+                "requested_pin": req_pin,
+            }
+        candidates[sig] = [str(c["pad_id"]) for c in matching]
+
+    assignments, unsat_core = solve_pinmux_smt(signals, candidates)
+    if assignments is None:
+        return {
+            "ok": False,
+            "error_code": "PINMUX_UNSAT",
+            "unsat_core": unsat_core,
+            "pin_map": pin_map,
+        }
+
+    return {
+        "ok": True,
+        "pin_map": pin_map,
+        "assignments": assignments,
+    }

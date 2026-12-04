@@ -13,9 +13,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import os
 import pathlib
-import queue
 import socket
 import sqlite3
 import struct
@@ -123,7 +121,7 @@ def call_ui_control_rpc(method: str, params: Dict[str, Any], timeout_s: float = 
         with _UI_LOCK:
             _UI_PENDING.pop(req_id, None)
         return {"ok": False, "error": "UI_CONTROL_RPC_TIMEOUT"}
-    resp = slot.get("response") or {}
+    resp: Any = slot.get("response") or {}
     return resp if isinstance(resp, dict) else {"ok": True, "result": resp}
 
 
@@ -205,6 +203,20 @@ def _list_all_tools() -> List[Dict[str, Any]]:
 
 
 def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Connection]) -> Dict[str, Any]:
+    try:
+        from .acp_orchestrator import check_agent_role_capability
+    except ImportError:
+        from acp_orchestrator import check_agent_role_capability
+
+    role_arg = args.get("agent_role") or args.get("_agent_role")
+    denial = check_agent_role_capability(
+        str(role_arg) if role_arg is not None else None,
+        verb=name,
+        ops=list(args.get("ops") or []) if isinstance(args.get("ops"), list) else None,
+    )
+    if denial is not None:
+        return denial
+
     # 1. Dynamic plugin tool?
     plug_res = invoke_plugin_tool(name, args)
     if plug_res is not None:
@@ -293,15 +305,18 @@ def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Con
     if name == "hw_lock":
         if con is None:
             return {"ok": False, "error": "HW-IR connection unavailable"}
+        if args.get("human_confirmed"):
+            return {"ok": False, "error_code": "ACTOR_SPOOF_REJECTED", "message": "MCP hw_lock cannot self-attest human_confirmed"}
         code, body = commit_tx(con, {
             "origin_pane_id": "mcp-v2",
-            "actor_kind": "human" if args.get("human_confirmed") else "agent",
+            "_auth_principal": "agent",
+            "actor_kind": "agent",
             "ops": [{"op": "SET_LOCK", "refdes": args.get("refdes"), "locked": bool(args.get("locked", True))}],
         })
         return {"ok": code == 200, "rev_id": body.get("rev_id"), "evidence_source": "sqlite:hw_ir", "diff": body}
 
     if name == "hw_signoff":
-        code, body = authorize_gate8_signoff(args)
+        code, body = authorize_gate8_signoff(args, con=con)
         return {"ok": code == 200, "evidence_source": "gate8_human_signoff", **body}
 
     if name == "hw_export":
@@ -319,8 +334,13 @@ def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Con
         return {"ok": True, "current": build_canonical_state(con), "evidence_source": "sync_propagator"}
 
     if name in ("hw_compile", "hw_verify", "hw_simulate", "hw_layout", "hw_firmware"):
-        st = build_canonical_state(con) if con is not None else {"rev_id": 0}
-        return {"ok": True, "verb": name, "rev_id": st["rev_id"], "evidence_source": "vd-daemon:live"}
+        return {
+            "ok": False,
+            "error_code": "NOT_IMPLEMENTED",
+            "status": 501,
+            "verb": name,
+            "message": f"MCP verb '{name}' is not wired to a live solver; use the explicit REST endpoint.",
+        }
 
     return {"ok": False, "error": f"Unknown MCP tool '{name}'"}
 
@@ -381,6 +401,15 @@ def handle_mcp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
 
 def handle_mcp_http_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> bool:
     if path in ("/mcp", "/api/v1/mcp"):
+        headers = getattr(handler, "headers", None)
+        header_role = headers.get("X-VD-Agent-Role") if headers is not None else None
+        if header_role and str(req.get("method") or "") == "tools/call":
+            req = dict(req)
+            params = dict(req.get("params") or {})
+            args = dict(params.get("arguments") or {})
+            args.setdefault("agent_role", header_role)
+            params["arguments"] = args
+            req["params"] = params
         resp = handle_mcp_jsonrpc(req, con=con)
         if resp is None:
             handler.send_response(202)

@@ -11,4 +11,6 @@ pub mod mlcc_derating;
 pub use catalog::{ComponentCatalog, JlcCatalogPart, JlcPartTier};
 pub use datasheet_evidence::DatasheetFactCitation;
 pub use inductor_saturation::{InductorOperatingResult, InductorSaturationEngine, InductorSpec};
-pub use mlcc_derating::{CaseSize, DielectricType, MlccDeratingEngine, MlccDeratingResult, MlccSpec};
+pub use mlcc_derating::{
+    CaseSize, DielectricType, MlccDeratingEngine, MlccDeratingResult, MlccSpec, ProvenanceStatus,
+};

@@ -41,12 +41,26 @@ def handle_pi_get(handler: Any, path: str, full_path: str = "", con: Optional[sq
     if path == "/api/v1/pi/heatmap":
         parsed = urllib.parse.urlparse(full_path or path)
         qs = urllib.parse.parse_qs(parsed.query)
-        net = (qs.get("net") or [None])[0]
+        net = next(iter(qs.get("net", ())), None)
         metric = (qs.get("metric") or ["ir_drop_mv"])[0]
         colormap = (qs.get("colormap") or ["viridis"])[0]
-        pcb_q = (qs.get("pcb_path") or [None])[0]
+        pcb_q = next(iter(qs.get("pcb_path", ())), None)
         last = get_last_pi_result()
-        if last and not pcb_q and (not net or last.get("worst_case", {}).get("net") == net):
+        cur_rev = None
+        if con is not None:
+            try:
+                r_row = con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()
+                cur_rev = int(r_row[0]) if r_row else None
+            except sqlite3.Error:
+                cur_rev = None
+        if (
+            last
+            and not pcb_q
+            and (cur_rev is None or last.get("rev_id") == cur_rev)
+            and last.get("metric") == metric
+            and last.get("colormap") == colormap
+            and (not net or last.get("worst_case", {}).get("net") == net)
+        ):
             _send_json(handler, 200, last)
             return True
         pcb_path = _resolve_project_file({"pcb_path": pcb_q} if pcb_q else {}, "pcb_path", ".kicad_pcb", prefer_active=True)

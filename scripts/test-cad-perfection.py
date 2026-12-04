@@ -1,148 +1,178 @@
 #!/usr/bin/env python3
 """
 scripts/test-cad-perfection.py
-Verification test script for Manual CAD Perfection Geometry Engine (vd-cad-geom):
-- Magnetic snapping, smart guides, 45-degree miter posture
-- Meander length & delay tuning
-- Teardrop fillet synthesis
-- QFN thermal pad paste windowpaning
-- Multi-channel room replication
-- Geometry-hash-bound DRC waiver validation & drift detection
+Verifies real shipped CAD geometry, SQLite DRC waiver hash invalidation, and WebGPU/GeometryWorker
+engines (zero re-implemented toy math):
+- packages/vd-daemon/src/db_queries.py (`apply_hwir_migrations`, `insert_drc_waiver`, `fetch_active_waivers`)
+- packages/vd-daemon/src/kicad_bridge.py (`mm_to_nm`, `nm_to_mm_str`, Decimal overflow/bounds guards)
+- packages/vd-daemon/src/routing/geometry_snapshot.py (canonical segment & copper zone SHA-256)
+- packages/webgpu-cad-engine/dist/index.js (`createSampleBuckScene`, `createGpuFrameBuffers`, `runGeometryWorkerTask`)
+- packages/cad-geom Rust suite (executed when MSVC/cargo linker is available on host)
 """
 
-import math
+from __future__ import annotations
+
+import json
+import os
+import pathlib
 import shutil
+import sqlite3
 import subprocess
 import sys
-import os
 
-SPEED_OF_LIGHT_MM_PER_PS = 0.299792458
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DAEMON_SRC = ROOT / "packages" / "vd-daemon" / "src"
+if str(DAEMON_SRC) not in sys.path:
+    sys.path.insert(0, str(DAEMON_SRC))
 
-def test_magnetic_snap():
-    # Test magnetic snap logic: Pad Center > Trace Endpoint > Midpoint > Grid
-    items = [
-        {"id": "pad_1", "kind": "pad", "x": 10_000_000, "y": 10_000_000, "layer": "F.Cu"},
-        {"id": "via_1", "kind": "via", "x": 20_000_000, "y": 15_000_000, "layer": "*"},
-    ]
-    
-    # Query within snap radius 1mm (1,000,000 nm)
-    raw_x, raw_y = 10_200_000, 10_100_000
-    snap_radius = 1_000_000
-    
-    closest = None
-    min_dist = snap_radius ** 2
-    for it in items:
-        dx = raw_x - it["x"]
-        dy = raw_y - it["y"]
-        d2 = dx*dx + dy*dy
-        if d2 <= min_dist:
-            min_dist = d2
-            closest = it
-            
-    assert closest is not None
-    assert closest["id"] == "pad_1"
-    
-    # Grid fallback (250um grid)
-    grid_nm = 250_000
-    gx = round(15_120_000 / grid_nm) * grid_nm
-    gy = round(8_130_000 / grid_nm) * grid_nm
-    assert gx == 15_000_000
-    assert gy == 8_250_000
+import db_queries  # noqa: E402
+import kicad_bridge  # noqa: E402
+from routing.geometry_snapshot import _extract_segments_and_vias, _hash_segment  # noqa: E402
 
-def test_45deg_posture():
-    # solve_45deg_posture
-    x0, y0 = 0, 0
-    x1, y1 = 10_000_000, 5_000_000
-    dx = x1 - x0
-    dy = y1 - y0
-    diag = min(abs(dx), abs(dy))
-    knee_x = x1 - int(math.copysign(diag, dx))
-    knee_y = y0
-    assert knee_x == 5_000_000
-    assert knee_y == 0
 
-def test_length_tuning():
-    length_nm = 15_000_000
-    length_mm = length_nm / 1_000_000.0
-    er_eff = 3.8
-    delay_ps = (length_mm * math.sqrt(er_eff)) / SPEED_OF_LIGHT_MM_PER_PS
-    assert delay_ps > 95.0 and delay_ps < 100.0
+def test_kicad_bridge_deterministic_nm_precision() -> None:
+    assert kicad_bridge.mm_to_nm(10.000001) == 10_000_001
+    assert kicad_bridge.nm_to_mm_str(10_000_001) == "10.000001"
+    for bad in (float("nan"), float("inf"), 1e9):
+        try:
+            kicad_bridge.mm_to_nm(bad)
+            raise AssertionError(f"Expected ValueError or OverflowError for bad mm {bad}")
+        except (ValueError, OverflowError):
+            pass
 
-def test_teardrop_fillet():
-    pad_center = [5_000_000, 5_000_000]
-    pad_radius = 500_000
-    trace_pt = [7_000_000, 5_000_000]
-    dist = math.hypot(trace_pt[0] - pad_center[0], trace_pt[1] - pad_center[1])
-    assert dist > pad_radius
-    fillet_len = pad_radius * 1.0
-    neck_x = pad_center[0] + fillet_len
-    assert neck_x == 5_500_000
 
-def test_qfn_windowpaning():
-    pad_w = 4_000_000
-    pad_h = 4_000_000
-    rows = 3
-    cols = 3
-    web_gap = 200_000
-    target_coverage = 0.65
-    
-    avail_w = pad_w - web_gap * (cols - 1)
-    avail_h = pad_h - web_gap * (rows - 1)
-    scale = math.sqrt(target_coverage)
-    ap_w = round((avail_w / cols) * scale)
-    ap_h = round((avail_h / rows) * scale)
-    
-    total_ap_area = ap_w * ap_h * (rows * cols)
-    pad_area = pad_w * pad_h
-    actual_coverage = total_ap_area / pad_area
-    assert actual_coverage >= 0.50 and actual_coverage <= 0.80
+def test_canonical_segment_hash_direction_invariance_and_1nm_drift(tmp_pcb_dir: pathlib.Path) -> None:
+    pcb = tmp_pcb_dir / "waiver_test.kicad_pcb"
+    pcb.write_text(
+        """(kicad_pcb (version 20240108) (generator "test")
+  (net 1 "ANT_50R")
+  (segment (start 10.0 10.0) (end 20.0 10.0) (width 0.35) (layer "F.Cu") (net 1))
+)
+""",
+        encoding="utf-8",
+    )
+    segs1, _v1, _nets1 = _extract_segments_and_vias(pcb)
+    assert len(segs1) == 1
+    h1 = _hash_segment(segs1[0])
 
-def test_room_replication():
-    tox, toy = 0, 0
-    tgt_x, tgt_y = 10_000_000, 10_000_000
-    u1_x, u1_y = 1_000_000, 2_000_000
-    
-    # Replicate to target
-    rel_x = u1_x - tox
-    rel_y = u1_y - toy
-    rep_x = tgt_x + rel_x
-    rep_y = tgt_y + rel_y
-    assert rep_x == 11_000_000
-    assert rep_y == 12_000_000
+    # Reversed endpoints represent the exact same physical segment -> identical canonical hash
+    pcb.write_text(
+        """(kicad_pcb (version 20240108) (generator "test")
+  (net 1 "ANT_50R")
+  (segment (start 20.0 10.0) (end 10.0 10.0) (width 0.35) (layer "F.Cu") (net 1))
+)
+""",
+        encoding="utf-8",
+    )
+    segs2, _v2, _nets2 = _extract_segments_and_vias(pcb)
+    assert _hash_segment(segs2[0]) == h1
 
-def test_drc_waiver_guard():
-    import hashlib
-    canonical = "bridge_rf1:trace:1000000,1000000,2000000,1000000:F.Cu:ANT_50R\n"
-    sha1 = hashlib.sha256(canonical.encode()).hexdigest()
-    
-    # Drift 1 nm
-    canonical_drift = "bridge_rf1:trace:1000001,1000000,2000000,1000000:F.Cu:ANT_50R\n"
-    sha2 = hashlib.sha256(canonical_drift.encode()).hexdigest()
-    assert sha1 != sha2
+    # 1 nm coordinate move MUST invalidate segment hash
+    pcb.write_text(
+        """(kicad_pcb (version 20240108) (generator "test")
+  (net 1 "ANT_50R")
+  (segment (start 10.000001 10.0) (end 20.0 10.0) (width 0.35) (layer "F.Cu") (net 1))
+)
+""",
+        encoding="utf-8",
+    )
+    segs3, _v3, _nets3 = _extract_segments_and_vias(pcb)
+    assert _hash_segment(segs3[0]) != h1
 
-def run_all():
-    # If cargo + linker are available, run native cargo tests too
+
+def test_real_sqlite_drc_waiver_invalidates_on_1nm_move() -> None:
+    con = sqlite3.connect(":memory:")
+    try:
+        db_queries.apply_hwir_migrations(con)
+        con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
+        con.execute(
+            """
+            INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate,
+                target_fab_or_pdk, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
+            VALUES ('p1', 'CadPerf', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G6_DRC',
+                'jlcpcb_4l', '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+            """
+        )
+        con.execute(
+            """
+            INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm,
+                layer_count, provenance, locked, rev_lamport, deleted)
+            VALUES ('b1', 'p1', 'main', 'rigid_pcb', '[]', 1600000, 4, 'human', 0, 1, 0)
+            """
+        )
+        con.execute(
+            """
+            INSERT INTO components (id, board_id, refdes, value_str, package_name, footprint_ref, symbol_ref,
+                x_nm, y_nm, rot_mdeg, side, params_json, power_diss_mw, provenance, locked, rev_lamport, deleted)
+            VALUES ('c1', 'b1', 'R1', '10k', 'SMD_0603', 'R_0603', 'Device:R',
+                10000000, 10000000, 0, 'top', '{}', 0.0, 'human', 0, 1, 0)
+            """
+        )
+        con.commit()
+
+        db_queries.insert_drc_waiver(con, "clearance", "c1", "Intentional net-tie spacing", actor="alice")
+        assert ("clearance", "c1") in db_queries.fetch_active_waivers(con)
+
+        # Move R1 by 1 nm -> waiver MUST automatically invalidate
+        con.execute("UPDATE components SET x_nm = 10000001 WHERE id = 'c1'")
+        con.commit()
+        active_after = db_queries.fetch_active_waivers(con)
+        assert ("clearance", "c1") not in active_after
+        status = con.execute("SELECT status FROM drc_waivers LIMIT 1").fetchone()[0]
+        assert status == "invalidated_geom_changed"
+    finally:
+        con.close()
+
+
+def test_shipped_webgpu_geometry_worker_and_hit_test() -> None:
+    script = """
+import assert from 'node:assert/strict';
+import { WebGpuCadEngine, createSampleBuckScene, createGpuFrameBuffers, runGeometryWorkerTask } from './packages/webgpu-cad-engine/dist/index.js';
+
+const engine = new WebGpuCadEngine(false, true);
+const scene = createSampleBuckScene();
+const fbs = createGpuFrameBuffers(scene, engine.getViewport(), 1280, 720, { layersVisible: true, ratsnestVisible: true, lockRingsVisible: true });
+assert.ok(fbs.padCount > 0 && fbs.traceCount > 0, 'Must emit real copper pad and trace instances');
+const pad = scene.pads[0];
+const hit = await runGeometryWorkerTask({ kind: 'HIT_TEST', scene, targetNm: [pad.xNm, pad.yNm], toleranceNm: 2000000n });
+assert.equal(hit.refdes, pad.refdes, 'GeometryWorker HIT_TEST must identify exact pad refdes');
+const miss = await runGeometryWorkerTask({ kind: 'HIT_TEST', scene, targetNm: [999999999n, 999999999n], toleranceNm: 100000n });
+assert.equal(miss.refdes, null, 'GeometryWorker HIT_TEST must miss empty space');
+console.log(JSON.stringify({ ok: true, pads: scene.pads.length, refdes: hit.refdes }));
+"""
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=True,
+    )
+    out = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert out["ok"] is True
+
+
+def run_all() -> None:
     if shutil.which("cargo"):
         if os.name == "nt" and shutil.which("link") is None:
             print("  [SKIP] MSVC link.exe not found on Windows; cargo test -p vd-cad-geom deferred to CI.")
         else:
-            cmd = ["cargo", "test", "-p", "vd-cad-geom", "--", "test_"]
-            res = subprocess.run(cmd, capture_output=True, text=True)
+            cmd = ["cargo", "test", "-p", "vd-cad-geom", "--locked"]
+            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
             if res.returncode != 0:
-                print("FAIL: cargo test -p vd-cad-geom failed:", file=sys.stderr)
                 print(res.stdout, file=sys.stderr)
                 print(res.stderr, file=sys.stderr)
                 sys.exit(1)
-            print("Cargo tests passed.")
+            print("Cargo vd-cad-geom tests passed.")
 
-    test_magnetic_snap()
-    test_45deg_posture()
-    test_length_tuning()
-    test_teardrop_fillet()
-    test_qfn_windowpaning()
-    test_room_replication()
-    test_drc_waiver_guard()
-    print("PASS: Manual CAD Perfection Geometry Engine (vd-cad-geom) 100% verified.")
+    import tempfile
+    test_kicad_bridge_deterministic_nm_precision()
+    with tempfile.TemporaryDirectory(prefix="vd_cad_perf_") as td:
+        test_canonical_segment_hash_direction_invariance_and_1nm_drift(pathlib.Path(td))
+    test_real_sqlite_drc_waiver_invalidates_on_1nm_move()
+    test_shipped_webgpu_geometry_worker_and_hit_test()
+    print("PASS: Real CAD Geometry, Waiver Invalidation & WebGPU GeometryWorker verified.")
+
 
 if __name__ == "__main__":
     run_all()

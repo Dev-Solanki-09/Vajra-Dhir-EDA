@@ -447,6 +447,7 @@ export const StudioDrawerRail: React.FC<{
                         <button
                           type="button"
                           data-testid={`outliner-lock-${item.refdes}`}
+                          aria-pressed={item.locked}
                           className="vd-btn vd-btn-icon"
                           style={{
                             minHeight: 18,
@@ -462,6 +463,7 @@ export const StudioDrawerRail: React.FC<{
                         <button
                           type="button"
                           data-testid={`outliner-eye-${item.refdes}`}
+                          aria-pressed={!item.hidden}
                           className="vd-btn vd-btn-icon"
                           style={{
                             minHeight: 18,

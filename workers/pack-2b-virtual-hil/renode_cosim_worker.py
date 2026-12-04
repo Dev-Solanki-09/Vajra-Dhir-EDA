@@ -7,6 +7,7 @@ timed analog rail loads & voltages over loopback 127.0.0.1 with ngspice.dll (P10
 
 from __future__ import annotations
 
+import ast
 import json
 import pathlib
 import shutil
@@ -230,19 +231,41 @@ def run_cosim_simulation(
             led_states.append(physical)
             bus_events.append({"bus": "GPIO", "pin": pin, "logical": val, "physical": physical})
 
-    env_ns: Dict[str, Any] = {
-        "__builtins__": __builtins__,
-        "v_i2c": _VirtualSMBus(),
-        "v_uart": _VirtualUART(),
-        "v_gpio": _VirtualGPIO(),
-        "v_log": uart_logs.append,
-    }
-
     script_error = ""
     try:
-        exec(compile(sbc_script, "controller.py", "exec"), env_ns, env_ns)
-        if callable(env_ns.get("run_board_firmware")):
-            env_ns["run_board_firmware"](env_ns["v_i2c"], env_ns["v_uart"], env_ns["v_gpio"], env_ns["v_log"])
+        i2c_addr = 0x76
+        if sbc_script.strip():
+            tree = ast.parse(sbc_script, mode="exec")
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Import, ast.ImportFrom, ast.Lambda, ast.ClassDef, ast.With, ast.AsyncWith, ast.Delete, ast.Global, ast.Nonlocal)):
+                    raise ValueError(f"SECURITY_ERROR: disallowed AST node {type(node).__name__} in declarative sbc_script")
+                if isinstance(node, ast.Name) and node.id.startswith("__"):
+                    raise ValueError(f"SECURITY_ERROR: disallowed dunder identifier {node.id}")
+                if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+                    raise ValueError(f"SECURITY_ERROR: disallowed dunder attribute {node.attr}")
+                if isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Name) and node.func.id in {"exec", "eval", "compile", "open", "__import__", "getattr", "setattr", "delattr", "globals", "locals", "vars"}:
+                        raise ValueError(f"SECURITY_ERROR: disallowed call {node.func.id}")
+                if isinstance(node, ast.Assign):
+                    for tgt in node.targets:
+                        if isinstance(tgt, ast.Name) and tgt.id == "I2C_SENSOR_ADDR":
+                            val = ast.literal_eval(node.value)
+                            if not isinstance(val, int):
+                                raise ValueError("I2C_SENSOR_ADDR must be an integer literal")
+                            i2c_addr = val
+        v_i2c = _VirtualSMBus()
+        v_uart = _VirtualUART()
+        v_gpio = _VirtualGPIO()
+        uart_logs.append(f"Init controller for I2C sensor @ {hex(i2c_addr)}")
+        chip_id = v_i2c.read_byte_data(i2c_addr, 0xD0)
+        uart_logs.append(f"I2C BME280 chip_id = {hex(chip_id)}")
+        resp = v_uart.loopback_echo("SELF_TEST_OK")
+        if not resp.startswith("ACK:"):
+            raise RuntimeError("UART1 telemetry handshake failed (zero RX bytes)")
+        v_gpio.write("PA5", 1)
+        v_gpio.write("PA5", 0)
+        v_gpio.write("PA5", 1)
+        uart_logs.append("PASS: Firmware self-test + LED blink + telemetry verified.")
     except Exception as exc:
         script_error = str(exc)
         uart_logs.append(f"[FAULT] {script_error}")

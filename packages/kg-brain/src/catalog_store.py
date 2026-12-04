@@ -247,8 +247,18 @@ def _seed_starter_rows(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
-def open_kg_connection(db_path: pathlib.Path, seed_if_empty: bool = True) -> duckdb.DuckDBPyConnection:
+def open_kg_connection(
+    db_path: pathlib.Path,
+    seed_if_empty: bool = True,
+    *,
+    read_only: bool = False,
+) -> duckdb.DuckDBPyConnection:
     db_path = pathlib.Path(db_path)
+    if read_only and db_path.is_file():
+        con = duckdb.connect(str(db_path), read_only=True)
+        con.execute("SET memory_limit='256MB';")
+        con.execute("SET threads=2;")
+        return con
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
     con.execute("SET memory_limit='256MB';")
@@ -289,6 +299,7 @@ def search_parts(
     basic_only: bool = False,
     v_bias: float = 12.0,
     limit: int = 40,
+    feeder_type: str = "",
 ) -> List[Dict[str, Any]]:
     sql = "SELECT * FROM kg_parts WHERE 1=1"
     params: List[Any] = []
@@ -299,8 +310,11 @@ def search_parts(
     if category.strip() and category.strip().lower() != "all":
         sql += " AND LOWER(category) = ?"
         params.append(category.strip().lower())
-    if basic_only:
-        sql += " AND feeder_type = 'Basic'"
+    ft_norm = feeder_type.strip().lower()
+    if basic_only or ft_norm == "basic":
+        sql += " AND LOWER(feeder_type) = 'basic'"
+    elif ft_norm == "extended":
+        sql += " AND LOWER(feeder_type) = 'extended'"
     sql += " ORDER BY (feeder_type = 'Basic') DESC, stock_qty DESC LIMIT ?"
     params.append(max(1, min(int(limit), 200)))
 
@@ -378,6 +392,61 @@ def get_part_details(
         for r in errata_rows
     ]
     return part
+
+
+def verify_part_pin_contract(
+    con: duckdb.DuckDBPyConnection,
+    lcsc_or_mpn: str,
+    expected_pins: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Fail-closed pin-contract check against DuckDB KG truth (zero hallucinated pinouts)."""
+    part = get_part_details(con, lcsc_or_mpn)
+    if part is None:
+        return {
+            "ok": False,
+            "error_code": "UNKNOWN_PART",
+            "query": lcsc_or_mpn,
+            "pins": [],
+        }
+
+    kg_pins = part.get("pins") or []
+    if not kg_pins:
+        return {
+            "ok": False,
+            "error_code": "PIN_CONTRACT_UNVERIFIED",
+            "mpn": part["mpn"],
+            "lcsc_id": part.get("lcsc_id"),
+            "pins": [],
+        }
+
+    if expected_pins:
+        by_pin = {str(p["pin"]).strip().upper(): p for p in kg_pins}
+        mismatches: List[Dict[str, Any]] = []
+        for exp in expected_pins:
+            pnum = str(exp.get("pin", "")).strip().upper()
+            ename = str(exp.get("name", "")).strip().upper()
+            kg_p = by_pin.get(pnum)
+            if kg_p is None:
+                mismatches.append({"pin": pnum, "reason": "MISSING_IN_KG"})
+            elif ename and str(kg_p["name"]).strip().upper() != ename:
+                mismatches.append(
+                    {"pin": pnum, "reason": "NAME_MISMATCH", "expected": ename, "actual": kg_p["name"]}
+                )
+        if mismatches:
+            return {
+                "ok": False,
+                "error_code": "PIN_CONTRACT_MISMATCH",
+                "mpn": part["mpn"],
+                "mismatches": mismatches,
+            }
+
+    return {
+        "ok": True,
+        "mpn": part["mpn"],
+        "lcsc_id": part.get("lcsc_id"),
+        "pin_count": len(kg_pins),
+        "pins": kg_pins,
+    }
 
 
 def import_jlcparts_sqlite(

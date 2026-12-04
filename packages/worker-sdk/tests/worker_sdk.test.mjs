@@ -11,9 +11,12 @@ test('Worker Contract Schema Compliance', () => {
 test('Worker SDK Rust Implementation Exists and Validates Invariants', () => {
   const libRs = fs.readFileSync('packages/worker-sdk/src/lib.rs', 'utf8');
   assert.ok(libRs.includes('validate_contract'));
+  assert.ok(libRs.includes('verify_ring2_isolation'));
+  assert.ok(libRs.includes('ERR_UNSUPPORTED_RING2_ISOLATION'));
   assert.ok(libRs.includes('stage_job'));
   assert.ok(libRs.includes('execute_job_fallback'));
   assert.ok(libRs.includes('network_mode != "none"'));
+  assert.ok(!libRs.includes('"DRC_CLEAN"'), 'Fake fallback DRC_CLEAN output must not exist');
 });
 
 test('Docker Compose Worker Definitions Exist with Zero Egress', () => {

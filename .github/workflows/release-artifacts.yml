@@ -1,0 +1,83 @@
+name: Release Prebuilt Artifacts & Provenance
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-release-bundles:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+            rust_target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            target: macos-arm64
+            rust_target: aarch64-apple-darwin
+          - os: windows-latest
+            target: win-x64
+            rust_target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js (v26.13.1 LTS)
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '26.13.1'
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.14'
+
+      - name: Setup Rust Toolchain (1.100.0)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.0
+          targets: ${{ matrix.rust_target }}
+
+      - name: Verify release sync & SPDX firewall
+        shell: bash
+        run: |
+          node scripts/check-actions-lock.mjs
+          node scripts/check-release-sync.mjs
+          node scripts/check-spdx-firewall.mjs
+
+      - name: Build release binaries & workstation bundle
+        shell: bash
+        run: |
+          cargo build --release --locked --target ${{ matrix.rust_target }} -p vd-cli
+          corepack enable
+          corepack prepare pnpm@10.6.0 --activate
+          pnpm install --frozen-lockfile
+          pnpm --filter @vajradhir/workstation build
+          mkdir -p dist-release
+          VERSION=$(tr -d '\r\n' < VERSION)
+          BIN_EXT=""
+          if [ "${{ matrix.target }}" = "win-x64" ]; then BIN_EXT=".exe"; fi
+          cp "target/${{ matrix.rust_target }}/release/vd${BIN_EXT}" "dist-release/vd-${VERSION}-${{ matrix.target }}${BIN_EXT}"
+          tar -czf "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz" -C dist-release "vd-${VERSION}-${{ matrix.target }}${BIN_EXT}"
+          sha256sum "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz" > "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz.sha256"
+
+      - name: Upload & attest release artifacts on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VERSION=$(tr -d '\r\n' < VERSION)
+          ASSET="dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz"
+          gh release upload "${GITHUB_REF_NAME}" "$ASSET" "${ASSET}.sha256" --clobber
+          gh attestation sign "$ASSET" --repo "${GITHUB_REPOSITORY}"

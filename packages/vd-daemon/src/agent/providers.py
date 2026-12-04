@@ -13,6 +13,11 @@ from typing import Any, Dict, List, Optional
 
 from .vault import LOOPBACK_HOSTS, get_provider_secret, get_session_budget_status, record_usage_cost, redact_secrets
 
+try:
+    from ..egress_guard import check_egress, is_strict_loopback_url
+except ImportError:
+    from egress_guard import check_egress, is_strict_loopback_url
+
 PROVIDER_CATALOG: List[Dict[str, Any]] = [
     {"id": "deterministic_offline", "name": "Offline Planner (Airgapped $0)", "requires_key": False, "local": True, "default_model": "vd-offline-ee-v1", "base_url": ""},
     {"id": "ollama", "name": "Ollama (Local Loopback)", "requires_key": False, "local": True, "default_model": "qwen2.5-coder:7b", "base_url": "http://127.0.0.1:11434"},
@@ -43,16 +48,19 @@ def validate_provider_airgap(provider: str, base_url: str, dlp_tier: str) -> Non
     prov = (provider or "deterministic_offline").strip().lower()
     if prov == "deterministic_offline":
         return
-    parsed = urllib.parse.urlparse((base_url or "").strip())
+    eff_url = (base_url or "").strip()
+    check_egress(eff_url, dlp_tier=dlp_tier)
+    parsed = urllib.parse.urlparse(eff_url)
     host = (parsed.hostname or "").lower()
-    is_loopback = parsed.scheme in ("http", "https") and host in LOOPBACK_HOSTS
+    is_loopback = is_strict_loopback_url(eff_url) or (parsed.scheme in ("http", "https") and host in LOOPBACK_HOSTS and "@" not in (parsed.netloc or ""))
     if dlp_tier == "NDA_AIRGAPPED" and not is_loopback:
         raise PermissionError(
             f"NDA_AIRGAP_VIOLATION: Provider '{prov}' ({base_url or 'cloud'}) blocked in NDA_AIRGAPPED mode. Switch DLP tier in Settings -> AI Agent or use local Ollama."
         )
 
 
-def _post_json(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float = 20.0) -> Dict[str, Any]:
+def _post_json(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float = 20.0, *, dlp_tier: Optional[str] = None) -> Dict[str, Any]:
+    check_egress(url, dlp_tier=dlp_tier)
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),

@@ -68,7 +68,7 @@ def generate_dfmea_and_mtbf(con: sqlite3.Connection, *, ambient_temp_c: float = 
 
     dfmea_rows: List[Dict[str, Any]] = []
     total_fpmh = 0.0
-    for ref, val, pkg, pmw, tj_max in rows:
+    for ref, val, pkg, _pmw, tj_max in rows:
         r = str(ref or "X")
         kind = r[0].upper()
         lam = base_fpmh.get(kind, 0.03) * temp_factor

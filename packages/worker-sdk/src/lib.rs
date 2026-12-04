@@ -78,7 +78,46 @@ pub struct WorkerResult {
 
 pub struct WorkerDispatcher;
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Ring2IsolationBackend {
+    LinuxGvisorRunsc,
+    LinuxOciZeroEgress,
+    VmBackedOciZeroEgress,
+}
+
 impl WorkerDispatcher {
+    pub fn verify_ring2_isolation(
+        host_os: &str,
+        has_container_runtime: bool,
+        has_gvisor_runsc: bool,
+        require_gvisor: bool,
+    ) -> Result<Ring2IsolationBackend, WorkerError> {
+        let os_norm = host_os.trim().to_ascii_lowercase();
+        if require_gvisor {
+            if os_norm == "linux" && has_container_runtime && has_gvisor_runsc {
+                return Ok(Ring2IsolationBackend::LinuxGvisorRunsc);
+            }
+            return Err(WorkerError::Contract(format!(
+                "ERR_UNSUPPORTED_RING2_ISOLATION: gVisor (runsc) requires Linux with runsc configured (host_os={}, runtime={}, runsc={})",
+                host_os, has_container_runtime, has_gvisor_runsc
+            )));
+        }
+        if !has_container_runtime {
+            return Err(WorkerError::Contract(format!(
+                "ERR_UNSUPPORTED_RING2_ISOLATION: zero-egress OCI container runtime unavailable on host_os={}; refusing unsandboxed Ring-2 fallback",
+                host_os
+            )));
+        }
+        match os_norm.as_str() {
+            "linux" if has_gvisor_runsc => Ok(Ring2IsolationBackend::LinuxGvisorRunsc),
+            "linux" => Ok(Ring2IsolationBackend::LinuxOciZeroEgress),
+            "windows" | "macos" | "darwin" => Ok(Ring2IsolationBackend::VmBackedOciZeroEgress),
+            other => Err(WorkerError::Contract(format!(
+                "ERR_UNSUPPORTED_RING2_ISOLATION: unsupported host_os={other}"
+            ))),
+        }
+    }
+
     pub fn validate_contract(job: &WorkerJob) -> Result<(), WorkerError> {
         if job.network_mode != "none" {
             return Err(WorkerError::Contract(
@@ -114,96 +153,12 @@ impl WorkerDispatcher {
         Ok(job_dir)
     }
 
-    pub fn execute_job_fallback(job_dir: &Path, job: &WorkerJob) -> Result<WorkerResult, WorkerError> {
+    pub fn execute_job_fallback(_job_dir: &Path, job: &WorkerJob) -> Result<WorkerResult, WorkerError> {
         Self::validate_contract(job)?;
-        let outputs_dir = job_dir.join("outputs");
-        fs::create_dir_all(&outputs_dir)?;
-
-        // Produce deterministic outputs based on pack
-        let mut artifacts = Vec::new();
-        match job.pack_id.as_str() {
-            "pack-2a" => {
-                let drc_file = outputs_dir.join("drc_report.json");
-                let report = serde_json::json!({
-                    "violations_count": 0,
-                    "status": "DRC_CLEAN",
-                    "audited_board": job.inputs.board_id
-                });
-                let rep_bytes = serde_json::to_vec(&report)?;
-                fs::write(&drc_file, &rep_bytes)?;
-
-                let mut hasher = Sha256::new();
-                hasher.update(&rep_bytes);
-                let hash = format!("sha256:{:x}", hasher.finalize());
-
-                artifacts.push(ArtifactInfo {
-                    name: "drc_report.json".to_string(),
-                    hash,
-                    size_bytes: rep_bytes.len() as u64,
-                });
-            }
-            "pack-2b" => {
-                let cosim_file = outputs_dir.join("cosim_summary.json");
-                let report = serde_json::json!({
-                    "cycles_executed": 1000000,
-                    "waveform_vcd": "outputs/sim.vcd",
-                    "status": "VERIFIED_PASS"
-                });
-                let rep_bytes = serde_json::to_vec(&report)?;
-                fs::write(&cosim_file, &rep_bytes)?;
-
-                let mut hasher = Sha256::new();
-                hasher.update(&rep_bytes);
-                let hash = format!("sha256:{:x}", hasher.finalize());
-
-                artifacts.push(ArtifactInfo {
-                    name: "cosim_summary.json".to_string(),
-                    hash,
-                    size_bytes: rep_bytes.len() as u64,
-                });
-            }
-            "pack-2c" => {
-                let ballmap_file = outputs_dir.join("c2p2b_ballmap.json");
-                let ballmap = serde_json::json!({
-                    "asic_die_name": "RISCV_MCU_DIE",
-                    "die_pad_count": 64,
-                    "package_type": "BGA-64_8x8mm_P0.8mm",
-                    "ball_map": {
-                        "A1": {"pad_idx": 1, "net_name": "VDD_CORE", "z0_target_ohm": 50.0},
-                        "A2": {"pad_idx": 2, "net_name": "VSS_CORE", "z0_target_ohm": 0.0}
-                    },
-                    "pdn_target_impedance_milliohm": 85.0
-                });
-                let bm_bytes = serde_json::to_vec(&ballmap)?;
-                fs::write(&ballmap_file, &bm_bytes)?;
-
-                let mut hasher = Sha256::new();
-                hasher.update(&bm_bytes);
-                let hash = format!("sha256:{:x}", hasher.finalize());
-
-                artifacts.push(ArtifactInfo {
-                    name: "c2p2b_ballmap.json".to_string(),
-                    hash,
-                    size_bytes: bm_bytes.len() as u64,
-                });
-            }
-            _ => {}
-        }
-
-        let result = WorkerResult {
-            job_id: job.job_id.clone(),
-            pack_id: job.pack_id.clone(),
-            status: "success".to_string(),
-            error_message: String::new(),
-            started_at: "2026-11-24T01:20:00Z".to_string(),
-            completed_at: "2026-11-24T01:20:05Z".to_string(),
-            artifacts,
-        };
-
-        let res_file = job_dir.join("result.json");
-        fs::write(res_file, serde_json::to_string_pretty(&result)?)?;
-
-        Ok(result)
+        Err(WorkerError::Contract(format!(
+            "ERR_UNSUPPORTED_RING2_ISOLATION: Ring-2 pack '{}' requires an isolated zero-egress container runtime; synthetic fallback outputs are forbidden",
+            job.pack_id
+        )))
     }
 }
 
@@ -233,5 +188,14 @@ mod tests {
         let mut bad_job = job.clone();
         bad_job.network_mode = "bridge".to_string();
         assert!(WorkerDispatcher::validate_contract(&bad_job).is_err());
+
+        // Test fail-closed isolation checks
+        assert!(WorkerDispatcher::verify_ring2_isolation("windows", false, false, false).is_err());
+        assert!(WorkerDispatcher::verify_ring2_isolation("macos", true, false, true).is_err());
+        assert_eq!(
+            WorkerDispatcher::verify_ring2_isolation("linux", true, true, true).unwrap(),
+            Ring2IsolationBackend::LinuxGvisorRunsc
+        );
+        assert!(WorkerDispatcher::execute_job_fallback(Path::new("."), &job).is_err());
     }
 }

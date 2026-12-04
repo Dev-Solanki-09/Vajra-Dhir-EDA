@@ -98,3 +98,25 @@ fn test_full_9_gate_progression_clean_pass() {
     assert_eq!(pipeline.highest_passed_gate(), Some(GateStage::G9BenchHil));
     assert_eq!(pipeline.all_verdicts().len(), 9);
 }
+
+#[test]
+fn test_upstream_hash_change_invalidates_downstream_gates() {
+    let mut pipeline = NineGatePipeline::new("board-uuid-inval");
+    assert!(pipeline.record_upstream_hash("schematic", "sha-sch-v1").is_empty());
+    assert!(pipeline.evaluate_g1("human", true, 25.0, 50.0, 4).is_ok());
+    assert!(pipeline.evaluate_g2("auditor-2", 0, false, 0).is_ok());
+    assert!(pipeline.evaluate_g3("auditor-3", &[]).is_ok());
+    assert!(pipeline.evaluate_g4("auditor-4", 0, 1.5, true).is_ok());
+
+    let invalidated = pipeline.record_upstream_hash("schematic", "sha-sch-v2");
+    assert!(invalidated.contains(&GateStage::G2SchematicFormal));
+    assert!(invalidated.contains(&GateStage::G4PlacementSolved));
+    assert!(pipeline.is_gate_passed(GateStage::G1SpecLock));
+    assert!(!pipeline.is_gate_passed(GateStage::G2SchematicFormal));
+    assert!(!pipeline.is_gate_passed(GateStage::G4PlacementSolved));
+    // Re-evaluating G8 directly fails closed with PreconditionUnmet
+    assert!(matches!(
+        pipeline.evaluate_g8("auditor-8", 8, 8, true),
+        Err(GatePipelineError::PreconditionUnmet { .. })
+    ));
+}

@@ -11,9 +11,7 @@ Integrates:
 from __future__ import annotations
 
 import json
-import os
 import pathlib
-import re
 import sqlite3
 import subprocess
 import time
@@ -24,10 +22,10 @@ from typing import Any, Dict, List, Optional
 
 try:
     from .kicad_bridge import sha256_text, write_text_atomic
-    from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace, sync_after_patch
+    from .kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 except ImportError:
     from kicad_bridge import sha256_text, write_text_atomic
-    from kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace, sync_after_patch
+    from kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _ACP_REF_DIR = _REPO_ROOT / "vendor" / "ring1-refs" / "agent-client-protocol"
@@ -49,6 +47,154 @@ CANONICAL_12_VERBS = (
 
 DLP_TIERS = ("PUBLIC_OPEN", "PRIVATE_CLOUD_OK", "NDA_AIRGAPPED")
 AGENT_MODES = ("OFF", "COPILOT", "AUTONOMOUS")
+
+# Subagent least-privilege capability matrix enforced across MCP tools, autonomous loop, and TX_COMMIT
+AGENT_ROLE_CAPABILITIES: Dict[str, Dict[str, Any]] = {
+    "datasheet_researcher": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_diff"}),
+        "allowed_patch_ops": frozenset(),
+        "can_write_hwir": False,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "circuit_architect": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_patch", "hw_compile", "hw_verify", "hw_simulate", "hw_diff"}),
+        "allowed_patch_ops": frozenset({"ADD_COMPONENT", "SET_COMPONENT_VALUE", "ADD_NET", "CONNECT_PIN", "SET_PIN_NET"}),
+        "can_write_hwir": True,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "schematic_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_patch", "hw_compile", "hw_verify", "hw_diff"}),
+        "allowed_patch_ops": frozenset({"ADD_COMPONENT", "SET_COMPONENT_VALUE", "ADD_NET", "CONNECT_PIN", "SET_PIN_NET"}),
+        "can_write_hwir": True,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "placement_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_patch", "hw_verify", "hw_layout", "hw_diff"}),
+        "allowed_patch_ops": frozenset({"MOVE_COMPONENT", "ROTATE_COMPONENT", "FLIP_COMPONENT_SIDE"}),
+        "can_write_hwir": True,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "routing_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_patch", "hw_verify", "hw_layout", "hw_diff"}),
+        "allowed_patch_ops": frozenset({"ADD_TRACE", "DELETE_TRACE", "ADD_VIA", "ROUTE_NET"}),
+        "can_write_hwir": True,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "verification_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_verify", "hw_simulate", "hw_diff"}),
+        "allowed_patch_ops": frozenset(),
+        "can_write_hwir": False,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+    "release_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_verify", "hw_export", "hw_diff"}),
+        "allowed_patch_ops": frozenset(),
+        "can_write_hwir": False,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
+}
+
+
+def serialize_role_capabilities() -> Dict[str, Dict[str, Any]]:
+    return {
+        role: {
+            "allowed_verbs": sorted(meta["allowed_verbs"]),
+            "allowed_patch_ops": sorted(meta["allowed_patch_ops"]),
+            "can_write_hwir": bool(meta["can_write_hwir"]),
+            "can_unlock_human_locks": bool(meta["can_unlock_human_locks"]),
+            "can_authorize_gate8": bool(meta["can_authorize_gate8"]),
+        }
+        for role, meta in AGENT_ROLE_CAPABILITIES.items()
+    }
+
+
+def check_agent_role_capability(
+    agent_role: Optional[str],
+    *,
+    verb: str,
+    ops: Optional[List[Dict[str, Any]]] = None,
+) -> Optional[Dict[str, Any]]:
+    """
+    Validates subagent role privileges before any HW-IR mutation or privileged action.
+    Returns None when allowed, or a fail-closed 403 AGENT_CAPABILITY_DENIED dict when denied.
+    """
+    if agent_role is None or not str(agent_role).strip():
+        return {
+            "ok": False,
+            "success": False,
+            "status": 403,
+            "error_code": "AGENT_CAPABILITY_DENIED",
+            "agent_role": "",
+            "verb": verb,
+            "error": f"Missing required agent_role to invoke '{verb}'.",
+        }
+    role = str(agent_role).strip().lower()
+    caps = AGENT_ROLE_CAPABILITIES.get(role)
+    if caps is None:
+        return {
+            "ok": False,
+            "success": False,
+            "status": 403,
+            "error_code": "AGENT_CAPABILITY_DENIED",
+            "agent_role": role,
+            "verb": verb,
+            "error": f"Unknown agent role '{role}' cannot invoke '{verb}'.",
+        }
+    if verb not in caps["allowed_verbs"]:
+        return {
+            "ok": False,
+            "success": False,
+            "status": 403,
+            "error_code": "AGENT_CAPABILITY_DENIED",
+            "agent_role": role,
+            "verb": verb,
+            "error": f"Agent role '{role}' is not authorized to invoke '{verb}'.",
+        }
+    op_list = list(ops or [])
+    if op_list:
+        if not caps["can_write_hwir"]:
+            return {
+                "ok": False,
+                "success": False,
+                "status": 403,
+                "error_code": "AGENT_CAPABILITY_DENIED",
+                "agent_role": role,
+                "verb": verb,
+                "error": f"Agent role '{role}' is read-only and cannot write HW-IR operations.",
+            }
+        allowed_ops = caps["allowed_patch_ops"]
+        for item in op_list:
+            op_name = str(item.get("op") or "").strip().upper()
+            if op_name == "SET_LOCK" and not caps["can_unlock_human_locks"]:
+                return {
+                    "ok": False,
+                    "success": False,
+                    "status": 403,
+                    "error_code": "AGENT_CAPABILITY_DENIED",
+                    "agent_role": role,
+                    "verb": verb,
+                    "op": op_name,
+                    "error": f"Agent role '{role}' cannot modify human locks ({op_name}).",
+                }
+            if op_name and op_name not in allowed_ops:
+                return {
+                    "ok": False,
+                    "success": False,
+                    "status": 403,
+                    "error_code": "AGENT_CAPABILITY_DENIED",
+                    "agent_role": role,
+                    "verb": verb,
+                    "op": op_name,
+                    "error": f"Agent role '{role}' cannot execute op '{op_name}'.",
+                }
+    return None
 SUPPORTED_ACP_BACKENDS = (
     "deterministic_offline",
     "ollama",
@@ -157,16 +303,16 @@ def rewind_dual_checkpoint(con: sqlite3.Connection, checkpoint_id: Optional[str]
     proj_dir = pathlib.Path(snap["project_dir"])
     for rel, content in snap["files"].items():
         write_text_atomic(proj_dir / rel, content)
-    cur = con.cursor()
-    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
-    for c in snap["components"]:
-        cur.execute(
-            "UPDATE components SET x_nm = ?, y_nm = ?, rot_mdeg = ?, side = ?, value_str = ? WHERE id = ?",
-            (c["x_nm"], c["y_nm"], c["rot_mdeg"], c["side"], c["value_str"], c["id"]),
-        )
-    cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
-    new_lamport = int(cur.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0])
-    con.commit()
+    from db_tx import sqlite_tx
+    with sqlite_tx(con, actor_kind="human", allow_lock_override=1):
+        cur = con.cursor()
+        for c in snap["components"]:
+            cur.execute(
+                "UPDATE components SET x_nm = ?, y_nm = ?, rot_mdeg = ?, side = ?, value_str = ? WHERE id = ?",
+                (c["x_nm"], c["y_nm"], c["rot_mdeg"], c["side"], c["value_str"], c["id"]),
+            )
+        cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
+        new_lamport = int(cur.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0])
     return {
         "success": True,
         "rewound_to": key,

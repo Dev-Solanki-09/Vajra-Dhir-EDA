@@ -300,7 +300,7 @@ def apply_sch_graph_to_hwir(
     b_row = cur.execute("SELECT id, project_id FROM boards LIMIT 1").fetchone()
     if not b_row:
         return {"error": "No board row in HW-IR"}
-    board_id, project_id = str(b_row[0]), str(b_row[1])
+    board_id = str(b_row[0])
     cur.execute("UPDATE _tx_actor_ctx SET actor_kind = ?, allow_lock_override = ? WHERE singleton = 1", (actor_kind, 1 if actor_kind == "human" else 0))
 
     imported_comps, updated_comps, skipped_locked, bound_pins = 0, 0, 0, 0
@@ -324,39 +324,74 @@ def apply_sch_graph_to_hwir(
             cid = new_uuidv7()
             comp_id_by_ref[refdes] = cid
             prov = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
-            cur.execute(
-                """
-                INSERT INTO components
-                    (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group,
-                     x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd,
-                     params_json, provenance, locked, rev_lamport)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, 'top', 2400000, 1600000, 0.0, 0.05, '{}', ?, 0, 1)
-                """,
-                (
-                    cid,
-                    board_id,
-                    refdes,
-                    sym["value"] or refdes,
-                    sym["mpn"] or sym["value"] or refdes,
-                    sym["footprint"] or "0603",
-                    sym["footprint"] or "Resistor_SMD:R_0603_1608Metric",
-                    sym["x_nm"],
-                    sym["y_nm"],
-                    sym["rot_mdeg"],
-                    prov,
-                ),
-            )
+            comp_cols = {str(r[1]) for r in cur.execute("PRAGMA table_info(components)").fetchall()}
+            if "symbol_ref" in comp_cols:
+                cur.execute(
+                    """
+                    INSERT INTO components
+                        (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group,
+                         x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd,
+                         params_json, provenance, locked, rev_lamport)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, 'top', 2400000, 1600000, 0.0, 0.05, '{}', ?, 0, 1)
+                    """,
+                    (
+                        cid,
+                        board_id,
+                        refdes,
+                        sym["value"] or refdes,
+                        sym["mpn"] or sym["value"] or refdes,
+                        sym["footprint"] or "0603",
+                        sym["footprint"] or "Resistor_SMD:R_0603_1608Metric",
+                        sym.get("lib_id") or sym["value"] or "Device:R",
+                        sym["x_nm"],
+                        sym["y_nm"],
+                        sym["rot_mdeg"],
+                        prov,
+                    ),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO components
+                        (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group,
+                         x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd,
+                         params_json, provenance, locked, rev_lamport)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, 'top', 2400000, 1600000, 0.0, 0.05, '{}', ?, 0, 1)
+                    """,
+                    (
+                        cid,
+                        board_id,
+                        refdes,
+                        sym["value"] or refdes,
+                        sym["mpn"] or sym["value"] or refdes,
+                        sym["footprint"] or "0603",
+                        sym["footprint"] or "Resistor_SMD:R_0603_1608Metric",
+                        sym["x_nm"],
+                        sym["y_nm"],
+                        sym["rot_mdeg"],
+                        prov,
+                    ),
+                )
             imported_comps += 1
         ensure_ext_map(con, cid, "components", "kicad_sch", sym["kicad_uuid"], digest)
 
     nc_row = cur.execute("SELECT id FROM net_classes WHERE board_id = ? LIMIT 1", (board_id,)).fetchone()
     nc_id = str(nc_row[0]) if nc_row else new_uuidv7()
     if not nc_row:
-        cur.execute(
-            "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) "
-            "VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)",
-            (nc_id, board_id),
-        )
+        nc_cols = {str(r[1]) for r in cur.execute("PRAGMA table_info(net_classes)").fetchall()}
+        if "provenance" in nc_cols:
+            nc_prov = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
+            cur.execute(
+                "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance) "
+                "VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0, ?)",
+                (nc_id, board_id, nc_prov),
+            )
+        else:
+            cur.execute(
+                "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) "
+                "VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)",
+                (nc_id, board_id),
+            )
 
     net_id_by_name: Dict[str, str] = {}
     prov_net = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
@@ -374,20 +409,20 @@ def apply_sch_graph_to_hwir(
             )
 
     for pb in graph["pin_bindings"]:
-        cid = comp_id_by_ref.get(pb["refdes"])
-        nid = net_id_by_name.get(pb["net_name"])
-        if not cid or not nid:
+        pb_cid = comp_id_by_ref.get(pb["refdes"])
+        pb_nid = net_id_by_name.get(pb["net_name"])
+        if not pb_cid or not pb_nid:
             continue
-        pin_row = cur.execute("SELECT id FROM component_pins WHERE component_id = ? AND pin_number = ?", (cid, pb["pin_number"])).fetchone()
+        pin_row = cur.execute("SELECT id FROM component_pins WHERE component_id = ? AND pin_number = ?", (pb_cid, pb["pin_number"])).fetchone()
         pid = str(pin_row[0]) if pin_row else new_uuidv7()
         if not pin_row:
             cur.execute(
                 "INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type) VALUES (?, ?, ?, ?, ?)",
-                (pid, cid, pb["pin_number"], pb["pin_name"], pb["elec_type"] if pb["elec_type"] in ("input", "output", "bidirectional", "tri_state", "passive", "power_in", "power_out", "open_collector", "open_emitter", "no_connect") else "passive"),
+                (pid, pb_cid, pb["pin_number"], pb["pin_name"], pb["elec_type"] if pb["elec_type"] in ("input", "output", "bidirectional", "tri_state", "passive", "power_in", "power_out", "open_collector", "open_emitter", "no_connect") else "passive"),
             )
         cur.execute(
             "INSERT INTO pin_net_bindings (id, pin_id, net_id, provenance) VALUES (?, ?, ?, ?) ON CONFLICT(pin_id) DO UPDATE SET net_id = excluded.net_id",
-            (new_uuidv7(), pid, nid, "human" if actor_kind == "human" else "import"),
+            (new_uuidv7(), pid, pb_nid, "human" if actor_kind == "human" else "import"),
         )
         bound_pins += 1
 

@@ -12,29 +12,25 @@ def test_schema_and_triggers():
     tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
     assert len(tables) >= 30, f"Expected at least 30 tables, got {len(tables)}: {tables}"
     
-    triggers = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()]
+    trigger_rows = conn.execute("SELECT name, tbl_name FROM sqlite_master WHERE type='trigger'").fetchall()
+    triggers = [r[0] for r in trigger_rows]
     
-    # 11 lockable entities
+    # 11 lockable entities -> exactly 22 unique triggers (zero duplicate triggers per table)
     lockable = [
         "components", "traces", "vias", "copper_zones", "nets",
         "pin_net_bindings", "boards", "net_classes", "electrical_constraints", "firmware_pinmux",
         "layout_rooms"
     ]
+    assert len(triggers) == 22, f"Expected exact 22 unique lock triggers (11 tables x 2), got {len(triggers)}: {triggers}"
+    assert len(set(triggers)) == 22, f"Duplicate trigger names detected: {triggers}"
     
     missing_triggers = []
     for entity in lockable:
         upd_trig = f"trg_protect_locked_{entity}_upd"
         del_trig = f"trg_protect_locked_{entity}_del"
-        
-        # Accept trg_protect_locked_zones_upd as alias for copper_zones
-        if entity == "copper_zones" and "trg_protect_locked_zones_upd" in triggers:
-            pass
-        elif upd_trig not in triggers:
+        if upd_trig not in triggers:
             missing_triggers.append(upd_trig)
-            
-        if entity == "copper_zones" and "trg_protect_locked_zones_del" in triggers:
-            pass
-        elif del_trig not in triggers:
+        if del_trig not in triggers:
             missing_triggers.append(del_trig)
             
     if missing_triggers:

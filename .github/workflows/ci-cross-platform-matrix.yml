@@ -41,25 +41,34 @@ jobs:
           python -m pip install uv==0.6.5
           uv sync --frozen --extra dev
 
-      - name: Verify release sync, SPDX firewall & secrets audit
+      - name: Verify release sync, SPDX firewall, static analysis & secrets audit
         run: |
           node scripts/check-actions-lock.mjs
           node scripts/check-release-sync.mjs
           node scripts/check-spdx-firewall.mjs
           uv run --extra dev python scripts/audit-secrets-and-paths.py
+          uv run --extra dev python -m ruff check packages
+          uv run --extra dev python -m mypy packages/vd-daemon/src --ignore-missing-imports
 
-      - name: Run Vajra-Bench Suites A-E & Full Qualification
-        run: uv run --extra dev python scripts/test-full-qualification.py
+      - name: Run Vajra-Bench Suites A-E, package & integration tests
+        run: |
+          uv run --extra dev python scripts/test-full-qualification.py
+          uv run --extra dev python -m pytest packages tests/integration -q
 
       - name: Setup Rust Toolchain (1.100.0)
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.100.0
+          components: clippy, rustfmt
 
-      - name: Check Rust workspace metadata & unit tests
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2.7.8
+
+      - name: Check Rust workspace metadata, Clippy & unit tests
         shell: bash
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
+          cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked
 
       - name: Build workstation frontend & run JS tests

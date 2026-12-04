@@ -1,25 +1,34 @@
-# AGENTS.md — Contributing & AI Agent Engineering Guidelines
+# AGENTS.md — Vajra-Dhīr EDA Harness Guide
 
-Welcome! Before editing files in this repository, read [Architecture Overview](docs/ARCHITECTURE.md), [Threat Model](docs/THREAT_MODEL.md), and [Verification Guide](docs/VERIFICATION.md).
+Read [INVARIANTS.md](INVARIANTS.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
 
-## Non-Negotiable Engineering Invariants
+## Scope & Directory Map
+- **Detected Scope:** `[MULTI_VIEW_WEB_APP]`, `[LARGE_MULTI_FILE_REFACTOR]`, `[BACKEND_OR_CLI]`
+- `apps/`: `workstation/` (React 19 + Dockview + Monaco + WebGPU), `desktop/`, `mcp-apps-ui/`, `prototype-gui/`, `tauri-shell/`, `vscode-extension/`
+- `packages/`: Rust Ring-1 crates (`hw-ir`, `cad-geom`, `mcp-gateway`, `wasm-sandbox`, `pdn-solver`, `vd-daemon`, etc.), Python neuro-symbolic packages (`symbolic-verifier`, `kg-brain`, `cubo-engine`, `ambient-knowledge`), TS packages (`crossprobe-bus`, `webgpu-cad-engine`, `ide-core`)
+- `designs/`, `schemas/`, `fixtures/`, `workers/`, `scripts/`: hardware blueprints, schemas, tests, and verification scripts
+- `.agents/skills/`: 24 domain skills (`18 ee-*`, `6 vd-*`); use global `hostile-diff-reviewer` agent for fresh-session reviews
 
-1. **Deterministic Geometry & Identifiers:**
-   - Represent all PCB/IC planar coordinates in signed `i64` nanometers (`1 mm = 1_000_000 nm`) and angles in signed `i32` millidegrees (`0..360000`).
-   - Identify hardware entities with immutable UUIDv7 strings. Do not store board geometry as floating-point numbers in SQLite or JSONL logs.
-2. **Fail-Closed Human Locks:**
-   - Every mutation to the Hardware IR database MUST declare `_tx_actor_ctx` inside its SQLite transaction.
-   - Automated agents, CRDT peers, and compilers MUST NEVER modify entities marked `locked = 1` (`KERNEL_LOCK_VIOLATION`).
-3. **License & Artifact Isolation:**
-   - Ring 1 packages (`packages/*`, `apps/*`) MUST stay strictly `Apache-2.0`, `MIT`, or `BSD` compatible, with documented runtime exceptions isolated per [License Exceptions](docs/LICENSE_EXCEPTIONS.md).
-   - Never link AGPL/GPL libraries into Ring 1, commit proprietary ML weights, or commit unauthorized `.pdf` files outside `docs/public-examples/`.
-4. **Minimum Toolchain & Security Floors:**
-   - Keep `wasmtime >= 51.0.0`, `react >= 19.3.1`, `node >= 26.13.1`, `typescript == 7.0.2`, and Rust `1.100.0`.
-   - Maintain single-source pricing in `budget.json`, zero leaked secrets or personal host paths (`scripts/audit-secrets-and-paths.py`), and loopback-only local services (`127.0.0.1` / `network_mode: "none"` for external workers).
-5. **Test-First Offline Verification:**
-   - Write a failing deterministic test before implementing behavioral changes whenever feasible.
-   - Keep Ring 1 tests 100% offline with zero paid APIs or external credentials required.
-   - Record factual capability evidence in [Claims Register](docs/CLAIMS_REGISTER.md) and never mark hardware reference designs as physically fabricated without bench verification reports (`NOT_FABRICATED_0_OF_3` while unfabricated).
-6. **Commit Hygiene & Verification Before Completion:**
-   - Use DCO signoff (`git commit -s`) on every commit.
-   - Before finalizing any security, geometry, or compiler change, run the relevant verification suite (`node scripts/check-spdx-firewall.mjs`, `python scripts/audit-secrets-and-paths.py`, `python scripts/check-links.py`, `node scripts/verify-all.mjs`) and report exact pass/fail output honestly.
+## Build, Lint & Test Commands
+- **Deterministic Gate (required before claiming done):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1`
+- **Structural Rules:** `ast-grep scan` (`.ast-grep/rules/` via `sgconfig.yml`)
+- **Security & License:** `node scripts/check-spdx-firewall.mjs`; `python scripts/audit-secrets-and-paths.py`; `python scripts/check-links.py`
+- **Frontend Build / Typecheck:** `pnpm --filter @vajradhir/workstation exec tsc --noEmit`; `pnpm --filter @vajradhir/workstation build`
+- **Full Harness:** `node scripts/verify-all.mjs`; `cargo metadata --locked --format-version 1`; `python -m pytest packages -q`
+- **Review Packet (for fresh session):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-review.ps1`
+
+## Core Non-Negotiable Pointers (Details in [INVARIANTS.md](INVARIANTS.md))
+- Planar geometry: signed `i64` nanometers (`1 mm = 1_000_000 nm`), angles `i32` millidegrees, entity IDs UUIDv7; never float geometry in SQLite/JSONL.
+- Human locks: declare `_tx_actor_ctx`; never mutate `locked = 1` (`KERNEL_LOCK_VIOLATION`).
+- Ring-1 licenses: strictly `Apache-2.0`/`MIT`/`BSD` ([docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md)); zero `.pdf` outside `docs/public-examples/`.
+- Claims & commits: keep `NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md) without bench reports; sign commits with `git commit -s`.
+
+## Lazy Tool Routing Table
+| Need | Tool / Skill | Usage Rule |
+| :--- | :--- | :--- |
+| Unfamiliar / current library APIs | `mcpc @context7` | Lazy-call via shell only when training knowledge is stale; filter JSON before printing. |
+| External GitHub repo research | `mcpc @deepwiki` | Lazy-call `read_wiki_structure` / `ask_wiki_question`; filter output before printing. |
+| Live web CVEs / toolchain regressions | `mcpc @exa` | Use ONLY for live web issues Context7 and DeepWiki cannot answer; filter JSON output. |
+| Codebase exploration | `/graphify` / `ast-grep` | Run `graphify query` or `ast-grep` before multi-file grepping; never dump >80 raw lines. |
+| Frontend UI / browser check | `agent-browser` / UI skill | Activate only during frontend verification; close browser session when done. |
+| Multi-file features & debugging | `obra/superpowers` | Use planning/TDD/debugging workflow; run `scripts/verify.ps1` before closing; reset session at ~65–70% context. |

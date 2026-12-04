@@ -13,6 +13,7 @@ Preserves:
 from __future__ import annotations
 
 import csv
+import importlib
 import io
 import json
 import os
@@ -20,7 +21,6 @@ import pathlib
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import time
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
@@ -54,8 +54,12 @@ try:
     )
     from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
     from .pi_worker import get_last_pi_result
-    from . import mcad_thermal_worker as _mcad_mod
     from .kg_routes import _KG_LOCK, _kg_db_path, open_kg_connection
+    from .artifact_graph import (
+        get_artifact_freshness_summary,
+        invalidate_downstream_on_change,
+        record_artifact,
+    )
 except ImportError:
     from kicad_bridge import (
         SupervisedProcessGroup,
@@ -74,8 +78,16 @@ except ImportError:
     )
     from kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
     from pi_worker import get_last_pi_result
-    import mcad_thermal_worker as _mcad_mod
     from kg_routes import _KG_LOCK, _kg_db_path, open_kg_connection
+    from artifact_graph import (
+        get_artifact_freshness_summary,
+        invalidate_downstream_on_change,
+        record_artifact,
+    )
+
+_mcad_mod: Any = importlib.import_module(
+    f"{__package__}.mcad_thermal_worker" if __package__ else "mcad_thermal_worker"
+)
 
 assert "pcbnew" not in sys.modules, "GPL_FIREWALL_VIOLATION: Ring-1 must never import pcbnew"
 
@@ -397,7 +409,7 @@ def _enrich_bom_and_cpl(
                     rows = kcon.execute(
                         "SELECT lcsc_part, mpn, package, stock, unit_price_usd FROM parts_catalog LIMIT 500"
                     ).fetchall()
-                    for lcsc, mpn, pkg, stk, price in rows:
+                    for lcsc, mpn, _pkg, stk, price in rows:
                         if mpn:
                             kg_cache[str(mpn).upper()] = {
                                 "lcsc": str(lcsc or ""),
@@ -420,7 +432,6 @@ def _enrich_bom_and_cpl(
         fp = str(c.get("footprint", "") or hw_by_ref.get(ref, {}).get("package_name", ""))
         mpn = str(hw_by_ref.get(ref, {}).get("mpn") or val)
         dnp = bool(c.get("dnp", False))
-        ds_sha = hw_by_ref.get(ref, {}).get("datasheet_sha256", "")
         kg = kg_cache.get(mpn.upper(), {})
         lcsc = kg.get("lcsc") or ("DNP" if dnp else f"C_UNASSIGNED_{ref}")
         if not dnp and (not fp or not val):
@@ -589,9 +600,27 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
     _LAST_BUNDLE_LOCK_STATE.update({
         "manifest_sha256": manifest_sha,
         "pcb_sha256": pcb_sha,
+        "pcb_path": str(pcb_path),
         "release_dir": str(release_dir),
         "preflight_technical_pass": all(g["passed"] for g in preflight if g["id"] != "gate8_human"),
     })
+
+    if con is not None:
+        proj_id = "default"
+        try:
+            prow = con.execute("SELECT id FROM projects LIMIT 1").fetchone()
+            if prow:
+                proj_id = str(prow[0])
+        except sqlite3.Error:
+            pass
+        record_artifact(
+            con,
+            artifact_id=f"fab_bundle:{manifest_sha[:12]}",
+            project_id=proj_id,
+            artifact_kind="gerber",
+            artifact_sha256=manifest_sha,
+            upstream_sha256_map={"pcb": pcb_sha},
+        )
 
     return {
         "success": bool(ipc_val.get("valid") and bom_info["cpl_count"] > 0),
@@ -609,10 +638,14 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
     }
 
 
-def authorize_gate8_signoff(req: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+def authorize_gate8_signoff(
+    req: Dict[str, Any],
+    con: Optional[sqlite3.Connection] = None,
+) -> Tuple[int, Dict[str, Any]]:
     """
     Fail-closed Gate 8 Human Cryptographic Signoff.
-    Refuses release_authorized=True unless human_confirmed=True and non-empty actor provided.
+    Refuses release_authorized=True unless human_confirmed=True, non-empty actor is provided,
+    upstream PCB/artifact hashes are un-drifted, and no STALE_INVALIDATED artifacts exist.
     """
     actor = str(req.get("actor") or "").strip()
     role = str(req.get("actor_role") or "").strip().lower()
@@ -634,6 +667,75 @@ def authorize_gate8_signoff(req: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
             "release_authorized": False,
             "error": "Build manufacturing bundle before Gate 8 signoff.",
         }
+
+    expected_pcb_sha = str(_LAST_BUNDLE_LOCK_STATE.get("pcb_sha256") or "")
+    req_pcb_sha = str(req.get("expected_pcb_sha256") or req.get("expected_upstream_sha256") or "").strip()
+    if req_pcb_sha and expected_pcb_sha and req_pcb_sha != expected_pcb_sha:
+        return 403, {
+            "success": False,
+            "error_code": "APPROVAL_STALE",
+            "release_authorized": False,
+            "fabrication_status": "NOT_FABRICATED_0_OF_3",
+            "error": "Gate 8 signoff blocked: expected upstream PCB SHA-256 differs from built bundle.",
+            "expected_pcb_sha256": expected_pcb_sha,
+            "actual_pcb_sha256": req_pcb_sha,
+        }
+
+    pcb_path_str = _LAST_BUNDLE_LOCK_STATE.get("pcb_path")
+    if pcb_path_str:
+        pcb_path = pathlib.Path(str(pcb_path_str))
+        if pcb_path.is_file():
+            live_pcb_sha = sha256_text(pcb_path.read_text(encoding="utf-8", errors="replace"))
+            if expected_pcb_sha and live_pcb_sha != expected_pcb_sha:
+                if con is not None:
+                    invalidate_downstream_on_change(con, upstream_key="pcb", new_sha256=live_pcb_sha)
+                return 403, {
+                    "success": False,
+                    "error_code": "APPROVAL_STALE",
+                    "release_authorized": False,
+                    "fabrication_status": "NOT_FABRICATED_0_OF_3",
+                    "error": "Gate 8 signoff blocked: PCB modified after manufacturing bundle build.",
+                    "expected_pcb_sha256": expected_pcb_sha,
+                    "live_pcb_sha256": live_pcb_sha,
+                }
+
+    if con is not None:
+        freshness = get_artifact_freshness_summary(con)
+        if not freshness["all_fresh"]:
+            return 403, {
+                "success": False,
+                "error_code": "APPROVAL_STALE",
+                "release_authorized": False,
+                "fabrication_status": "NOT_FABRICATED_0_OF_3",
+                "stale_artifacts": freshness["stale_artifacts"],
+                "error": "Gate 8 signoff blocked: upstream change invalidated downstream verification artifacts.",
+            }
+        approval_id = str(req.get("approval_id") or "").strip()
+        if approval_id:
+            try:
+                proj_row = con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()
+                cur_rev = int(proj_row[0]) if proj_row else None
+                apr_row = con.execute(
+                    "SELECT rev_id, status FROM revision_approvals WHERE approval_id = ?",
+                    (approval_id,),
+                ).fetchone()
+                if not apr_row or str(apr_row[1]) != "accepted" or (cur_rev is not None and int(apr_row[0]) != cur_rev):
+                    if apr_row and cur_rev is not None and int(apr_row[0]) != cur_rev:
+                        con.execute(
+                            "UPDATE revision_approvals SET status = 'invalidated_rev_drift' WHERE approval_id = ?",
+                            (approval_id,),
+                        )
+                        con.commit()
+                    return 403, {
+                        "success": False,
+                        "error_code": "APPROVAL_STALE",
+                        "release_authorized": False,
+                        "fabrication_status": "NOT_FABRICATED_0_OF_3",
+                        "approval_id": approval_id,
+                        "error": "Gate 8 signoff blocked: bound revision approval is stale, missing, or drifted.",
+                    }
+            except sqlite3.Error:
+                pass
 
     signoff_payload = {
         "actor": actor,

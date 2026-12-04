@@ -13,7 +13,6 @@ import pathlib
 import subprocess
 import sys
 import threading
-import time
 from typing import Any, Callable, Dict, List, Optional
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -107,13 +106,20 @@ def scan_plugins(extra_dirs: Optional[List[pathlib.Path]] = None) -> List[Dict[s
     if extra_dirs:
         dirs.extend(extra_dirs)
     loaded: List[Dict[str, Any]] = []
+    seen_ids: set[str] = set()
     for root in dirs:
         if not root.is_dir():
             continue
         for sub in sorted(root.iterdir()):
-            if sub.is_dir() and (sub / "vd-plugin.json").is_file():
+            manifest_file = sub / "vd-plugin.json"
+            if sub.is_dir() and manifest_file.is_file():
                 try:
-                    loaded.append(load_plugin_dir(sub))
+                    raw_id = str(json.loads(manifest_file.read_text(encoding="utf-8")).get("id") or "").strip()
+                    if raw_id and raw_id in seen_ids:
+                        continue
+                    rec = load_plugin_dir(sub)
+                    seen_ids.add(rec["id"])
+                    loaded.append(rec)
                 except Exception:
                     pass
     return loaded
@@ -185,23 +191,55 @@ def invoke_plugin_tool(tool_name: str, args: Dict[str, Any]) -> Optional[Dict[st
 
     entry = target_plugin.get("entrypoint")
     if target_plugin["runtime"] == "python-worker" and entry:
-        script = pathlib.Path(target_plugin["plugin_dir"]) / str(entry)
+        plugin_dir = pathlib.Path(target_plugin["plugin_dir"]).resolve()
+        script = (plugin_dir / str(entry)).resolve()
+        if not script.is_relative_to(plugin_dir):
+            return {
+                "ok": False,
+                "error_code": "PLUGIN_PATH_TRAVERSAL_DENIED",
+                "error": f"Plugin entrypoint '{entry}' escapes plugin directory.",
+            }
         if script.is_file():
             timeout_s = max(0.5, target_plugin["limits"]["timeout_ms"] / 1000.0)
-            proc = subprocess.run(
-                [sys.executable, str(script)],
-                input=json.dumps({"tool": tool_name, "arguments": args}),
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-                cwd=target_plugin["plugin_dir"],
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
+            sandbox_env = {
+                "PYTHONNOUSERSITE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "VD_PLUGIN_SANDBOX": "1",
+                "NO_PROXY": "*",
+                "HTTP_PROXY": "",
+                "HTTPS_PROXY": "",
+                "ALL_PROXY": "",
+            }
+            if os.name == "nt" and "SYSTEMROOT" in os.environ:
+                sandbox_env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+            try:
+                proc = subprocess.run(
+                    [sys.executable, "-I", str(script)],
+                    input=json.dumps({"tool": tool_name, "arguments": args}),
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_s,
+                    cwd=str(plugin_dir),
+                    env=sandbox_env,
+                )
+            except subprocess.TimeoutExpired:
+                return {
+                    "ok": False,
+                    "error_code": "PLUGIN_TIMEOUT",
+                    "error": f"Plugin worker exceeded timeout ({timeout_s:.1f}s).",
+                }
+            max_out_bytes = 16 * 1024
+            out_raw = proc.stdout[:max_out_bytes].strip()
+            if proc.returncode == 0 and out_raw:
                 try:
-                    return json.loads(proc.stdout.strip())
-                except Exception:
-                    return {"ok": True, "output": proc.stdout.strip()}
-            return {"ok": False, "error": proc.stderr.strip() or "Plugin worker failed"}
+                    return json.loads(out_raw)
+                except ValueError:
+                    return {"ok": True, "output": out_raw}
+            return {
+                "ok": False,
+                "error_code": "PLUGIN_EXECUTION_FAILED",
+                "error": proc.stderr[:1024].strip() or "Plugin worker failed",
+            }
 
     return {
         "ok": True,

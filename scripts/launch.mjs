@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * OS-agnostic launcher for Vajra-Dhir EDA Workstation.
- * - Detects `--portable` or `./portable.flag` -> isolates packs, py312 venv, DB, cache into `./.vd-portable/`.
- * - Auto-bootstraps isolated `uv` Python 3.12 venv under `<dataDir>/py312/` (with safe offline fallback).
+ * - Detects `--portable` or `./portable.flag` -> isolates packs, py314 venv, DB, cache into `./.vd-portable/`.
+ * - Auto-bootstraps isolated `uv` Python 3.14 venv under `<dataDir>/py314/` (strict >=3.14,<3.15).
  * - Builds `apps/workstation/dist` only if missing (never runs vite dev as runtime server).
  * - Claims free loopback port 41900-41950 (or `--strict-port`).
  * - Starts `vd-daemon` with random `VD_SESSION_TOKEN` and waits for `GET /api/health`.
- * - Launches Chrome / Edge / Brave `--app=http://127.0.0.1:<port>/?token=...` or system default browser.
+ * - Launches Chrome / Edge / Brave `--app` or system default browser without exposing tokens in URL/CLI.
  * - Cleanly terminates daemon on SIGINT / SIGTERM / exit with 0 zombie child processes.
  */
 import crypto from 'node:crypto';
@@ -70,7 +70,27 @@ function resolveUvBinary() {
 
 function hasCoreDeps(pyExe) {
   try {
-    execFileSync(pyExe, ['-c', 'import duckdb, z3'], { cwd: ROOT, stdio: 'ignore', timeout: 15000 });
+    execFileSync(
+      pyExe,
+      [
+        '-c',
+        'import sys; assert sys.version_info[:2] == (3, 14), sys.version; import duckdb, z3, sympy, pint, control, cryptography',
+      ],
+      { cwd: ROOT, stdio: 'ignore', timeout: 15000 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isPython314(pyExe) {
+  try {
+    execFileSync(pyExe, ['-c', 'import sys; assert sys.version_info[:2] == (3, 14)'], {
+      cwd: ROOT,
+      stdio: 'ignore',
+      timeout: 5000,
+    });
     return true;
   } catch {
     return false;
@@ -78,26 +98,45 @@ function hasCoreDeps(pyExe) {
 }
 
 function resolveIsolatedPython() {
-  const py312Dir = path.join(dataDir, 'py312');
-  const py312Bin = path.join(py312Dir, process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python');
+  const py314Dir = path.join(dataDir, 'py314');
+  const py314Bin = path.join(
+    py314Dir,
+    process.platform === 'win32' ? 'Scripts' : 'bin',
+    process.platform === 'win32' ? 'python.exe' : 'python',
+  );
 
-  if (!fs.existsSync(py312Bin) && !offlineMode) {
+  if (!fs.existsSync(py314Bin) && !offlineMode) {
     const uvBin = resolveUvBinary();
     if (uvBin) {
       try {
-        execFileSync(uvBin, ['venv', '--no-python-downloads', '--python', '3.12', py312Dir], { cwd: ROOT, stdio: 'ignore', timeout: 5000 });
+        execFileSync(uvBin, ['venv', '--no-python-downloads', '--python', '3.14', py314Dir], {
+          cwd: ROOT,
+          stdio: 'ignore',
+          timeout: 5000,
+        });
       } catch {
-        // Offline or no cached CPython 3.12 interpreter: skip cleanly without blocking startup
+        // Offline or no cached CPython 3.14 interpreter: skip cleanly without blocking startup
       }
     }
   }
 
-  const repoVenvPy = path.join(ROOT, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python');
+  const repoVenvPy = path.join(
+    ROOT,
+    '.venv',
+    process.platform === 'win32' ? 'Scripts' : 'bin',
+    process.platform === 'win32' ? 'python.exe' : 'python',
+  );
   const hostPyList = findAllOnPath(process.platform === 'win32' ? ['python.exe', 'python3.exe'] : ['python3', 'python']);
   if (process.platform === 'win32') {
     for (const exeCmd of ['python', 'py']) {
       try {
-        const realPy = execFileSync(exeCmd, ['-c', 'import sys; print(sys.executable)'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], timeout: 4000 }).toString().trim();
+        const realPy = execFileSync(exeCmd, ['-c', 'import sys; print(sys.executable)'], {
+          cwd: ROOT,
+          stdio: ['ignore', 'pipe', 'ignore'],
+          timeout: 4000,
+        })
+          .toString()
+          .trim();
         if (realPy && !hostPyList.includes(realPy)) hostPyList.push(realPy);
       } catch {
         /* ignore */
@@ -117,12 +156,18 @@ function resolveIsolatedPython() {
       }
     }
   }
-  const candidates = [py312Bin, ...hostPyList, repoVenvPy].filter((p) => p && fs.existsSync(p));
+  const candidates = [py314Bin, repoVenvPy, ...hostPyList].filter((p) => p && fs.existsSync(p));
 
   const withDeps = candidates.find((p) => hasCoreDeps(p));
   if (withDeps) return withDeps;
-  if (candidates.length > 0) return candidates[0];
-  throw new Error('No usable Python interpreter found. Install uv or Python 3.12+.');
+
+  const compat314 = candidates.filter((p) => isPython314(p));
+  if (compat314.length > 0) {
+    throw new Error(
+      `Python 3.14 found (${compat314[0]}) but required dependencies (duckdb, z3, sympy, pint, control, cryptography) are missing. Run: uv sync --frozen`,
+    );
+  }
+  throw new Error('No Python 3.14 interpreter found (pyproject.toml requires >=3.14,<3.15). Install Python 3.14 or run uv sync --frozen.');
 }
 
 function ensureWorkstationDist() {
@@ -273,6 +318,7 @@ async function main() {
   ensureWorkstationDist();
   const port = await pickFreePort(preferredPort, strictPort);
   const token = crypto.randomBytes(32).toString('hex');
+  const exchangeCode = crypto.randomBytes(24).toString('hex');
 
   const daemonEnv = {
     ...process.env,
@@ -285,6 +331,7 @@ async function main() {
     VD_PORTABLE: portableMode ? '1' : '0',
     VD_OFFLINE: offlineMode ? '1' : '0',
     VD_SESSION_TOKEN: token,
+    VD_EXCHANGE_CODE: exchangeCode,
     VD_PARENT_PID: String(process.pid),
     PYTHONPATH: [ROOT, path.join(ROOT, 'packages', 'vd-daemon', 'src'), process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
   };
@@ -350,11 +397,36 @@ async function main() {
       const doctor = await (await fetch(`http://127.0.0.1:${port}/api/doctor`, { headers: authHeaders })).json();
       const mem = await (await fetch(`http://127.0.0.1:${port}/api/v1/system/memory`, { headers: authHeaders })).json();
       const bootStatus = await (await fetch(`http://127.0.0.1:${port}/api/bootstrap/status`, { headers: authHeaders })).json();
-      const htmlResp = await fetch(`http://127.0.0.1:${port}/?token=${token}`, { headers: { Connection: 'close' } });
+      const exchangeResp = await fetch(`http://127.0.0.1:${port}/api/v1/auth/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Connection: 'close' },
+        body: JSON.stringify({ code: exchangeCode }),
+      });
+      const setCookie = exchangeResp.headers.get('set-cookie') || '';
+      const sessionCookie = setCookie.split(';')[0].trim();
+      const replayResp = await fetch(`http://127.0.0.1:${port}/api/v1/auth/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Connection: 'close' },
+        body: JSON.stringify({ code: exchangeCode }),
+      });
+      const queryTokResp = await fetch(`http://127.0.0.1:${port}/?token=${token}`, {
+        redirect: 'manual',
+        headers: { Connection: 'close' },
+      });
+      const htmlResp = await fetch(`http://127.0.0.1:${port}/`, {
+        headers: { Cookie: sessionCookie, Connection: 'close' },
+      });
       const unauthResp = await fetch(`http://127.0.0.1:${port}/api/doctor`, { headers: { Connection: 'close' } });
 
       const summary = {
-        ok: htmlResp.status === 200 && unauthResp.status === 401 && mem.rss_mb > 0,
+        ok:
+          exchangeResp.status === 200 &&
+          Boolean(sessionCookie) &&
+          replayResp.status === 401 &&
+          queryTokResp.status === 401 &&
+          htmlResp.status === 200 &&
+          unauthResp.status === 401 &&
+          mem.rss_mb > 0,
         boot_ms: bootMs,
         port,
         portable_mode: portableMode,
@@ -363,6 +435,9 @@ async function main() {
         health,
         doctor_tools_count: Array.isArray(doctor.tools) ? doctor.tools.length : 0,
         rss_mb: mem.rss_mb,
+        exchange_status: exchangeResp.status,
+        replay_status: replayResp.status,
+        query_token_status: queryTokResp.status,
         unauth_status: unauthResp.status,
         html_status: htmlResp.status,
         auto_skip: bootStatus.auto_skip,
@@ -372,8 +447,9 @@ async function main() {
       process.exit(summary.ok ? 0 : 1);
     }
 
-    const appUrl = `http://127.0.0.1:${port}/?token=${token}`;
-    console.log(`[launch] Ready in ${bootMs} ms -> ${appUrl} (portable=${portableMode}, offline=${offlineMode})`);
+    const publicUrl = `http://127.0.0.1:${port}/`;
+    const appUrl = `${publicUrl}?code=${exchangeCode}`;
+    console.log(`[launch] Ready in ${bootMs} ms -> ${publicUrl} (portable=${portableMode}, offline=${offlineMode})`);
     if (!noBrowser) {
       launchBrowser(appUrl);
     }

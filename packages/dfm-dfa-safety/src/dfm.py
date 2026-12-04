@@ -4,7 +4,6 @@ Design for Manufacturability (DFM) Rules Engine.
 Detects acid traps (acute trace angles) and soldermask dam/bridge violations.
 """
 
-import math
 from typing import List, Dict, Any
 
 def check_acid_traps(

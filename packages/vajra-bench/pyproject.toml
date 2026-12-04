@@ -1,6 +1,6 @@
 [project]
 name = "vajra-dhir-bench"
-version = "0.0.6"
+version = "0.0.7"
 description = "Vajra-Bench 5-suite offline engineering & security qualification benchmark"
-requires-python = ">=3.11"
+requires-python = ">=3.14,<3.15"
 license = { text = "Apache-2.0" }

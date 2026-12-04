@@ -33,7 +33,7 @@ try:
         sync_kicad_pcb_to_hwir,
         write_text_atomic,
     )
-    from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _STATE_LOCK, _ensure_active_workspace, broadcast_ws_event
+    from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _STATE_LOCK, broadcast_ws_event
     from .router_worker import snapshot_locked_copper
     from .supervision import SupervisedProcessGroup
 except ImportError:
@@ -47,7 +47,7 @@ except ImportError:
         sync_kicad_pcb_to_hwir,
         write_text_atomic,
     )
-    from kicad_routes import _ACTIVE_STATE, _BRIDGE, _STATE_LOCK, _ensure_active_workspace, broadcast_ws_event
+    from kicad_routes import _ACTIVE_STATE, _BRIDGE, _STATE_LOCK, broadcast_ws_event
     from router_worker import snapshot_locked_copper
     from supervision import SupervisedProcessGroup
 
@@ -60,7 +60,7 @@ if _SV_SRC not in sys.path:
     sys.path.insert(0, _SV_SRC)
 
 try:
-    from physics_derating import calculate_ipc2152_trace_temp_rise  # noqa: E402
+    from physics_derating import calculate_ipc2152_trace_temp_rise
 except Exception:
     calculate_ipc2152_trace_temp_rise = None  # type: ignore
 
@@ -309,6 +309,16 @@ def run_power_integrity_solve(
             "p13_findings": findings,
         },
     }
+    cur_rev = None
+    if con is not None:
+        try:
+            r_row = con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()
+            cur_rev = int(r_row[0]) if r_row else None
+        except sqlite3.Error:
+            cur_rev = None
+    out["rev_id"] = cur_rev
+    out["metric"] = metric
+    out["colormap"] = colormap
     with _PI_LOCK:
         _LAST_PI_RESULT = out
     return out

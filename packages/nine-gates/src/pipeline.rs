@@ -23,6 +23,7 @@ pub enum GatePipelineError {
 pub struct NineGatePipeline {
     board_id: String,
     passed_verdicts: BTreeMap<GateStage, GateVerdict>,
+    upstream_hashes: BTreeMap<String, String>,
 }
 
 impl NineGatePipeline {
@@ -30,11 +31,51 @@ impl NineGatePipeline {
         Self {
             board_id: board_id.to_string(),
             passed_verdicts: BTreeMap::new(),
+            upstream_hashes: BTreeMap::new(),
         }
     }
 
     pub fn is_gate_passed(&self, gate: GateStage) -> bool {
         self.passed_verdicts.get(&gate).map(|v| v.passed).unwrap_or(false)
+    }
+
+    /// Invalidates `from_gate` and every downstream gate verdict.
+    pub fn invalidate_from(&mut self, from_gate: GateStage) -> Vec<GateStage> {
+        let to_remove: Vec<GateStage> = self
+            .passed_verdicts
+            .keys()
+            .copied()
+            .filter(|g| *g >= from_gate)
+            .collect();
+        for gate in &to_remove {
+            self.passed_verdicts.remove(gate);
+        }
+        to_remove
+    }
+
+    /// Binds an upstream hash (schematic, pcb, routing, enclosure); if changed, invalidates downstream gates.
+    pub fn record_upstream_hash(&mut self, upstream_key: &str, sha256: &str) -> Vec<GateStage> {
+        if let Some(prev) = self.upstream_hashes.get(upstream_key) {
+            if prev == sha256 {
+                return Vec::new();
+            }
+            self.upstream_hashes
+                .insert(upstream_key.to_string(), sha256.to_string());
+            let from_gate = match upstream_key {
+                "spec" => GateStage::G1SpecLock,
+                "schematic" => GateStage::G2SchematicFormal,
+                "bom" | "physics" => GateStage::G3PhysicsSanity,
+                "placement" | "pcb" => GateStage::G4PlacementSolved,
+                "routing" => GateStage::G5RoutingComplete,
+                "drc" => GateStage::G6PhysicalDrc,
+                "si" | "pi" => GateStage::G7SignalPowerIntegrity,
+                _ => GateStage::G8ManufacturingCam,
+            };
+            return self.invalidate_from(from_gate);
+        }
+        self.upstream_hashes
+            .insert(upstream_key.to_string(), sha256.to_string());
+        Vec::new()
     }
 
     pub fn highest_passed_gate(&self) -> Option<GateStage> {

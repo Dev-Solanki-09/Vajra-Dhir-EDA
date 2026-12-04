@@ -84,3 +84,28 @@ fn test_ipc2221_vs_ipc2152_distinction() {
         "IPC-2152 universal curve must be distinct from IPC-2221 constants"
     );
 }
+
+#[test]
+fn test_resistive_ladder_current_density_and_overdrop_rejection() {
+    // At 20C rho=1.724e-8 ohm*m; thickness 35um -> R_sq = 1.724e-8 / 35e-6 = 4.925714e-4 ohm/sq.
+    // 100mm x 0.5mm = 200 squares -> R_trace = 0.098514 ohm. At 3.0A, V_drop = 0.2955V (8.95% on 3.3V).
+    let props = CopperLayerProperties {
+        thickness_nm: 35_000,
+        operating_temp_c: 20.0,
+    };
+    let trace = TraceSegment {
+        net_name: "+3V3_HIGH_I".into(),
+        length_nm: 100_000_000,
+        width_nm: 500_000,
+        current_a: 3.0,
+    };
+    let result = PdnIrDropSolver::solve_rail_segment(&props, 3.3, 3.0, &trace, None);
+    let expected_r = (1.724e-8 / 35e-6) * 200.0;
+    assert!((result.trace_resistance_ohms - expected_r).abs() < 1e-6);
+    assert!((result.total_voltage_drop_mv - (3.0 * expected_r * 1000.0)).abs() < 1e-2);
+    // J = 3.0A / (0.5mm * 0.035mm) = 171.4 A/mm^2 > 35 A/mm^2 threshold
+    assert!((result.current_density_a_per_mm2 - (3.0 / 0.0175)).abs() < 1e-2);
+    assert!(!result.is_within_spec);
+    assert!(result.warnings.iter().any(|w| w.contains("exceeds recommended 35 A/mm^2")));
+    assert!(result.warnings.iter().any(|w| w.contains("exceeds max allowable")));
+}

@@ -418,15 +418,6 @@ BEGIN
     SELECT RAISE(ABORT, 'KERNEL_LOCK_VIOLATION: Agent/compiler cannot delete human-locked trace');
 END;
 
-CREATE TRIGGER trg_protect_locked_zones_upd
-BEFORE UPDATE ON copper_zones
-WHEN OLD.locked = 1
- AND (SELECT actor_kind FROM _tx_actor_ctx WHERE singleton = 1) != 'human'
- AND (SELECT allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1) = 0
-BEGIN
-    SELECT RAISE(ABORT, 'KERNEL_LOCK_VIOLATION: Agent/compiler cannot mutate human-locked copper zone');
-END;
-
 CREATE TRIGGER trg_protect_locked_copper_zones_upd
 BEFORE UPDATE ON copper_zones
 WHEN OLD.locked = 1
@@ -434,15 +425,6 @@ WHEN OLD.locked = 1
  AND (SELECT allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1) = 0
 BEGIN
     SELECT RAISE(ABORT, 'KERNEL_LOCK_VIOLATION: Agent/compiler cannot mutate human-locked copper zone');
-END;
-
-CREATE TRIGGER trg_protect_locked_zones_del
-BEFORE DELETE ON copper_zones
-WHEN OLD.locked = 1
- AND (SELECT actor_kind FROM _tx_actor_ctx WHERE singleton = 1) != 'human'
- AND (SELECT allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1) = 0
-BEGIN
-    SELECT RAISE(ABORT, 'KERNEL_LOCK_VIOLATION: Agent/compiler cannot delete human-locked copper zone');
 END;
 
 CREATE TRIGGER trg_protect_locked_copper_zones_del

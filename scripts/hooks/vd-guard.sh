@@ -28,7 +28,7 @@ for pkg in package.json apps/*/package.json packages/*/package.json; do
 done
 
 # 4. Block new .unwrap() calls in Ring 1 Rust library crates
-if git diff --cached -- 'packages/*/src/*.rs' | grep -E '^\+.*\.unwrap\(\)' | grep -v 'test'; then
+if git diff --cached -- 'packages/*/src/*.rs' ':!*_test.rs' ':!*/tests/*' | grep -E '^\+.*\.unwrap\(\)'; then
   echo "BLOCKED: .unwrap() added in Ring 1 Rust library code. Return typed Result error." >&2
   exit 1
 fi

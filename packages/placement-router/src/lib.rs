@@ -7,6 +7,7 @@
 pub mod placer;
 
 pub use placer::{
-    KeepoutZone, PlacementMetrics, PlacerComponent, PlacerConfig, PlacerNet, PlacerPin,
-    SimulatedAnnealingPlacer,
+    KeepoutZone, Mdeg, Nm, PlacementMetrics, PlacementViolation, PlacerComponent, PlacerConfig,
+    PlacerNet, PlacerPin, SimulatedAnnealingPlacer, ViolationKind, component_world_polygon,
+    polygon_aabb, polygons_overlap_mtv, verify_placement_legality,
 };

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import os
 import pathlib
+import shlex
 import sys
-from typing import Optional
+from typing import Any, Dict, Optional
 
 if sys.platform == "win32":
     import ctypes
@@ -122,17 +123,70 @@ if sys.platform == "win32":
     _kernel32.CloseHandle.restype = BOOL
 
 
+_DEFAULT_WIN_PTY_SHELL = "cmd.exe /K chcp 65001 >nul"
+_ALLOWED_WIN_SHELLS = frozenset({"cmd.exe", "powershell.exe", "pwsh.exe", "bash.exe"})
+_ALLOWED_POSIX_SHELLS = frozenset({"/bin/sh", "/bin/bash", "/bin/zsh", "/usr/bin/bash", "/usr/bin/zsh", "/usr/bin/sh"})
+_ALLOWED_PTY_ENV_KEYS = frozenset({
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "PATH",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "HOME",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "TERM",
+    "COLORTERM",
+    "LANG",
+    "LC_ALL",
+    "SHELL",
+})
+
+
+def _build_sanitized_pty_env(source_env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    src = source_env if source_env is not None else os.environ
+    env: Dict[str, str] = {}
+    allowed_upper = {k.upper() for k in _ALLOWED_PTY_ENV_KEYS}
+    for k, v in src.items():
+        if k.upper() in allowed_upper:
+            env[k] = v
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    env.setdefault("TERM", "xterm-256color")
+    return env
+
+
+def _resolve_win_pty_shell(raw_shell: Optional[str] = None) -> str:
+    cand = (raw_shell if raw_shell is not None else os.environ.get("VD_PTY_SHELL", "")).strip()
+    if not cand:
+        return _DEFAULT_WIN_PTY_SHELL
+    if any(ch in cand for ch in ("&", "|", ";", "<", ">", "`", "$", "\n", "\r")):
+        raise ValueError("DISALLOWED_PTY_SHELL_METACHARS")
+    parts = shlex.split(cand, posix=False)
+    if not parts:
+        return _DEFAULT_WIN_PTY_SHELL
+    exe_name = pathlib.Path(parts[0].strip('"').strip("'")).name.lower()
+    if exe_name not in _ALLOWED_WIN_SHELLS:
+        raise ValueError(f"DISALLOWED_PTY_SHELL: {exe_name}")
+    return cand
+
+
 class WorkspacePty:
     """Bounded interactive shell process scoped to a workspace root directory."""
 
     def __init__(self, cwd: pathlib.Path, cols: int = 100, rows: int = 30) -> None:
         self.cwd = pathlib.Path(cwd).resolve()
         self.closed = False
-        self._hpc: Optional[int] = None
-        self._in_write: Optional[int] = None
-        self._out_read: Optional[int] = None
-        self._h_process: Optional[int] = None
-        self._h_thread: Optional[int] = None
+        self._hpc: Any = None
+        self._in_write: Any = None
+        self._out_read: Any = None
+        self._h_process: Any = None
+        self._h_thread: Any = None
         self._master_fd: Optional[int] = None
         self._pid: Optional[int] = None
 
@@ -196,11 +250,9 @@ class WorkspacePty:
         si.lpAttributeList = ctypes.cast(attr_buf, LPVOID)
         pi = PROCESS_INFORMATION()
 
-        shell_cmd = os.environ.get("VD_PTY_SHELL") or "cmd.exe /K chcp 65001 >nul"
+        shell_cmd = _resolve_win_pty_shell()
         cmd_buf = ctypes.create_unicode_buffer(shell_cmd)
-        env = dict(os.environ)
-        env["PYTHONIOENCODING"] = "utf-8"
-        env["PYTHONUTF8"] = "1"
+        env = _build_sanitized_pty_env()
         env_block = "\0".join(f"{k}={v}" for k, v in env.items()) + "\0\0"
         env_buf = ctypes.create_unicode_buffer(env_block)
 
@@ -233,6 +285,8 @@ class WorkspacePty:
         self._h_thread = pi.hThread
 
     def _spawn_posix_pty(self, cols: int, rows: int) -> None:
+        if sys.platform == "win32":
+            raise RuntimeError("POSIX PTY unavailable on win32")
         import fcntl
         import pty
         import struct
@@ -241,10 +295,11 @@ class WorkspacePty:
         pid, master_fd = pty.fork()
         if pid == 0:
             os.chdir(str(self.cwd))
-            os.environ["PYTHONIOENCODING"] = "utf-8"
-            os.environ["TERM"] = "xterm-256color"
-            sh = os.environ.get("SHELL", "/bin/sh")
-            os.execvp(sh, [sh])
+            clean_env = _build_sanitized_pty_env()
+            sh = clean_env.get("SHELL", "/bin/sh")
+            if sh not in _ALLOWED_POSIX_SHELLS:
+                sh = "/bin/sh"
+            os.execvpe(sh, [sh], clean_env)
         self._pid = pid
         self._master_fd = master_fd
         fcntl.ioctl(master_fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
@@ -285,7 +340,7 @@ class WorkspacePty:
         rows = max(4, min(int(rows), 200))
         if sys.platform == "win32" and self._hpc is not None:
             _kernel32.ResizePseudoConsole(self._hpc, COORD(cols, rows))
-        elif self._master_fd is not None:
+        elif sys.platform != "win32" and self._master_fd is not None:
             import fcntl
             import struct
             import termios

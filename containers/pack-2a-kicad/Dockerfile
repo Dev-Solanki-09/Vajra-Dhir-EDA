@@ -2,6 +2,7 @@
 # Vajra-Dhīr EDA — Pack 2A: KiCad 10 Headless Worker
 # License Isolation: GPL-3.0 Isolated OCI Container
 # Security: Zero-Egress, Rootless User (uid=10001), Read-Only Rootfs
+# Tag Policy: mutable base tag in dev Dockerfile; pin immutable @sha256 digest in release builds.
 # ==============================================================================
 
 FROM debian:bookworm-slim

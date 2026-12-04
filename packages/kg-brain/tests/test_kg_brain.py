@@ -10,7 +10,6 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from datasheet_quarantine import (
     get_quarantine_path,
     store_datasheet,
-    extract_page_crop_png
 )
 from jlcparts_optimizer import (
     ComponentSpec,
@@ -65,7 +64,7 @@ def test_jlcparts_feeder_optimization():
     # 10 * 0.02 + 3.00 = $3.20
     # 10 * 0.035 + 0.00 = $0.35
     optimal_small = choose_optimal_component([comp_ext, comp_basic], quantity=10)
-    assert optimal_small.is_basic == True
+    assert optimal_small.is_basic is True
     assert optimal_small.mpn == "CL10A106MQ8NNNC"
     
     cost_summary = calculate_bom_manufacturing_cost([optimal_small], {optimal_small.mpn: 10})

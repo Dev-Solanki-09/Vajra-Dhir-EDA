@@ -6,7 +6,6 @@ Uses Pint for exact unit registry dimensional analysis and SymPy for symbolic fo
 
 import math
 import pint
-import sympy as sp
 from typing import Dict, Any
 
 ureg = pint.UnitRegistry()

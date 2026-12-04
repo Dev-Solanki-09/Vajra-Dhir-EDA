@@ -9,22 +9,28 @@ console.log('================================================================\n'
 
 let failed = false;
 let totalSteps = 0;
-let behavioralSteps = 0;
-let structuralSteps = 0;
+const VERIFICATION_CLASSES = ['STRUCTURAL', 'BEHAVIORAL', 'NUMERICAL', 'SYSTEM_INTEGRATION', 'PHYSICAL'];
+const classStats = Object.fromEntries(
+  VERIFICATION_CLASSES.map((c) => [c, { pass: 0, fail: 0, total: 0 }])
+);
+
+function normalizeKind(kind) {
+  if (kind === 'STRUCTURAL_CONTRACT') return 'STRUCTURAL';
+  return VERIFICATION_CLASSES.includes(kind) ? kind : 'BEHAVIORAL';
+}
 
 function step(title, fn, kind = 'BEHAVIORAL') {
+  const cls = normalizeKind(kind);
   totalSteps += 1;
-  if (kind === 'STRUCTURAL_CONTRACT') {
-    structuralSteps += 1;
-  } else {
-    behavioralSteps += 1;
-  }
-  const tag = `[${kind}]`;
-  process.stdout.write(`[*] ${tag} ${title.padEnd(56, '.')} `);
+  classStats[cls].total += 1;
+  const tag = `[${cls}]`;
+  process.stdout.write(`[*] ${tag.padEnd(21, ' ')} ${title.padEnd(56, '.')} `);
   try {
     fn();
+    classStats[cls].pass += 1;
     console.log('[ PASS ]');
   } catch (err) {
+    classStats[cls].fail += 1;
     console.log('[ FAIL ]');
     console.error(`    Error: ${err.message || err}`);
     failed = true;
@@ -34,7 +40,7 @@ function step(title, fn, kind = 'BEHAVIORAL') {
 // 1. SPDX License & AGPL Firewall
 step('SPDX License & AGPL Firewall', () => {
   execSync('node scripts/check-spdx-firewall.mjs', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 2. CrossProbeBus Unit Tests
 step('CrossProbeBus (Sub-millisecond Probe Channel)', () => {
@@ -363,72 +369,72 @@ step('V-Model Traceability & CycloneDX 1.6 HBOM Generator', () => {
     throw new Error('Missing CycloneDX 1.6 HBOM generator modules');
   }
   execSync('python scripts/test-recovery-control-hbom.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 38. Toolchain Baseline Audit (python, node, uv)
 step('[AUDIT] Toolchain Baseline Audit (python, node, uv)', () => {
   execSync('python scripts/audit-toolchains.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 39. Ring 1 Quarantine & gVisor Container Rules
 step('[AUDIT] Ring 1 Quarantine & gVisor Container Rules', () => {
   execSync('python scripts/test-quarantine.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 40. Claims Register Honesty Audit
 step('[AUDIT] Claims Register Honesty & Anti-Vaporware Audit', () => {
   execSync('python scripts/audit-claims-honesty.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
-// 41. 30 Canonical Tables & 20 Fail-Closed Lock Triggers
-step('[SCHEMA/SPEC] 30 Canonical Tables & 20 Fail-Closed Lock Triggers', () => {
+// 41. 30 Canonical Tables & 22 Unique Fail-Closed Lock Triggers
+step('[SCHEMA/SPEC] 30 Canonical Tables & 22 Unique Fail-Closed Lock Triggers', () => {
   execSync('python scripts/test-sqlite-30tables-locks.py', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 42. Python Neuro-Symbolic uv Workspace & AGPL Firewall
 step('[SCHEMA/SPEC] Python Neuro-Symbolic Workspace & AGPL Firewall', () => {
   execSync('python scripts/test-python-workspace.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 43. Component Knowledge Graph & Zero-Trust Datasheet Quarantine
 step('[UNIT TEST] DuckDB Component KG & Datasheet Quarantine Ledger', () => {
   execSync('python packages/kg-brain/tests/test_kg_brain.py', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 44. Signed Open-CUBO Blocks & Atopile Compiler Bridge
 step('[UNIT TEST] Signed Open-CUBOs & Atopile Compiler Bridge', () => {
   execSync('python packages/cubo-engine/tests/test_cubos.py', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 45. Real Z3 SMT Pinmux, Pint Derating & SQLite EE Footguns
 step('[UNIT TEST] Real Z3 SMT Pinmux, Pint Derating & SQLite Footguns', () => {
   execSync('python packages/symbolic-verifier/tests/test_z3_verifier.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 46. Pre-Route KiCad Rule Sync & Locked Copper Guard
 step('[INTEGRATION] Pre-Route KiCad DRU Sync & Copper Guard', () => {
   execSync('python scripts/test-kicad-sync.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 47. Phase 1 VS Code Extension Pack & Zero-Egress Webview CSP
 step('[UI/UX] VS Code Extension Pack & Zero-Egress CSP (connect-src none)', () => {
   execSync('python scripts/test-vscode-extension.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 48. Gate 8 Manufacturing Release Bundle & Human Signoff Cryptographic Token
 step('[CAM/RELEASE] Gate 8 Release Bundle & Cryptographic Human Signoff', () => {
   execSync('python scripts/test-gate8-release.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 49. Hardware-Firmware Co-Design Synchronizer & Virtual Lab
 step('[FW/SIM] Hardware-Firmware Pinmux Sync & Virtual Lab SPICE', () => {
   execSync('python packages/compilers/firmware-sync/tests/test_firmware_sync.py', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 50. Deep DFM/DFA, Tombstoning & IPC-2221 Creepage Safety
 step('[DFM/DFA] Deep DFM/DFA, Tombstoning & IPC-2221 Safety', () => {
   execSync('python packages/dfm-dfa-safety/tests/test_dfm_dfa.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 51. Universal CAD Importers & Gerber X2 Netlist Reconstructor
 step('[CAD/TRANS] Universal CAD Importers & Gerber X2 Netlist Reconstructor', () => {
@@ -450,11 +456,6 @@ step('[UX/AMB] 7-Level Ambient Knowledge UX Engine (Pin, Net, Comp, Subsystem, H
   execSync('python scripts/test-ambient-knowledge.py', { stdio: 'pipe' });
 });
 
-// 55. 30 Tables & 22 Fail-Closed Lock Triggers
-step('[SCHEMA/SPEC] 30 Canonical Tables & 22 Fail-Closed Lock Triggers (including layout_rooms)', () => {
-  execSync('python scripts/test-sqlite-30tables-locks.py', { stdio: 'pipe' });
-});
-
 // 56. ACP Broker & Atomic Dual Checkpoints
 step('[ACP/CHK] Agent Client Protocol Broker & Dual Checkpoint Rollback', () => {
   execSync('python scripts/test-acp-and-checkpoints.py', { stdio: 'pipe' });
@@ -468,139 +469,154 @@ step('[AUDIT/SEC] Isolated Dual-Context Adversarial Auditor & Gate 8 Human Block
 // 58. Loopback HTTP Daemon & Stitched Brain API
 step('[DAEMON/API] Loopback HTTP Daemon & Stitched Brain API (11 REST + 4 Stitched Endpoints)', () => {
   execSync('python scripts/test-daemon-api.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 59. Silicon Darkroom CAD GUI & 7-Workspace Shell
 step('[GUI/SHELL] Silicon Darkroom CAD GUI (7 Workspaces, Canvas Math, AI Worker Dock)', () => {
   execSync('python scripts/test-prototype-gui.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 60. Unified Command Bus & Same-Hands Law
 step('[CMD/BUS] Unified Command Bus & Same-Hands Law (requiresAi: false)', () => {
   execSync('python scripts/test-command-bus.py', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 61. Multi-Pane Dockview Workstation & Live Stitched Brain
 step('[GUI/DOCK] Dockview Multi-Pane Workstation & Live Stitched Brain (Stackup, Z3 SMT, Bode Lab, DRC)', () => {
   execSync('python scripts/test-dockview-and-brain.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 62. Schematic Capture & Library/Datasheet Center
 step('[SCH/LIB] Schematic Capture & Library/Datasheet Center (elkjs, DuckDB, Basic/Extended Fee, PDFium)', () => {
   execSync('python scripts/test-schematic-and-library.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 63. 3D STEP & Gerber RS-274X Viewer & Virtual Lab
 step('[3D/LAB] 3D STEP / Gerber RS-274X Viewer & Virtual Lab (PDN IR-Drop Heatmap, 60 FPS Scope, Copper Refill)', () => {
   execSync('python scripts/test-v004-cad-and-lab.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 64. Manufacturing, KiKit Panelizer & Wire Harness Center
 step('[MFG/DIFF] Manufacturing Center, KiKit Panelizer & Wire Harness Studio (kiri Diff, WireViz, iBOM)', () => {
   execSync('python scripts/test-v004-mfg-and-harness.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 65. HW-IR PatchOp TS/Python/Rust Parity Contract
 step('[CONTRACT] HW-IR PatchOp Cross-Language Parity', () => {
   execSync('python packages/hw-ir/tests/test_patch_op_parity.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 66. Git Merge Driver Registration Test
 step('[GIT/MERGE] Semantic hwir Merge Driver Registration', () => {
   execSync('python packages/hw-merge/tests/test_merge_driver_registration.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 67. EE Footgun Contract Parity
 step('[SYMBOLIC] 10 EE Footgun Contract Parity', () => {
   execSync('python packages/symbolic-verifier/tests/test_footgun_contract.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 68. Manual CAD Interactive Editor FSM (Same-Hands + Explicit Lock)
 step('[GUI/FSM] Manual CAD Interactive FSM (Same-Hands Law)', () => {
   execSync('node --test apps/prototype-gui/tests/manualEditorFsm.test.mjs', { stdio: 'pipe' });
-});
+}, 'BEHAVIORAL');
 
 // 69. G4 Upstream Ledger, License Exceptions & Spec-Derived Fixtures
 step('[LICENSE/G4] Upstream Importer Firewall, Public MANIFEST & Exceptions', () => {
   execSync('python scripts/test-upstream-ledgers.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 70. G5A Clean-Room Panelizer, RS-274X, EAGLE & Ring-2 KiKit Subprocess Boundary
 step('[MFG/G5A] Rust Panelizer, RS-274X/EAGLE & Ring-2 KiKit Subprocess', () => {
   execSync('python scripts/test-g5a-manufacturing.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 71. G5B Wire Harness YAML/SVG/CSV, Layer PCB Diff, i_triangle i64 & LGPL STEP Worker
 step('[CAD/G5B] Wire Harness, PCB Diff SVG, i_triangle i64 & STEP Worker', () => {
   execSync('python scripts/test-g5b-engines.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 72. G5C CAS zstd, WAL Ladder, Autosave Recovery, Supervision & vd studio
 step('[DURABILITY/G5C] CAS zstd, WAL Ladder, Supervision & vd studio', () => {
   execSync('python scripts/test-g5c-durability-studio.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 73. G6A Workstation Consolidation, Hallmark Tokens & Real Dockview MIT Shell
 step('[UI/G6A] Canonical apps/workstation, Design System & Dockview MIT Shell', () => {
   execSync('node scripts/test-g6a-workstation-shell.mjs', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 74. G6B Engine Surface: WebGPU/WebGL2/Canvas2D + Geometry Worker + elkjs + CrossProbeBus <16ms
 step('[UI/G6B] Real WebGPU/Canvas2D Engine, elkjs & CrossProbeBus <16ms', () => {
   execSync('node scripts/test-g6b-engines.mjs', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 75. G6C Agent SSE, Fail-Closed Proposal Diffs, 7 Workspaces, Calculators & uPlot
 step('[UI/G6C] Agent SSE, Fail-Closed Locks, 7 Workspaces & uPlot', () => {
   execSync('python scripts/test-g6c-agent-and-workspaces.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 76. G6D Headless Browser 5 Golden E2E Journeys, Hallmark Floor & WCAG AA
 step('[UI/G6D] Playwright 5 Golden E2E Journeys, Hallmark & WCAG AA', () => {
   execSync('python scripts/test-g6d-e2e-golden-journeys.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 77. G7 Claims Truth, F-19 Real LF-SHA256 Artifact Hashes & Footgun Alignment
 step('[AUDIT/G7] Claims Truth, Real Artifact SHA-256 & Footgun Alignment', () => {
   execSync('python scripts/test-g7-claims-and-hashes.py', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 78. G8 Lockfile-Wide SPDX Firewall & Injected-AGPL Negative Suite
 step('[SECURITY/G8] Lockfile SPDX Firewall (pnpm/uv/Cargo/apps) & Negatives', () => {
   execSync('node scripts/test-g8-lockfile-spdx.mjs', { stdio: 'pipe' });
-});
+}, 'STRUCTURAL');
 
 // 79. P0 Performance Baseline & Budget Regression Gate
 step('[PERF/P0] Sequential Perf Baselines & CrossProbe <16ms Budget', () => {
   execSync('python scripts/test-p0-perf-budgets.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 80. X1 Constraint Manager, Assembly Variants, BOM Analytics & DFM/DFA/PI Scorecard
 step('[X1/CONSTRAINTS] Netclass Rules, Assembly Variants, BOM Risk & DFM Scorecard', () => {
   execSync('python scripts/test-x1-constraints-bom.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 81. X2 Real-Time Yjs CRDT Collab, Fail-Closed Peer Locks, hw.lock Digest & <16ms CrossProbe
 step('[X2/COLLAB] Yjs CRDT Sync, Fail-Closed Peer Locks & hw.lock Digest', () => {
   execSync('node scripts/test-x2-collab-hwlock.mjs', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
 
 // 82. X3 Simulation & Field-Solver Bridges (Ring-2 Zero-Egress, Co-Sim & Pure-MIT VCD Viewer)
 step('[X3/SIM] Ring-2 Field Solvers, Renode Co-Sim & Pure-MIT VCD Track', () => {
   execSync('python scripts/test-x3-sim-vcd.py', { stdio: 'pipe' });
-});
+}, 'NUMERICAL');
 
 // 83. X4 LibreLane Silicon/FPGA Pack, MCAD STEP 3D Clearance DRC, Gerber Preview & Supply Chain
 step('[X4/SILICON_MCAD] LibreLane Pack-2C, STEP 3D Clearance DRC, Gerber & Supply Chain', () => {
   execSync('python scripts/test-x4-silicon-mcad.py', { stdio: 'pipe' });
-});
+}, 'SYSTEM_INTEGRATION');
+
+const claimsText = fs.existsSync('docs/CLAIMS_REGISTER.md') ? fs.readFileSync('docs/CLAIMS_REGISTER.md', 'utf8') : '';
+const physicalUnfabricated = claimsText.includes('0/3 Physically Fabricated');
+const physicalLine = physicalUnfabricated
+  ? '0/3 fabricated boards (NOT_FABRICATED_0_OF_3 — bench bring-up pending physical fabrication)'
+  : 'check docs/CLAIMS_REGISTER.md';
 
 console.log('\n----------------------------------------------------------------');
+console.log('Verification Class Breakdown:');
+for (const cls of VERIFICATION_CLASSES) {
+  if (cls === 'PHYSICAL') {
+    console.log(`  - ${cls.padEnd(20, ' ')}: ${physicalLine}`);
+  } else {
+    const st = classStats[cls];
+    console.log(`  - ${cls.padEnd(20, ' ')}: ${st.pass}/${st.total} pass (${st.fail} fail)`);
+  }
+}
+console.log('----------------------------------------------------------------');
 if (failed) {
   console.error('  VERIFICATION FAILED: See errors above.');
   process.exit(1);
 } else {
-  console.log(`  ALL ${totalSteps} VERIFICATION GATES PASSED CLEANLY (${behavioralSteps} BEHAVIORAL, ${structuralSteps} STRUCTURAL_CONTRACT).`);
-  console.log('  Full Industrial Baseline, Reference Hardware & Ground-Truth Audit Certified.');
+  console.log(`  ALL ${totalSteps} SOFTWARE VERIFICATION GATES PASSED (${classStats.STRUCTURAL.pass} STRUCTURAL, ${classStats.BEHAVIORAL.pass} BEHAVIORAL, ${classStats.NUMERICAL.pass} NUMERICAL, ${classStats.SYSTEM_INTEGRATION.pass} SYSTEM_INTEGRATION; PHYSICAL=${physicalUnfabricated ? '0/3_NOT_FABRICATED' : 'SEE_REGISTER'}).`);
   console.log('----------------------------------------------------------------\n');
 }

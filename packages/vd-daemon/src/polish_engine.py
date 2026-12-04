@@ -12,25 +12,12 @@ Covers:
 
 from __future__ import annotations
 
-import hashlib
 import json
-import math
 import os
 import pathlib
 import shutil
-import sqlite3
-import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Tuple
-
-try:
-    from .kicad_bridge import sha256_text
-    from .kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
-    from .supervision import SupervisedProcessGroup
-except ImportError:
-    from kicad_bridge import sha256_text
-    from kicad_routes import _ACTIVE_STATE, _BRIDGE, _ensure_active_workspace
-    from supervision import SupervisedProcessGroup
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 

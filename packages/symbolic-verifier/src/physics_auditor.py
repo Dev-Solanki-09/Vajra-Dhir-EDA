@@ -96,7 +96,7 @@ def audit_physics_domain(
                     f"Linear regulator {ref} drops {v_in - v_out:.1f} V at {i_load:.2f} A ({p_diss:.2f} W), "
                     f"driving junction temperature to {tj_calc:.1f} °C > {tj_max:.1f} °C and triggering thermal shutdown."
                 ),
-                "recommended_fix": f"Replace linear drop with a switching buck stage (or lower θ_JA thermal pad + V_in pre-regulation to 5.0V).",
+                "recommended_fix": "Replace linear drop with a switching buck stage (or lower θ_JA thermal pad + V_in pre-regulation to 5.0V).",
                 "auto_patch_proposal": {
                     "target": "ldos",
                     "refdes": ref,

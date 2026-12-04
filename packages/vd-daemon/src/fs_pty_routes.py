@@ -170,16 +170,31 @@ def _pty_enabled() -> bool:
         return False
 
 
-def _is_safe_mkdir_parent(parent_dir: pathlib.Path) -> bool:
-    root = _ensure_active_workspace().resolve()
-    home = pathlib.Path.home().resolve()
-    allowed_bases = [
+def _allowed_browse_roots() -> List[pathlib.Path]:
+    root = pathlib.Path(os.path.realpath(_ensure_active_workspace()))
+    home = pathlib.Path(os.path.realpath(pathlib.Path.home()))
+    return [
         root,
-        (home / "VajraDhirProjects").resolve(),
-        (home / "Documents").resolve(),
-        (home / "Desktop").resolve(),
+        pathlib.Path(os.path.realpath(home / "VajraDhirProjects")),
+        pathlib.Path(os.path.realpath(home / "Documents")),
+        pathlib.Path(os.path.realpath(home / "Desktop")),
     ]
-    return any(parent_dir == base or parent_dir.is_relative_to(base) for base in allowed_bases)
+
+
+def _is_under_allowed_root(candidate: pathlib.Path, roots: List[pathlib.Path]) -> bool:
+    cand_norm = os.path.normcase(os.path.realpath(candidate))
+    for base in roots:
+        base_norm = os.path.normcase(os.path.realpath(base))
+        try:
+            if os.path.commonpath([base_norm, cand_norm]) == base_norm:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _is_safe_mkdir_parent(parent_dir: pathlib.Path) -> bool:
+    return _is_under_allowed_root(parent_dir, _allowed_browse_roots())
 
 
 def _safe_resolve_under_root(root: pathlib.Path, rel_path: str) -> pathlib.Path:
@@ -266,13 +281,24 @@ def handle_fs_pty_get(handler: Any, path: str, full_path: str = "", con: Optiona
         q = _parse_query(full_path or getattr(handler, "path", path))
         raw_dir = urllib.parse.unquote(q.get("path", "")).strip()
         ext_filter = [e.strip().lower() for e in q.get("ext", "").split(",") if e.strip()]
-        target = pathlib.Path(raw_dir) if raw_dir else pathlib.Path.cwd()
-        try:
-            target = target.resolve()
-        except Exception:
-            target = pathlib.Path.cwd().resolve()
+        roots = _allowed_browse_roots()
+        default_root = roots[0]
+        if raw_dir:
+            if "\x00" in raw_dir:
+                _send_json(handler, 403, {"error": "PATH_OUTSIDE_WORKSPACE", "path": raw_dir})
+                return True
+            try:
+                target = pathlib.Path(os.path.realpath(raw_dir))
+            except OSError:
+                _send_json(handler, 403, {"error": "PATH_OUTSIDE_WORKSPACE", "path": raw_dir})
+                return True
+            if not _is_under_allowed_root(target, roots):
+                _send_json(handler, 403, {"error": "PATH_OUTSIDE_WORKSPACE", "path": raw_dir})
+                return True
+        else:
+            target = default_root
         if not target.exists() or not target.is_dir():
-            target = pathlib.Path.cwd().resolve()
+            target = default_root
         items: List[Dict[str, Any]] = []
         try:
             for child in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
@@ -289,11 +315,12 @@ def handle_fs_pty_get(handler: Any, path: str, full_path: str = "", con: Optiona
                 })
         except PermissionError:
             pass
-        parent_dir = str(target.parent) if target.parent != target else ""
+        parent_candidate = target.parent
+        parent_dir = str(parent_candidate) if (parent_candidate != target and _is_under_allowed_root(parent_candidate, roots)) else ""
         _send_json(handler, 200, {
             "current_path": str(target),
             "parent_path": parent_dir,
-            "drives": _list_local_drives(),
+            "drives": [],
             "bookmarks": _quick_bookmarks(),
             "entries": items[:300],
         })

@@ -17,7 +17,7 @@ import urllib.request
 import pytest
 
 sys.path.insert(0, str(pathlib.Path("packages/vd-daemon/src").resolve()))
-from board_3d import build_board_3d_payload, kicad_local_to_world_mm  # noqa: E402
+from board_3d import build_board_3d_payload, kicad_local_to_world_mm
 
 
 def _free_port() -> int:

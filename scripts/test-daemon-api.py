@@ -9,6 +9,7 @@ Proves fail-closed SQLite KERNEL_LOCK_VIOLATION HTTP 409 on locked entities.
 import json
 import math
 import os
+import pathlib
 import subprocess
 import sys
 import time
@@ -103,11 +104,12 @@ def main():
 
     try:
         # 1. GET /api/v1/health
+        expected_version = pathlib.Path("VERSION").read_text(encoding="utf-8").strip()
         status, health = http_get("/api/v1/health")
         assert status == 200, f"Expected 200, got {status}: {health}"
-        assert health["version"] == "0.0.5", f"Expected daemon version 0.0.5, got {health['version']}"
+        assert health["version"] == expected_version, f"Expected daemon version {expected_version}, got {health['version']}"
         assert health["dlp_class"] == "NDA_AIRGAPPED"
-        print("  [PASS] GET /api/v1/health -> version 0.0.5, NDA_AIRGAPPED")
+        print(f"  [PASS] GET /api/v1/health -> version {expected_version}, NDA_AIRGAPPED")
 
         # 2. GET /api/v1/board
         status, board = http_get("/api/v1/board")

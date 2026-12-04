@@ -34,16 +34,25 @@ import { WebGpuCadEngine, createSampleBuckScene, createGpuFrameBuffers, runGeome
 import { runElkSchematicLayout, BUCK_PD_SCHEMATIC_INPUT } from './apps/workstation/src/engines/elkLayout.ts';
 
 const bus = new CrossProbeBus();
+let subscriberDeliveries = 0;
+for (const pane of ['pcb', 'schematic', 'bom', 'inspector']) {
+  bus.onSelection((_evt) => { subscriberDeliveries += 1; });
+  bus.onNetHighlight((_evt) => { subscriberDeliveries += 1; });
+}
 for (let w = 0; w < 5; w++) {
   bus.select(['U2'], 'pcb');
   bus.highlightNet('SW_NODE', 'pcb');
 }
+subscriberDeliveries = 0;
 const busTimes = [];
 for (let i = 0; i < 200; i++) {
   const t0 = performance.now();
   bus.select(['U2'], 'pcb');
   bus.highlightNet('SW_NODE', 'pcb');
   busTimes.push(performance.now() - t0);
+}
+if (subscriberDeliveries !== 200 * 8) {
+  throw new Error(`Expected 1600 subscriber deliveries across 4 panes, got ${subscriberDeliveries}`);
 }
 
 const engine = new WebGpuCadEngine(false, true);

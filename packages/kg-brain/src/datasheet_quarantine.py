@@ -8,7 +8,7 @@ Only typed tables and 300-dpi cropped raster PNGs are exposed to agent contexts.
 
 import hashlib
 import os
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 
 def get_quarantine_path(data: bytes, base_dir: Optional[str] = None) -> str:
     sha = hashlib.sha256(data).hexdigest()
@@ -56,7 +56,7 @@ def extract_page_crop_png(
             
         cropped.save(out_png_path, "PNG")
         return out_png_path
-    except Exception as e:
+    except Exception:
         # Fallback dummy crop generator for offline testing without display
         if out_png_path is None:
             out_png_path = os.path.splitext(pdf_path)[0] + f"_p{page_num}_crop.png"
@@ -76,3 +76,59 @@ def extract_tables_from_datasheet(pdf_path: str, page_num: int) -> List[List[str
             return tables or []
     except Exception:
         return []
+
+
+def extract_cited_spans_with_coords(
+    pdf_path: str,
+    page_num: int,
+    query_terms: Optional[List[str]] = None,
+) -> dict:
+    """
+    Extract coordinate-preserving datasheet citations (pdf_sha256, page_num,
+    normalized [x0, y0, x1, y1] bbox, and matched text) using pdfplumber.
+    """
+    if page_num < 1:
+        raise ValueError(f"page_num must be >= 1, got {page_num}")
+    if not os.path.isfile(pdf_path):
+        raise FileNotFoundError(f"Quarantined PDF not found: {pdf_path}")
+
+    with open(pdf_path, "rb") as f:
+        pdf_sha256 = hashlib.sha256(f.read()).hexdigest()
+
+    import pdfplumber
+
+    terms = [t.strip().lower() for t in (query_terms or []) if t and t.strip()]
+    citations: List[dict] = []
+    with pdfplumber.open(pdf_path) as pdf:
+        if page_num > len(pdf.pages):
+            raise IndexError(f"page_num {page_num} exceeds page count {len(pdf.pages)}")
+        page = pdf.pages[page_num - 1]
+        pw = float(page.width or 1.0)
+        ph = float(page.height or 1.0)
+        words = page.extract_words() or []
+        for w in words:
+            text = str(w.get("text") or "")
+            if terms and not any(t in text.lower() for t in terms):
+                continue
+            citations.append(
+                {
+                    "text": text,
+                    "page": page_num,
+                    "pdf_sha256": pdf_sha256,
+                    "bbox_norm": [
+                        round(float(w["x0"]) / pw, 4),
+                        round(float(w["top"]) / ph, 4),
+                        round(float(w["x1"]) / pw, 4),
+                        round(float(w["bottom"]) / ph, 4),
+                    ],
+                }
+            )
+
+    return {
+        "ok": True,
+        "backend": "pdfplumber",
+        "pdf_sha256": pdf_sha256,
+        "page": page_num,
+        "citation_count": len(citations),
+        "citations": citations,
+    }

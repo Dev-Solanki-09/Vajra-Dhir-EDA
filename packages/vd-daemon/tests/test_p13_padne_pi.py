@@ -42,10 +42,6 @@ def _req(base: str, method: str, path: str, body: dict | None = None, timeout: i
 def _skinny_net3_traces(pcb_file: pathlib.Path, width_mm: float = 0.15) -> None:
     """Rewrites net 3 (+3.3V) segment widths to a deliberately skinny value for bottleneck testing."""
     text = pcb_file.read_text(encoding="utf-8")
-    pattern = re.compile(
-        r"(\(segment\b.*?\(width\s+)([0-9.]+)(\).*?\(net\s+3\b.*?\))",
-        re.DOTALL,
-    )
     # Match each individual segment block cleanly
     out_parts = []
     pos = 0

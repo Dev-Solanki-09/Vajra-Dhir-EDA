@@ -125,7 +125,7 @@ def handle_fab_get(handler: Any, path: str, full_path: str = "", con: Optional[s
     if path == "/api/v1/fab/gerbers":
         parsed = urllib.parse.urlparse(full_path or path)
         qs = urllib.parse.parse_qs(parsed.query)
-        pcb_q = (qs.get("pcb_path") or [None])[0]
+        pcb_q = next(iter(qs.get("pcb_path", ())), None)
         pcb_path = _resolve_project_file({"pcb_path": pcb_q} if pcb_q else {}, "pcb_path", ".kicad_pcb", prefer_active=True)
         res = export_cached_gerbers(pcb_path, use_cache=True)
         _send_json(handler, 200 if res.get("success") else 400, res)
@@ -176,7 +176,7 @@ def handle_fab_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[
         return True
 
     if path == "/api/v1/fab/signoff":
-        status, body = authorize_gate8_signoff(req)
+        status, body = authorize_gate8_signoff(req, con=con)
         _send_json(handler, status, body)
         return True
 

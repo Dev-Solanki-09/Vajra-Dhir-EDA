@@ -4,9 +4,63 @@ from __future__ import annotations
 
 import os
 import pathlib
+import platform
+import shutil
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional
+
+
+class Ring2IsolationError(RuntimeError):
+    """Raised fail-closed when required Ring-2 zero-egress isolation is unavailable."""
+
+
+def verify_ring2_isolation(
+    *,
+    host_os: Optional[str] = None,
+    network_mode: str = "none",
+    has_container_runtime: Optional[bool] = None,
+    has_gvisor_runsc: Optional[bool] = None,
+    require_gvisor: bool = False,
+) -> Dict[str, Any]:
+    """Fail-closed check for Ring-2 zero-egress isolation capabilities."""
+    if network_mode != "none":
+        raise Ring2IsolationError(
+            f"403 RING2_EGRESS_BLOCKED: network_mode must be 'none', got {network_mode!r}"
+        )
+
+    os_name = (host_os or platform.system()).strip().lower()
+    if has_container_runtime is None:
+        has_container_runtime = bool(shutil.which("docker") or shutil.which("podman"))
+    if has_gvisor_runsc is None:
+        has_gvisor_runsc = os_name == "linux" and bool(shutil.which("runsc"))
+
+    if require_gvisor and (os_name != "linux" or not has_container_runtime or not has_gvisor_runsc):
+        raise Ring2IsolationError(
+            f"ERR_UNSUPPORTED_RING2_ISOLATION: gVisor (runsc) requires Linux with runsc configured "
+            f"(host_os={os_name}, container_runtime={has_container_runtime}, runsc={has_gvisor_runsc})"
+        )
+
+    if not has_container_runtime:
+        raise Ring2IsolationError(
+            f"ERR_UNSUPPORTED_RING2_ISOLATION: zero-egress container runtime unavailable on {os_name}; "
+            "refusing silent unsandboxed fallback"
+        )
+
+    if os_name == "linux":
+        backend = "linux_gvisor_runsc" if has_gvisor_runsc else "linux_oci_none"
+    elif os_name in ("windows", "win32", "darwin", "macos"):
+        backend = "vm_backed_oci_none"
+    else:
+        raise Ring2IsolationError(f"ERR_UNSUPPORTED_RING2_ISOLATION: unsupported host_os={os_name}")
+
+    return {
+        "ok": True,
+        "host_os": os_name,
+        "backend": backend,
+        "network_mode": "none",
+        "gvisor_runsc": bool(has_gvisor_runsc and os_name == "linux"),
+    }
 
 
 _SAFE_ENV_KEYS = frozenset({

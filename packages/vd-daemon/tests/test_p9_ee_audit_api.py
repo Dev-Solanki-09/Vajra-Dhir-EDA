@@ -21,13 +21,19 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
+_TEST_TOKEN = "vd-p9-test-token"
+
+
 def _req(base: str, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
     data = json.dumps(body).encode("utf-8") if body is not None else None
+    headers = {"X-VD-Token": _TEST_TOKEN}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
     r = urllib.request.Request(
         f"{base}{path}",
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data is not None else {},
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(r, timeout=30) as resp:
@@ -44,6 +50,7 @@ def test_ee_audit_workspace_benchmark8_and_apply_fix() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_SESSION_TOKEN"] = _TEST_TOKEN
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],

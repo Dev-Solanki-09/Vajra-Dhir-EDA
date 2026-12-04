@@ -98,15 +98,43 @@ def test_sqlite_footgun_checks():
         INSERT INTO components (id, board_id, refdes, value_str, package_name, footprint_ref, symbol_ref, provenance)
         VALUES ('018e0000-0000-7000-8000-000000000003', '018e0000-0000-7000-8000-000000000002', 'U1', 'MCU', 'QFN-32', 'pkg:QFN', 'sym:MCU', 'human')
     """)
-    # Floating input pin on U1
+    # Floating input pin on U1 + strapping pin without pull resistor
     conn.execute("""
-        INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type)
-        VALUES ('018e0000-0000-7000-8000-000000000004', '018e0000-0000-7000-8000-000000000003', '1', 'EN', 'input')
+        INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type, is_strapping_pin)
+        VALUES ('018e0000-0000-7000-8000-000000000004', '018e0000-0000-7000-8000-000000000003', '1', 'EN', 'input', 0)
     """)
-    
+    conn.execute("""
+        INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type, is_strapping_pin)
+        VALUES ('018e0000-0000-7000-8000-000000000005', '018e0000-0000-7000-8000-000000000003', '2', 'BOOT0', 'input', 1)
+    """)
+    conn.execute("""
+        INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, provenance)
+        VALUES ('018e0000-0000-7000-8000-000000000010', '018e0000-0000-7000-8000-000000000002', 'HS_USB', 200000, 150000, 150000, 300000, 600000, 'human')
+    """)
+    conn.execute("""
+        INSERT INTO nets (id, board_id, name, net_class_id, signal_role, is_high_speed, provenance)
+        VALUES ('018e0000-0000-7000-8000-000000000011', '018e0000-0000-7000-8000-000000000002', 'USB_DP', '018e0000-0000-7000-8000-000000000010', 'diff_pos', 1, 'human')
+    """)
+    conn.execute("""
+        INSERT INTO copper_zones (id, board_id, layer_name, zone_kind, polygon_nm_json, provenance)
+        VALUES ('018e0000-0000-7000-8000-000000000012', '018e0000-0000-7000-8000-000000000002', 'In1.Cu', 'keepout_copper', '[[10000000,10000000],[20000000,10000000],[20000000,20000000],[10000000,20000000]]', 'human')
+    """)
+    conn.execute("""
+        INSERT INTO traces (id, board_id, net_id, layer_name, x1_nm, y1_nm, x2_nm, y2_nm, width_nm, provenance)
+        VALUES ('018e0000-0000-7000-8000-000000000013', '018e0000-0000-7000-8000-000000000002', '018e0000-0000-7000-8000-000000000011', 'F.Cu', 5000000, 15000000, 25000000, 15000000, 200000, 'human')
+    """)
+    conn.execute("""
+        INSERT INTO traces (id, board_id, net_id, layer_name, x1_nm, y1_nm, x2_nm, y2_nm, width_nm, provenance)
+        VALUES ('018e0000-0000-7000-8000-000000000014', '018e0000-0000-7000-8000-000000000002', '018e0000-0000-7000-8000-000000000011', 'F.Cu', 5000000, 5000000, 25000000, 5000000, 200000, 'human')
+    """)
+
     violations = audit_hw_ir_database(conn)
-    assert any(v.fg_code == "FG-03" for v in violations), "FG-03 Floating CMOS Input pin must be flagged"
-    print(f"[PASS] SQLite HW-IR Footgun Engine detected {len(violations)} violations.")
+    codes = {v.fg_code for v in violations}
+    fg05_ids = {v.entity_id for v in violations if v.fg_code == "FG-05"}
+    assert "FG-03" in codes, "FG-03 Floating CMOS Input pin must be flagged"
+    assert fg05_ids == {"018e0000-0000-7000-8000-000000000013"}, f"Only crossing trace should trigger FG-05, got {fg05_ids}"
+    assert "FG-08" in codes, "FG-08 Unstrapped BOOT0 pin must be flagged"
+    print(f"[PASS] SQLite HW-IR Footgun Engine detected {len(violations)} violations ({sorted(codes)}).")
 
 if __name__ == "__main__":
     test_z3_pinmux_sat()

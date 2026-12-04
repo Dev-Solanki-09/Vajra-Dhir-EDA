@@ -36,7 +36,6 @@ try:
         _ensure_active_workspace,
         _resolve_project_file,
         broadcast_ws_event,
-        poll_external_changes,
     )
     from .supervision import SupervisedProcessGroup
 except ImportError:
@@ -61,7 +60,6 @@ except ImportError:
         _ensure_active_workspace,
         _resolve_project_file,
         broadcast_ws_event,
-        poll_external_changes,
     )
     from supervision import SupervisedProcessGroup
 

@@ -2,9 +2,21 @@
 
 from __future__ import annotations
 
+import os
+import time
 import uuid
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional, Tuple
+
+
+def _new_uuidv7() -> str:
+    if hasattr(uuid, "uuid7"):
+        return str(uuid.uuid7())
+    ts_ms = int(time.time() * 1000) & ((1 << 48) - 1)
+    rb = bytearray(os.urandom(10))
+    rb[0] = (rb[0] & 0x0F) | 0x70
+    rb[2] = (rb[2] & 0x3F) | 0x80
+    return str(uuid.UUID(bytes=ts_ms.to_bytes(6, "big") + bytes(rb)))
 
 EPISTEMIC_CLASSES = frozenset({
     "MATHEMATICALLY_PROVEN",
@@ -65,7 +77,7 @@ def make_evidence(
     message: str = "",
 ) -> EvidenceRecord:
     return EvidenceRecord(
-        evidence_id=f"ev-{uuid.uuid4().hex[:12]}",
+        evidence_id=f"ev-{_new_uuidv7()}",
         epistemic_class=epistemic_class,
         signoff_tier=signoff_tier,
         entity_refs=list(entity_refs),

@@ -2,7 +2,7 @@
 
 import json
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 _DIGEST_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 _ALLOWED_SOLVERS = {"openems", "palace", "elmerfem", "calculix", "xyce", "renode"}
@@ -18,28 +18,10 @@ def _send_json(handler: Any, status: int, body: Dict[str, Any]) -> None:
 
 def handle_x3_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
     if path in ("/api/v1/sim/cosim-step", "/api/sim/cosim-step"):
-        quantum_ns = max(1, int(req.get("quantum_ns", 1000)))
-        vbus_mv = max(1, int(req.get("vbus_mv", 12000)))
-        target_vout_mv = int(req.get("target_vout_mv", 3300))
-        steps = max(1, min(200, int(req.get("steps", 5))))
-
-        trace: List[Dict[str, Any]] = []
-        vout_mv = 0
-        for step in range(steps):
-            err_mv = max(0, target_vout_mv - vout_mv)
-            duty = max(5, min(95, int((err_mv * 100) / vbus_mv)))
-            vout_mv = min(target_vout_mv, vout_mv + (target_vout_mv - vout_mv) // 2 + 120)
-            trace.append({
-                "time_ns": (step + 1) * quantum_ns,
-                "analog_vout_mv": vout_mv,
-                "digital_pgood": vout_mv >= int(target_vout_mv * 0.9),
-                "pwm_duty_pct": duty,
-            })
-
-        _send_json(handler, 200, {
-            "engine": "renode-ngspice-lockstep",
-            "quantum_ns": quantum_ns,
-            "trace": trace,
+        _send_json(handler, 501, {
+            "ok": False,
+            "error": "NOT_IMPLEMENTED",
+            "message": "Synthetic cosim-step disabled; use /api/v1/cosim/suite-4 for Renode+ngspice co-simulation.",
         })
         return True
 
@@ -61,15 +43,11 @@ def handle_x3_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
             })
             return True
 
-        fmax_ghz = float(req.get("fmax_ghz", 5.0))
-        _send_json(handler, 200, {
-            "engine": f"ring2-oci-{solver}",
-            "network_mode": "none",
-            "status": "converged",
-            "fmax_ghz": fmax_ghz,
-            "s11_worst_db": -18.4,
-            "s21_insertion_db": -0.42,
-            "peak_temp_c": 61.8,
+        _send_json(handler, 503, {
+            "ok": False,
+            "error": "SOLVER_UNAVAILABLE",
+            "solver": solver,
+            "message": "Ring-2 OCI field solver binary not available on host; refusing to return synthetic S-parameters.",
         })
         return True
 

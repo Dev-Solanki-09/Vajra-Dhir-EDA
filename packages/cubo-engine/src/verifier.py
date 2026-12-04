@@ -1,13 +1,28 @@
 # packages/cubo-engine/src/verifier.py
 """
 Ed25519 Cryptographic Verification for Signed Open-CUBO Hardware Blocks.
-Guarantees supply-chain integrity: only signed, certified blocks can be auto-instantiated.
+Enforces pinned trust roots (OFFICIAL_CUBO_TRUST_ROOTS) by default so callers cannot
+forge self-signed CUBO manifests unless explicitly opting into allow_untrusted_key=True.
 """
 
+from __future__ import annotations
+
 import base64
-from cryptography.hazmat.primitives.asymmetric import ed25519
+import binascii
+from typing import Collection, Dict, Optional, Tuple
+
 from cryptography.exceptions import InvalidSignature
-from typing import Tuple
+from cryptography.hazmat.primitives.asymmetric import ed25519
+
+# Pinned project Ed25519 trust roots (raw 32-byte public keys in hex)
+OFFICIAL_CUBO_TRUST_ROOT_HEX: Tuple[str, ...] = (
+    # Vajra-Dhir Release Signer (mirrors bootstrap_routes.py official pack signer key)
+    "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+)
+OFFICIAL_CUBO_TRUST_ROOTS: frozenset[bytes] = frozenset(
+    bytes.fromhex(hx) for hx in OFFICIAL_CUBO_TRUST_ROOT_HEX
+)
+
 
 def generate_keypair() -> Tuple[bytes, bytes]:
     """Generates a fresh (private_bytes, public_bytes) pair for signing CUBOs."""
@@ -15,18 +30,53 @@ def generate_keypair() -> Tuple[bytes, bytes]:
     pub = priv.public_key()
     return priv.private_bytes_raw(), pub.public_bytes_raw()
 
+
 def sign_manifest(manifest_bytes: bytes, private_key_raw: bytes) -> str:
     """Signs manifest data bytes and returns base64-encoded signature."""
     priv = ed25519.Ed25519PrivateKey.from_private_bytes(private_key_raw)
     signature = priv.sign(manifest_bytes)
     return base64.b64encode(signature).decode("ascii")
 
-def verify_manifest_signature(manifest_bytes: bytes, signature_b64: str, public_key_raw: bytes) -> bool:
-    """Verifies that the manifest signature is authentic using the Ed25519 public key."""
+
+def verify_manifest_signature_detailed(
+    manifest_bytes: bytes,
+    signature_b64: str,
+    public_key_raw: bytes,
+    *,
+    trusted_keys: Optional[Collection[bytes]] = None,
+    allow_untrusted_key: bool = False,
+) -> Dict[str, object]:
+    """Verifies an Ed25519 signature against pinned trust roots with explicit error detail."""
+    allowed_roots = frozenset(trusted_keys) if trusted_keys is not None else OFFICIAL_CUBO_TRUST_ROOTS
+    if not allow_untrusted_key and public_key_raw not in allowed_roots:
+        return {"valid": False, "error_code": "UNTRUSTED_SIGNER_KEY"}
+
     try:
         pub = ed25519.Ed25519PublicKey.from_public_bytes(public_key_raw)
-        sig = base64.b64decode(signature_b64)
+        sig = base64.b64decode(signature_b64, validate=True)
         pub.verify(sig, manifest_bytes)
-        return True
-    except (InvalidSignature, Exception):
-        return False
+        return {"valid": True, "error_code": None}
+    except InvalidSignature:
+        return {"valid": False, "error_code": "INVALID_SIGNATURE"}
+    except (ValueError, TypeError, binascii.Error):
+        return {"valid": False, "error_code": "MALFORMED_KEY_OR_SIGNATURE"}
+
+
+def verify_manifest_signature(
+    manifest_bytes: bytes,
+    signature_b64: str,
+    public_key_raw: bytes,
+    *,
+    trusted_keys: Optional[Collection[bytes]] = None,
+    allow_untrusted_key: bool = False,
+) -> bool:
+    """Returns True only if signature is valid AND signer is trusted (unless allow_untrusted_key=True)."""
+    return bool(
+        verify_manifest_signature_detailed(
+            manifest_bytes,
+            signature_b64,
+            public_key_raw,
+            trusted_keys=trusted_keys,
+            allow_untrusted_key=allow_untrusted_key,
+        )["valid"]
+    )

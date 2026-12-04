@@ -15,7 +15,6 @@ import json
 import pathlib
 import re
 import sqlite3
-import subprocess
 import time
 import uuid
 from typing import Any, Dict, List, Optional
@@ -26,14 +25,12 @@ from .vault import get_session_budget_status, redact_secrets, resolve_vault_dir
 try:
     from ..hermes_bridge import (
         get_progressive_skill,
-        hermes_hardening_status,
         list_progressive_skills,
         match_skills_for_prompt,
     )
 except ImportError:
     from hermes_bridge import (  # type: ignore
         get_progressive_skill,
-        hermes_hardening_status,
         list_progressive_skills,
         match_skills_for_prompt,
     )

@@ -5,7 +5,6 @@ Synthesizes KiCad 10 KLC-compliant .kicad_mod land patterns
 for missing components during universal CAD imports.
 """
 
-from typing import Dict, Any
 
 def synthesize_qfn_footprint(
     pin_count: int = 24,
@@ -21,7 +20,7 @@ def synthesize_qfn_footprint(
         f'(footprint "{name}" (version 20240108) (generator "vajra_dhir_ipc7351")',
         '  (layer "F.Cu")',
         '  (descr "IPC-7351B QFN land pattern synthesized autonomously")',
-        f'  (attr smd)',
+        '  (attr smd)',
         '  (fp_text reference "REF**" (at 0 -3.0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
         '  (fp_text value "VAL**" (at 0 3.0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
     ]

@@ -49,7 +49,7 @@ def audit_z3_electrical_rules(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
                     f"{drv_ref} drives {v_drv:.1f} V logic directly into non-5V-tolerant {rx_ref}.{rx_pin} "
                     f"(max {v_rx_max:.1f} V), forward-biasing ESD clamp diodes and risking silicon latch-up."
                 ),
-                "recommended_fix": f"Insert bidirectional level shifter (TXS0102/BSS138) or switch driver IO rail to 3.3 V.",
+                "recommended_fix": "Insert bidirectional level shifter (TXS0102/BSS138) or switch driver IO rail to 3.3 V.",
                 "auto_patch_proposal": {
                     "target": "logic_links",
                     "id": link_id,

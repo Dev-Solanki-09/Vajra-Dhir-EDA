@@ -58,7 +58,6 @@ tools/local-mcps/
 .archive/
 .ai-sync/
 .ai-sync/private/
-.agents/
 .mcp.json
 progress.md
 findings.md
@@ -81,6 +80,15 @@ prompt and skill/
 *prompt*.txt
 *prompt*.md
 .qoder/
+task.md
+REMEDIATION_PLAN.md
+phase2_consensus_arbiter.md
+AUDIT_DOSSIER.md
+DECISIONS.md
 
-
-
+# Harness verification & review scratch outputs
+.verify-stamp.json
+.verify-last.log
+.review-packet.md
+.spec-sandbox/
+graphify-out/

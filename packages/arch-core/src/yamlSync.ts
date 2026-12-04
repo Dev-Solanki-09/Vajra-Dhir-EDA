@@ -62,8 +62,10 @@ export function serializeSystemYaml(arch: SystemArchitecture): string {
 }
 
 export function parseSystemYaml(yamlText: string): SystemArchitecture {
+  if (!yamlText || !yamlText.trim()) {
+    throw new Error('INVALID_SYSTEM_YAML: empty input');
+  }
   const base = createGoldenBuckArchitecture();
-  if (!yamlText || !yamlText.trim()) return base;
 
   const lines = yamlText.split(/\r?\n/);
   let section: 'root' | 'requirements' | 'blocks' | 'buses' = 'root';

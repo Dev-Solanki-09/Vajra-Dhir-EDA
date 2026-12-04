@@ -7,6 +7,7 @@ in an isolated child process so C-level ngspice calls can never crash vd-daemon.
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import json
 import math
 import os
@@ -118,11 +119,11 @@ def _parse_monaco_diagnostics(netlist: str, logs: List[str]) -> List[Dict[str, A
 
 
 def execute_ngspice_dll_once(netlist: str, dll_path: Optional[str] = None) -> Dict[str, Any]:
-    info = find_ngspice_library() if not dll_path else {"installed": True, "path": dll_path}
+    info: Dict[str, Any] = find_ngspice_library() if not dll_path else {"installed": True, "path": dll_path}
     if not info["installed"] or not info["path"]:
         return {"ok": False, "error": "ngspice.dll not found", "logs": [], "vectors": {}, "plot": ""}
 
-    p = pathlib.Path(info["path"])
+    p = pathlib.Path(str(info["path"]))
     if hasattr(os, "add_dll_directory"):
         os.add_dll_directory(str(p.parent))
     lib = ctypes.CDLL(str(p))
@@ -209,13 +210,77 @@ def execute_ngspice_dll_once(netlist: str, dll_path: Optional[str] = None) -> Di
                 }
         i += 1
 
-    has_err = any("run simulation(s) aborted" in l.lower() or "timestep too small" in l.lower() for l in logs)
+    has_err = any("run simulation(s) aborted" in ln.lower() or "timestep too small" in ln.lower() for ln in logs)
     return {
         "ok": len(vectors) > 0 and not has_err,
         "error": "" if (len(vectors) > 0 and not has_err) else "Simulation aborted",
         "logs": logs[-80:],
         "vectors": vectors,
         "plot": plot_name,
+    }
+
+
+def _detect_analysis_type(netlist: str) -> str:
+    low = netlist.lower()
+    if re.search(r"^\s*\.tran\b", low, re.MULTILINE):
+        return "TRAN"
+    if re.search(r"^\s*\.ac\b", low, re.MULTILINE):
+        return "AC"
+    if re.search(r"^\s*\.dc\b", low, re.MULTILINE):
+        return "DC"
+    if re.search(r"^\s*\.op\b", low, re.MULTILINE):
+        return "OP"
+    return "UNKNOWN"
+
+
+def build_simulation_evidence(
+    netlist: str,
+    *,
+    engine: str,
+    engine_version: str = "ngspice-44",
+    result_status: str,
+    ladder_step: int = 0,
+    ladder_label: str = "nominal",
+    warnings: Optional[List[str]] = None,
+    solver_settings: Optional[Dict[str, Any]] = None,
+    applicability_domain: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Builds a machine-readable SPICE simulation evidence payload for Gate-4 verification."""
+    model_lines = [
+        ln.strip()
+        for ln in netlist.splitlines()
+        if ln.strip().lower().startswith((".model", ".subckt", ".include", ".lib"))
+    ]
+    ic_lines = [
+        ln.strip()
+        for ln in netlist.splitlines()
+        if ln.strip().lower().startswith(".ic") or " uic" in ln.lower()
+    ]
+    return {
+        "schema_version": "1.0.0",
+        "engine": engine,
+        "engine_version": engine_version,
+        "model_hash": hashlib.sha256("\n".join(model_lines).encode("utf-8")).hexdigest(),
+        "netlist_hash": hashlib.sha256(netlist.encode("utf-8")).hexdigest(),
+        "analysis_type": _detect_analysis_type(netlist),
+        "solver_settings": solver_settings or {"reltol": 1e-3, "abstol": 1e-12, "chgtol": 1e-14},
+        "initial_conditions": {
+            "explicit_directives": ic_lines,
+            "uic_used": ladder_label == "uic_bypass" or any(" uic" in s.lower() for s in ic_lines),
+        },
+        "convergence_recovery": {
+            "ladder_step": int(ladder_step),
+            "ladder_label": ladder_label,
+            "recovered": result_status == "PASS" and ladder_step > 0,
+        },
+        "warnings": list(warnings or []),
+        "result_status": result_status,
+        "applicability_domain": applicability_domain
+        or {
+            "lumped_element_assumption": True,
+            "thermal_self_heating_coupled": False,
+            "parasitic_extraction_included": False,
+        },
     }
 
 
@@ -232,6 +297,13 @@ def run_ngspice_with_recovery(netlist: str, timeout_sec: float = 25.0) -> Dict[s
             "error": "ngspice.dll not found",
             "diagnostics": [{"line": 1, "severity": "error", "message": "Native ngspice.dll unavailable"}],
             "vectors": {},
+            "evidence": build_simulation_evidence(
+                netlist,
+                engine="ngspice-native",
+                engine_version="unavailable",
+                result_status="UNAVAILABLE",
+                warnings=["Native ngspice.dll unavailable on host; use ngspice-wasm worker"],
+            ),
         }
 
     runner_path = str(pathlib.Path(__file__).resolve())
@@ -254,6 +326,14 @@ def run_ngspice_with_recovery(netlist: str, timeout_sec: float = 25.0) -> Dict[s
                     res["ladder_step"] = step_idx
                     res["ladder_label"] = label
                     res["diagnostics"] = []
+                    res["evidence"] = build_simulation_evidence(
+                        deck,
+                        engine="ngspice-native-dll",
+                        result_status="PASS",
+                        ladder_step=step_idx,
+                        ladder_label=label,
+                        solver_settings={"directive": directive or "default"},
+                    )
                     return res
                 last_res = res
             except json.JSONDecodeError:
@@ -272,6 +352,14 @@ def run_ngspice_with_recovery(netlist: str, timeout_sec: float = 25.0) -> Dict[s
         "logs": logs,
         "diagnostics": _parse_monaco_diagnostics(netlist, logs),
         "vectors": {},
+        "evidence": build_simulation_evidence(
+            netlist,
+            engine="ngspice-native-dll",
+            result_status="CONVERGENCE_FAILED",
+            ladder_step=len(SPICE_RECOVERY_LADDER) - 1,
+            ladder_label="exhausted",
+            warnings=logs[-10:],
+        ),
     }
 
 

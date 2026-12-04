@@ -2,5 +2,6 @@
   "actions/checkout@v4.2.2": "11bd71901bbe5b1630ceea73d27597364c9af683",
   "actions/setup-node@v4.2.0": "1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a",
   "actions/setup-python@v5.4.0": "42375524e23c412d93fb67b49958b491fce71c38",
-  "dtolnay/rust-toolchain@master": "df2a88e9fe4098bad09cb42c3dec7187f15861fc"
+  "dtolnay/rust-toolchain@master": "df2a88e9fe4098bad09cb42c3dec7187f15861fc",
+  "Swatinem/rust-cache@v2.7.8": "9d47c6ad4b02e050fd481d890b2ea34778fd09d6"
 }

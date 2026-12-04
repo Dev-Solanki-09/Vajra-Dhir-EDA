@@ -22,12 +22,12 @@ from typing import Any, Dict, Optional
 
 try:
     from .board_3d import build_board_3d_payload
-    from .kicad_routes import _ACTIVE_STATE, _ensure_active_workspace, broadcast_ws_event
+    from .kicad_routes import broadcast_ws_event
     from .pi_worker import get_last_pi_result
     from .supervision import SupervisedProcessGroup
 except ImportError:
     from board_3d import build_board_3d_payload
-    from kicad_routes import _ACTIVE_STATE, _ensure_active_workspace, broadcast_ws_event
+    from kicad_routes import broadcast_ws_event
     from pi_worker import get_last_pi_result
     from supervision import SupervisedProcessGroup
 

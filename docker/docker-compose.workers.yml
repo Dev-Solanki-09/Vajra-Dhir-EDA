@@ -7,7 +7,7 @@ services:
     build:
       context: ../containers/pack-2a-kicad
       dockerfile: Dockerfile
-    image: vajradhir/pack-2a-pcb-physics:latest
+    image: vajradhir/pack-2a-pcb-physics:0.0.6
     container_name: vd_pack_2a_pcb_physics
     runtime: runsc
     network_mode: "none"
@@ -31,7 +31,7 @@ services:
     build:
       context: ../containers/pack-2b-virtual-lab
       dockerfile: Dockerfile
-    image: vajradhir/pack-2b-virtual-hil:latest
+    image: vajradhir/pack-2b-virtual-hil:0.0.6
     container_name: vd_pack_2b_virtual_hil
     runtime: runsc
     network_mode: "none"
@@ -55,7 +55,7 @@ services:
     build:
       context: ../containers/pack-2c-silicon-asic
       dockerfile: Dockerfile
-    image: vajradhir/pack-2c-silicon-ic:latest
+    image: vajradhir/pack-2c-silicon-ic:0.0.6
     container_name: vd_pack_2c_silicon_ic
     runtime: runsc
     network_mode: "none"

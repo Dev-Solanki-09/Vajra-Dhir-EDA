@@ -5,7 +5,7 @@ Minimizes manufacturing total cost by selecting Basic Parts ($0 fee)
 over Extended Parts ($3.00 feeder load fee) when specifications permit.
 """
 
-from typing import List, Dict, Any, Optional
+from typing import List, Dict
 
 FEEDER_FEE_EXTENDED_USD = 3.00
 

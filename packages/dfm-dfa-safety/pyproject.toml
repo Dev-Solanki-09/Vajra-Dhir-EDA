@@ -1,8 +1,8 @@
 [project]
 name = "vajra-dhir-dfm-dfa-safety"
-version = "0.0.6"
+version = "0.0.7"
 description = "Vajra-Dhīr Deep DFM, DFA, IPC-2221 Creepage & IPC-D-356 Test-Point Engine"
-requires-python = ">=3.11"
+requires-python = ">=3.14,<3.15"
 license = { text = "MIT" }
 dependencies = [
     "pydantic>=2.10.0",

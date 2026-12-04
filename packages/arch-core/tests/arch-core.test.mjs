@@ -50,4 +50,7 @@ test('system.yaml serializes and round-trips losslessly with .ato scaffolding', 
   const ato = scaffoldAtoStubFromArchitecture(parsed);
   assert.match(ato, /component U2/);
   assert.match(ato, /signal VBUS_12V/);
+
+  assert.throws(() => parseSystemYaml(''), /INVALID_SYSTEM_YAML/);
+  assert.throws(() => parseSystemYaml('   \n  '), /INVALID_SYSTEM_YAML/);
 });

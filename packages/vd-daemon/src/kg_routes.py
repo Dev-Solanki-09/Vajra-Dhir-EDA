@@ -27,36 +27,22 @@ from lcsc_asset_importer import import_lcsc_assets_to_project  # noqa: E402
 try:
     from .kicad_bridge import (
         parse_sexpr,
-        new_uuidv7,
-        write_text_atomic,
-        format_sexpr,
         SAtom,
         SStr,
     )
     from .kicad_routes import (
-        _ACTIVE_STATE,
-        _BRIDGE,
-        _STATE_LOCK,
         _ensure_active_workspace,
         _resolve_project_file,
-        broadcast_ws_event,
     )
 except ImportError:
     from kicad_bridge import (
         parse_sexpr,
-        new_uuidv7,
-        write_text_atomic,
-        format_sexpr,
         SAtom,
         SStr,
     )
     from kicad_routes import (
-        _ACTIVE_STATE,
-        _BRIDGE,
-        _STATE_LOCK,
         _ensure_active_workspace,
         _resolve_project_file,
-        broadcast_ws_event,
     )
 
 _FIXTURE_KG_DB = pathlib.Path("fixtures/starter-kg/starter_kg.duckdb")
@@ -86,7 +72,7 @@ def _parse_query(full_path: str) -> Dict[str, str]:
     return {k: v[0] for k, v in parsed.items() if v}
 
 
-SMART_CIRCUIT_BLOCKS = [
+SMART_CIRCUIT_BLOCKS: list[Dict[str, Any]] = [
     {
         "id": "usbc_5v_input",
         "name": "USB-C 5V Input w/ 5.1k CC + ESD",
@@ -380,7 +366,7 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
         if req.get("place", True):
             cat = str(part.get("category", "")).lower()
             prefix = "C" if "cap" in cat else ("L" if "ind" in cat else ("R" if "res" in cat else ("D" if "diode" in cat or "led" in cat else ("J" if "conn" in cat or "hdr" in cat else "U"))))
-            existing_refs = set()
+            existing_refs: set[str] = set()
             pcb_p = _resolve_project_file({"project_dir": str(proj_dir)}, "pcb_path", ".kicad_pcb", prefer_active=True)
             if con is not None:
                 try:

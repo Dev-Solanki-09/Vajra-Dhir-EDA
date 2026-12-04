@@ -20,3 +20,4 @@ Permissive Upstream Attributions (Ring 1 & Companion Ecosystem):
 - espressif/esptool-js (Apache-2.0): Browser WebSerial bring-up firmware flasher
 - kovacsv/Online3DViewer (MIT): 3D CAD mesh & PBR viewer architecture
 - wokwi/ngspice-wasm (BSD-3-Clause) & tracespace/tracespace (MIT): Browser SPICE & Gerber engines
+- google/manifold / manifold3d (Apache-2.0, C++/WASM, optional/planned CSG): Licensed Apache-2.0 (not Pure-MIT)

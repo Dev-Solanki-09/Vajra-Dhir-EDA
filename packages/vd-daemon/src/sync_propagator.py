@@ -12,12 +12,10 @@ Single authoritative mutation gateway enforcing:
 from __future__ import annotations
 
 import json
-import os
 import pathlib
 import re
 import sqlite3
 import threading
-import time
 from collections import deque
 from typing import Any, Deque, Dict, List, Optional
 
@@ -25,8 +23,6 @@ try:
     from .kicad_bridge import (
         new_uuidv7,
         nm_to_mm_str,
-        sha256_text,
-        sync_kicad_pcb_to_hwir,
         write_text_atomic,
     )
     from .kicad_routes import (
@@ -36,13 +32,12 @@ try:
         broadcast_ws_event,
         sync_after_patch,
     )
-    from .fab_pack_engine import _parse_pcb_summary
+    from .reactive_bus import get_reactive_bus
 except ImportError:
+    from reactive_bus import get_reactive_bus  # type: ignore[no-redef]
     from kicad_bridge import (
         new_uuidv7,
         nm_to_mm_str,
-        sha256_text,
-        sync_kicad_pcb_to_hwir,
         write_text_atomic,
     )
     from kicad_routes import (
@@ -52,7 +47,6 @@ except ImportError:
         broadcast_ws_event,
         sync_after_patch,
     )
-    from fab_pack_engine import _parse_pcb_summary
 
 STAGE_IDS = (
     "P1_KICAD",
@@ -164,7 +158,7 @@ def _regenerate_firmware_pin_artifacts(proj_dir: pathlib.Path, con: sqlite3.Conn
         "#ifndef VD_BOARD_PINS_H",
         "#define VD_BOARD_PINS_H",
     ]
-    for ref, val, x_nm, y_nm, side in rows:
+    for ref, val, x_nm, y_nm, _side in rows:
         safe_ref = re.sub(r"[^A-Za-z0-9_]", "_", str(ref or "COMP").upper())
         lines.append(f'#define VD_COMP_{safe_ref}_VALUE "{val or ""}"')
         lines.append(f"#define VD_COMP_{safe_ref}_X_NM {int(x_nm)}LL")
@@ -298,10 +292,23 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
     pcb_path = pathlib.Path(pcb_path_str) if pcb_path_str else None
 
     origin_pane_id = str(req.get("origin_pane_id") or "workstation")
-    actor_kind = str(req.get("actor_kind") or "human")
+    principal = str(req.get("_auth_principal") or "human").strip().lower()
+    raw_actor_kind = req.get("actor_kind")
+    if principal == "agent" and str(raw_actor_kind or "").strip().lower() == "human":
+        return 403, {"applied": False, "error_code": "ACTOR_SPOOF_REJECTED", "message": "Agent principal cannot claim actor_kind='human'"}
+    actor_kind = "agent" if principal == "agent" else str(raw_actor_kind or "human")
     summary = str(req.get("summary") or f"TX from {origin_pane_id}")
     ops = list(req.get("ops") or [])
     sync_now = bool(req.get("sync_now", False))
+    agent_role = req.get("agent_role")
+    if agent_role is not None and str(agent_role).strip():
+        try:
+            from .acp_orchestrator import check_agent_role_capability
+        except ImportError:
+            from acp_orchestrator import check_agent_role_capability
+        denial = check_agent_role_capability(str(agent_role), verb="hw_patch", ops=ops)
+        if denial is not None:
+            return 403, denial
 
     ato_candidates = sorted(list(proj_dir.glob("*.ato")) + list((proj_dir / "elec" / "src").glob("*.ato")))
     touched_paths: List[pathlib.Path] = list(ato_candidates) + [
@@ -585,11 +592,23 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
 
         if electrical_touched or pin_updates:
             try:
-                from .firmware_cosync import has_firmware_target
+                from .file_outbox import enqueue_file_write, flush_file_outbox
+                from .firmware_cosync import has_firmware_target, render_board_pins_h
             except ImportError:
-                from firmware_cosync import has_firmware_target  # type: ignore
+                from file_outbox import enqueue_file_write, flush_file_outbox  # type: ignore
+                from firmware_cosync import has_firmware_target, render_board_pins_h  # type: ignore
             if has_firmware_target(con, proj_dir).get("has_firmware") or pin_updates:
-                updated_files.extend(_regenerate_firmware_pin_artifacts(proj_dir, con, pin_updates))
+                hdr_path = proj_dir / "firmware" / "include" / "board_pins.h"
+                try:
+                    hdr_content = render_board_pins_h(con, pin_updates)
+                except Exception:
+                    hdr_content = None
+                if hdr_content:
+                    enqueue_file_write(con, hdr_path, hdr_content)
+                    con.commit()
+                    updated_files.extend(flush_file_outbox(con))
+                else:
+                    updated_files.extend(_regenerate_firmware_pin_artifacts(proj_dir, con, pin_updates))
             for st in ("P7_BOM", "P9_EE", "P10_SPICE", "P11_COSIM", "P16_FAB", "P17_DOSSIER"):
                 _STAGE_FRESHNESS[st] = "STALE"
         else:
@@ -635,6 +654,12 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
         }
         _TX_LOG.append(compact_delta)
         broadcast_ws_event(compact_delta)
+        get_reactive_bus().publish(
+            "tx.committed",
+            compact_delta,
+            rev_id=new_rev,
+            origin=origin_pane_id,
+        )
         # Keep entities in HTTP response ONLY if <= 15 items (keeps payload < 4 KB while remaining compatible)
         resp_body = {"applied": True, **compact_delta}
         if len(post_entities) <= 15 and not changed_deltas:
@@ -704,6 +729,12 @@ def undo_or_redo_tx(con: sqlite3.Connection, redo: bool = False, origin_pane_id:
         }
         _TX_LOG.append(delta)
         broadcast_ws_event(delta)
+        get_reactive_bus().publish(
+            f"tx.{'redone' if redo else 'undone'}",
+            delta,
+            rev_id=canonical["rev_id"],
+            origin=origin_pane_id,
+        )
         return 200, {"applied": True, **delta}
 
 
@@ -762,7 +793,9 @@ def handle_tx_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
         _send_json(handler, 200, preview_tx_impact(con, req))
         return True
     if path == "/api/v1/tx/commit":
-        code, body = commit_tx(con, req)
+        tx_req = dict(req)
+        tx_req["_auth_principal"] = str(getattr(handler, "_auth_principal", "human") or "human")
+        code, body = commit_tx(con, tx_req)
         _send_json(handler, code, body)
         return True
     if path == "/api/v1/tx/undo":

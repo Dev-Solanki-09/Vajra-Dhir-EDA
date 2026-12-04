@@ -194,3 +194,49 @@ fn test_pinmux_unsatisfiable_contention() {
     let proof = result.unwrap_err();
     assert!(proof.contested_pads.contains(&"PA9".to_string()));
 }
+
+#[test]
+fn test_fg05_geometry_void_crossing_and_accurate_mlcc_proof() {
+    // 1. Verify MLCC mathematical_proof no longer cites fake (1 - 0.75*(V/Vr)^1.4) formula
+    let mlcc_finding = FootgunChecker::check_mlcc_dc_bias(
+        "C12",
+        "uuid-c12",
+        &MlccSpec {
+            nominal_capacitance_uf: 10.0,
+            rated_voltage_v: 6.3,
+            dielectric: DielectricType::X5R,
+            case_size: CaseSize::Metric1005,
+        },
+        5.0,
+    )
+    .expect("Should detect MLCC collapse");
+    assert!(!mlcc_finding.mathematical_proof.contains("0.75"));
+    assert!(mlcc_finding.mathematical_proof.contains("Vknee="));
+
+    // 2. Verify Fg05 geometry evaluator detects polyline intersecting a ground void polygon
+    let void_poly = vec![
+        (10_000_000, 10_000_000),
+        (20_000_000, 10_000_000),
+        (20_000_000, 20_000_000),
+        (10_000_000, 20_000_000),
+    ];
+    let crossing_trace = (
+        "USB_DP",
+        "trk-cross",
+        vec![(5_000_000, 15_000_000), (25_000_000, 15_000_000)],
+        true,
+    );
+    let safe_trace = (
+        "USB_DN",
+        "trk-safe",
+        vec![(5_000_000, 5_000_000), (25_000_000, 5_000_000)],
+        true,
+    );
+    let findings = FootgunChecker::audit_traces_over_void_zones(
+        &[crossing_trace, safe_trace],
+        &[void_poly],
+    );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].kind, FootgunKind::Fg05SplitGroundCrossing);
+    assert_eq!(findings[0].affected_entities, vec!["trk-cross".to_string()]);
+}

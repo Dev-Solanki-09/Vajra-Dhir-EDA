@@ -104,6 +104,8 @@ export const ScrubInput: React.FC<ScrubInputProps> = ({
   const [editing, setEditing] = useState(false);
   const startX = useRef(0);
   const startVal = useRef(value);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     if (!editing && !draggingRef.current) {
@@ -129,11 +131,24 @@ export const ScrubInput: React.FC<ScrubInputProps> = ({
           setDragging(true);
           startX.current = e.clientX;
           startVal.current = value;
-          try {
-            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          } catch {
-            // Synthetic pointer events may not have active pointer capture
-          }
+          const handleMove = (ev: PointerEvent) => {
+            if (!draggingRef.current) return;
+            const mult = ev.shiftKey ? 0.1 : ev.altKey ? 5 : 1;
+            const delta = Math.round((ev.clientX - startX.current) / 4) * step * mult;
+            const next = Number((startVal.current + delta).toFixed(3));
+            setDraft(String(next));
+            onChangeRef.current(next);
+          };
+          const handleUp = () => {
+            draggingRef.current = false;
+            setDragging(false);
+            window.removeEventListener('pointermove', handleMove);
+            window.removeEventListener('pointerup', handleUp);
+            window.removeEventListener('pointercancel', handleUp);
+          };
+          window.addEventListener('pointermove', handleMove);
+          window.addEventListener('pointerup', handleUp);
+          window.addEventListener('pointercancel', handleUp);
         }}
         onPointerMove={(e) => {
           if (!draggingRef.current) return;

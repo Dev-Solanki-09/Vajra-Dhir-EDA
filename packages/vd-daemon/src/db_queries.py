@@ -5,9 +5,10 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import pathlib
+import re
 import sqlite3
-import uuid
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 class InternalSchemaError(RuntimeError):
@@ -38,6 +39,84 @@ def assert_core_schema(con: sqlite3.Connection) -> None:
         missing = sorted(cols - present)
         if missing:
             raise InternalSchemaError(f"VD_INTERNAL_SCHEMA_ERROR: '{tbl}' missing columns {missing}")
+
+
+_MIGRATION_FILE_RE = re.compile(r"^(\d{3})_.*\.sql$")
+
+
+def apply_hwir_migrations(
+    con: sqlite3.Connection,
+    schema_dir: Optional[pathlib.Path] = None,
+) -> Dict[str, Any]:
+    """
+    Applies ordered HW-IR SQL migrations (001_init, 002_manual_perfection, 003_pec_ir, ...)
+    with SHA-256 verification and idempotent tracking in `schema_migrations`.
+    """
+    resolved_dir = (
+        pathlib.Path(schema_dir)
+        if schema_dir is not None
+        else pathlib.Path(__file__).resolve().parents[2] / "hw-ir" / "schema"
+    )
+    if not resolved_dir.is_dir():
+        raise InternalSchemaError(f"VD_INTERNAL_SCHEMA_ERROR: schema dir missing: {resolved_dir}")
+
+    con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version         TEXT PRIMARY KEY,
+            filename        TEXT NOT NULL,
+            sha256          TEXT NOT NULL,
+            applied_at_utc  TEXT NOT NULL
+        )
+        """
+    )
+    con.commit()
+
+    candidates: List[Tuple[str, pathlib.Path]] = []
+    for entry in sorted(resolved_dir.iterdir(), key=lambda p: p.name):
+        if not entry.is_file() or entry.name == "001_v001_init.sql":
+            continue
+        match = _MIGRATION_FILE_RE.match(entry.name)
+        if match:
+            candidates.append((match.group(1), entry))
+
+    applied: List[str] = []
+    skipped: List[str] = []
+    checksums: Dict[str, str] = {}
+    for version, sql_path in candidates:
+        sql_bytes = sql_path.read_bytes()
+        digest = hashlib.sha256(sql_bytes).hexdigest()
+        checksums[version] = digest
+        row = con.execute(
+            "SELECT filename, sha256 FROM schema_migrations WHERE version = ?",
+            (version,),
+        ).fetchone()
+        if row is not None:
+            stored_sha = str(row[1])
+            if stored_sha != digest:
+                raise InternalSchemaError(
+                    f"SCHEMA_MIGRATION_CHECKSUM_MISMATCH: version={version} "
+                    f"file={sql_path.name} expected={stored_sha} actual={digest}"
+                )
+            skipped.append(version)
+            continue
+
+        con.executescript(sql_bytes.decode("utf-8"))
+        now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        con.execute(
+            "INSERT INTO schema_migrations (version, filename, sha256, applied_at_utc) VALUES (?, ?, ?, ?)",
+            (version, sql_path.name, digest, now_iso),
+        )
+        con.commit()
+        applied.append(version)
+
+    return {
+        "schema_dir": str(resolved_dir),
+        "applied": applied,
+        "skipped": skipped,
+        "versions": [v for v, _ in candidates],
+        "checksums": checksums,
+    }
 
 
 def compute_board_geometry_sha256(con: sqlite3.Connection) -> str:
@@ -184,9 +263,12 @@ def insert_drc_waiver(
     proj_row = con.execute("SELECT id FROM projects LIMIT 1").fetchone()
     if not proj_row:
         raise InternalSchemaError("VD_INTERNAL_SCHEMA_ERROR: no active project for drc_waivers insert")
-    wid = str(uuid.uuid4())
+    try:
+        from .board_store import now_v7
+    except ImportError:
+        from board_store import now_v7
+    wid = now_v7()
     geom_sha = compute_board_geometry_sha256(con)
-    sig_digest = hashlib.sha256(f"{wid}:{rule_code}:{entity_id}:{geom_sha}:{actor}".encode("utf-8")).hexdigest()
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     con.execute(
         """
@@ -194,7 +276,7 @@ def insert_drc_waiver(
             (id, project_id, rule_code, entity_ids_json, geometry_sha256, waived_by, justification, signature_ed25519, created_at_utc, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
         """,
-        (wid, str(proj_row[0]), rule_code, json.dumps([entity_id]), geom_sha, actor, rationale, f"pending-ed25519:{sig_digest}", now_iso),
+        (wid, str(proj_row[0]), rule_code, json.dumps([entity_id]), geom_sha, actor, rationale, "unsigned", now_iso),
     )
     con.commit()
     return wid

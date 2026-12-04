@@ -20,17 +20,16 @@ import os
 import pathlib
 import sqlite3
 import time
-import urllib.parse
 from collections import OrderedDict
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 try:
     from .hermes_bridge import match_skills_for_prompt
-    from .kicad_bridge import sha256_text, write_text_atomic
+    from .kicad_bridge import write_text_atomic
     from .kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 except ImportError:
     from hermes_bridge import match_skills_for_prompt
-    from kicad_bridge import sha256_text, write_text_atomic
+    from kicad_bridge import write_text_atomic
     from kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 
 CANONICAL_12_VERBS = (
@@ -94,7 +93,7 @@ def run_7layer_closed_loop(
 
     def log_verb(verb: str, detail: str, verdict: str = "OK") -> None:
         assert verb in CANONICAL_12_VERBS
-        trace_log.append({"verb": verb, "verdict": verdict, "detail": detail, "wasmtime_sandbox": "51"})
+        trace_log.append({"verb": verb, "verdict": verdict, "detail": detail})
 
     prompt = str(req.get("prompt") or "Autonomous 7-layer hardware verification and closed-loop repair")
     matched_skills = [
@@ -205,6 +204,9 @@ def run_7layer_closed_loop(
         except sqlite3.IntegrityError as exc:
             con.rollback()
             lock_violation_caught = "KERNEL_LOCK_VIOLATION" in str(exc)
+        finally:
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+            con.commit()
         if lock_violation_caught:
             prop_id = f"ghost-{refdes}-{int(time.time())}"
             ghost = {

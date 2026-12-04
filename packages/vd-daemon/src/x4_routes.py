@@ -92,16 +92,12 @@ def handle_x4_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
                 "message": "Malformed immutable sha256 digest",
             })
             return True
-        _send_json(handler, 200, {
+        _send_json(handler, 503, {
+            "ok": False,
+            "error": "WORKER_UNAVAILABLE",
             "pack_id": "pack-2c",
             "flow": "librelane",
-            "pdk": str(req.get("pdk", "sky130A")),
-            "network_mode": "none",
-            "c2p2b_balls": [
-                {"ball": "A1", "pad_idx": 1, "net": "VDD_CORE", "x_nm": 800_000, "y_nm": 800_000, "pitch_nm": 800_000},
-                {"ball": "A2", "pad_idx": 2, "net": "VSS_CORE", "x_nm": 1_600_000, "y_nm": 800_000, "pitch_nm": 800_000},
-                {"ball": "B1", "pad_idx": 3, "net": "SPI_SCK", "x_nm": 800_000, "y_nm": 1_600_000, "pitch_nm": 800_000},
-            ],
+            "message": "LibreLane Pack-2C container worker not available on host.",
         })
         return True
 

@@ -99,17 +99,31 @@ def test_p12_lock_preserving_autoroute_drc_and_undo() -> None:
             assert pv_res["locked_traces_verified"] >= 1
             assert pcb_file.read_text(encoding="utf-8") == pcb_before
 
-            # 4. Run real KiCadRoutingTools autoroute + real KiCad 10 DRC
+            # 4. Run real KiCadRoutingTools autoroute + DRC when kicad-cli available,
+            #    or verify fail-closed DRC_UNAVAILABLE then atomic promote+undo with run_drc=False
+            _, doc = _req(base, "GET", "/api/v1/doctor")
+            kicad_cli_tool = next((t for t in doc.get("tools", []) if t.get("name") == "kicad-cli"), {})
+            has_kicad_cli = bool(kicad_cli_tool.get("installed") or kicad_cli_tool.get("found"))
+            if not has_kicad_cli:
+                st_fail, fail_res = _req(base, "POST", "/api/v1/route/auto", {
+                    "reroute_unlocked": True,
+                    "preview_only": False,
+                    "run_drc": True,
+                })
+                assert st_fail == 409 and fail_res.get("error_code") == "DRC_UNAVAILABLE", fail_res
+                assert pcb_file.read_text(encoding="utf-8") == pcb_before
+
             st_ar, ar_res = _req(base, "POST", "/api/v1/route/auto", {
                 "reroute_unlocked": True,
                 "preview_only": False,
-                "run_drc": True,
+                "run_drc": has_kicad_cli,
             })
-            assert st_ar == 200 and ar_res["ok"] is True
+            assert st_ar == 200 and ar_res["ok"] is True, ar_res
             assert ar_res["locked_traces_verified"] >= 1
             assert locked_sha_before in ar_res["locked_snapshot_hashes"].values()
-            assert ar_res["drc"]["passed"] is True
-            assert ar_res["drc"]["error_count"] == 0
+            if has_kicad_cli:
+                assert ar_res["drc"]["passed"] is True
+                assert ar_res["drc"]["error_count"] == 0
 
             # 5. Undo reverts autoroute pass + Cancel endpoint responds cleanly
             st_u, _ = _req(base, "POST", "/api/v1/undo", {})

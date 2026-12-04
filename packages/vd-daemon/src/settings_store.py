@@ -11,7 +11,6 @@ import re
 import sqlite3
 import tempfile
 import time
-import urllib.parse
 from typing import Any, Dict, List, Optional
 
 try:
@@ -22,6 +21,18 @@ except ImportError:
     from kicad_routes import _ensure_active_workspace, _ACTIVE_STATE, _BRIDGE, broadcast_ws_event
     from kicad_bridge import new_uuidv7, sha256_text, sync_kicad_pcb_to_hwir, sync_kicad_sch_to_hwir
     from polish_engine import probe_tool_manager_status
+
+
+_VERSION_FILE = pathlib.Path(__file__).resolve().parents[3] / "VERSION"
+
+
+def _get_app_version() -> str:
+    if not _VERSION_FILE.is_file():
+        raise RuntimeError(f"VERSION file missing at {_VERSION_FILE}")
+    ver = _VERSION_FILE.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?", ver):
+        raise RuntimeError(f"Invalid VERSION format: {ver!r}")
+    return ver
 
 
 SECRET_PATTERNS = [
@@ -299,7 +310,7 @@ def _reset_hwir_for_project(
         "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) VALUES (?, ?, 'PWR', 800000, 400000, 250000, 300000, 600000, 20.0)",
         (nc_pwr, bid),
     )
-    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 0 WHERE singleton = 1")
+    cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
     con.commit()
     return pid, bid
 
@@ -466,17 +477,18 @@ def create_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection
     )
     _atomic_write_json(project_dir / "project.vd.json", proj_meta)
 
+    app_ver = _get_app_version()
     sys_yaml = project_dir / "system.yaml"
     if not sys_yaml.exists():
         sys_yaml.write_text(
-            f'project: "{name}"\nversion: "0.0.6"\npurpose: "{starter_kind} hardware design"\nblocks: []\nbuses: []\n',
+            f'project: "{name}"\nversion: "{app_ver}"\npurpose: "{starter_kind} hardware design"\nblocks: []\nbuses: []\n',
             encoding="utf-8",
         )
 
     pcb_file = project_dir / "layout" / f"{name}.kicad_pcb"
     if not pcb_file.exists():
         pcb_file.write_text(
-            f'(kicad_pcb (version 20261030) (generator "vajra-dhir-eda") (generator_version "0.0.6")\n'
+            f'(kicad_pcb (version 20261030) (generator "vajra-dhir-eda") (generator_version "{app_ver}")\n'
             f'  (general (thickness 1.6) (copper_layers {layers}))\n'
             f'  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))\n'
             f'  (net 0 "")\n'
@@ -487,7 +499,7 @@ def create_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection
     sch_file = project_dir / "schematics" / f"{name}.kicad_sch"
     if not sch_file.exists():
         sch_file.write_text(
-            f'(kicad_sch (version 20250114) (generator "vajra-dhir-eda") (generator_version "0.0.6")\n'
+            f'(kicad_sch (version 20250114) (generator "vajra-dhir-eda") (generator_version "{app_ver}")\n'
             f'  (uuid "{new_uuidv7()}")\n'
             f'  (paper "A4")\n'
             f'  (title_block (title "{name}"))\n)\n',
@@ -584,7 +596,7 @@ def build_diagnostic_bundle(con: Optional[sqlite3.Connection] = None) -> Dict[st
             pass
     bundle = {
         "app": "Vajra-Dhir EDA",
-        "version": "0.0.6",
+        "version": _get_app_version(),
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "platform": {
             "system": platform.system(),

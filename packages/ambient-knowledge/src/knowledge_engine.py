@@ -13,7 +13,7 @@ Implements ambient query and analysis lenses:
 
 import math
 from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 SPEED_OF_LIGHT_MM_PER_PS = 0.299792458
 

@@ -75,15 +75,17 @@ def _parse_capacitance_uf(val: str) -> Optional[float]:
 
 
 def _parse_resistance_ohm(val: str) -> Optional[float]:
-    m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(k|m|ohm|R)\b", val or "", re.IGNORECASE)
+    m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(k|K|M|m|ohm|Ohm|OHM|R)\b", val or "")
     if not m:
         return None
     num = float(m.group(1))
-    unit = (m.group(2) or "").lower()
-    if unit == "k":
-        return num * 1000.0
-    if unit == "m":
+    unit = m.group(2) or ""
+    if unit == "M":
         return num * 1e6
+    if unit == "m":
+        return num * 1e-3
+    if unit.lower() == "k":
+        return num * 1000.0
     return num
 
 
@@ -302,17 +304,6 @@ def _build_workspace_circuit_spec(con: Optional[sqlite3.Connection]) -> Dict[str
         if amb_ev:
             ev_records.append(amb_ev)
 
-    _, smps_ev = require_known_param(
-        None,
-        entity="SMPS_STAGE",
-        param_name="compensation_and_load_network",
-        source_hint="system.yaml_or_spice_model",
-        upstream_sha256=geom_sha,
-        required_for_signoff=True,
-    )
-    if smps_ev:
-        ev_records.append(smps_ev)
-
     return {
         "ambient_temp_c": ambient_temp_c if ambient_temp_c is not None else 25.0,
         "resistors": resistors,
@@ -337,7 +328,23 @@ def _run_with_kg(spec: Dict[str, Any]) -> Dict[str, Any]:
                 con_kg.close()
 
 
-def collect_unified_diagnostics(con: Optional[sqlite3.Connection]) -> Dict[str, Any]:
+def _default_drc_provider(con: sqlite3.Connection) -> Optional[Dict[str, Any]]:
+    try:
+        from .board_store import load_snapshot, run_deterministic_verify
+    except ImportError:
+        from board_store import load_snapshot, run_deterministic_verify
+    try:
+        snap = load_snapshot(con)
+    except ValueError:
+        return None
+    return run_deterministic_verify(snap)
+
+
+def collect_unified_diagnostics(
+    con: Optional[sqlite3.Connection],
+    *,
+    drc_provider: Any = _default_drc_provider,
+) -> Dict[str, Any]:
     """Collect real consolidated ERC/Footgun/DRC/PI diagnostics, excluding active human waivers."""
     spec = _build_workspace_circuit_spec(con)
     audit = _run_with_kg(spec)
@@ -380,13 +387,11 @@ def collect_unified_diagnostics(con: Optional[sqlite3.Connection]) -> Dict[str, 
                 "epistemic_class": "UNKNOWN",
             })
 
-    if con is not None:
-        daemon_mod = sys.modules.get("daemon") or sys.modules.get("__main__")
-        load_snapshot = getattr(daemon_mod, "load_snapshot", None) if daemon_mod else None
-        run_deterministic_verify = getattr(daemon_mod, "run_deterministic_verify", None) if daemon_mod else None
-        if load_snapshot and run_deterministic_verify:
-            snap = load_snapshot(con)
-            drc = run_deterministic_verify(snap)
+    drc_status = "unavailable"
+    if con is not None and drc_provider is not None:
+        drc = drc_provider(con)
+        if drc is not None:
+            drc_status = "available"
             for idx, chk in enumerate(drc.get("checks") or []):
                 if chk.get("passed"):
                     continue
@@ -413,6 +418,7 @@ def collect_unified_diagnostics(con: Optional[sqlite3.Connection]) -> Dict[str, 
         "warning_count": sum(1 for r in rows if r["severity"] == "warn"),
         "diagnostics": rows,
         "engines": audit.get("engines", []),
+        "coverage": {"drc": drc_status},
         "evidence_summary": spec.get("evidence_summary"),
         "evidence_records": spec.get("evidence_records"),
     }

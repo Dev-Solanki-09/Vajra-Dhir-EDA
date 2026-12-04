@@ -6,17 +6,14 @@ Routes async runs (`compile`, `verify`, `simulate`, `route`, `export`) through
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
+import sys
 import threading
 import time
 import uuid
 from typing import Any, Dict, List, Optional
-
-try:
-    import resource
-except ImportError:
-    resource = None
 
 _JOBS_LOCK = threading.RLock()
 _JOBS: Dict[str, Dict[str, Any]] = {}
@@ -60,9 +57,10 @@ def _get_rss_mb() -> float:
                     continue
         except Exception:
             pass
-    elif resource is not None:
+    elif sys.platform != "win32":
         try:
-            import sys
+            import resource
+
             usage = resource.getrusage(resource.RUSAGE_SELF)
             divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0
             return round(usage.ru_maxrss / divisor, 2)
@@ -116,14 +114,12 @@ def create_job(kind: str, label: str, con: Any = None) -> Dict[str, Any]:
                 except ImportError:
                     from ee_audit_routes import collect_unified_diagnostics
                     from kicad_routes import broadcast_ws_event
-                try:
-                    from .daemon import DB_LOCK  # type: ignore
-                except ImportError:
-                    import sys as _sys
-                    _dmod = _sys.modules.get("daemon") or _sys.modules.get("__main__")
-                    DB_LOCK = getattr(_dmod, "DB_LOCK", None)
-                if DB_LOCK is not None:
-                    with DB_LOCK:
+                daemon_mod: Any = sys.modules.get("daemon") or sys.modules.get("__main__")
+                if daemon_mod is None:
+                    daemon_mod = importlib.import_module(f"{__package__}.daemon" if __package__ else "daemon")
+                db_lock = getattr(daemon_mod, "DB_LOCK", None)
+                if db_lock is not None:
+                    with db_lock:
                         res = collect_unified_diagnostics(con)
                 else:
                     res = collect_unified_diagnostics(con)
@@ -165,11 +161,13 @@ def create_job(kind: str, label: str, con: Any = None) -> Dict[str, Any]:
                 summary = {"ok": bool(sres.get("ok")), "metrics": sres.get("metrics", {})}
             elif kind == "compile":
                 try:
-                    from .atopile_engine import AtopileEngine
+                    from .atopile_engine import compile_ato_workspace
+                    from .kicad_routes import _ensure_active_workspace
                 except ImportError:
-                    from atopile_engine import AtopileEngine
-                _eng = AtopileEngine()
-                summary = {"compiled": True}
+                    from atopile_engine import compile_ato_workspace
+                    from kicad_routes import _ensure_active_workspace
+                comp_res = compile_ato_workspace(_ensure_active_workspace(), con=con, apply_changes=False)
+                summary = {"compiled": bool(comp_res.get("ok", True)), "diagnostics": comp_res.get("diagnostics", [])}
             else:
                 summary = {"completed": True}
         except Exception as exc:

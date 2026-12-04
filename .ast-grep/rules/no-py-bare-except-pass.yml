@@ -1,0 +1,15 @@
+id: no-py-bare-except-pass
+language: Python
+severity: error
+message: Disallow silent bare except-pass blocks; handle or log specific exceptions.
+rule:
+  pattern: |
+    try:
+      $$$BODY
+    except:
+      pass
+files:
+  - packages/**/*.py
+ignores:
+  - "**/.venv/**"
+  - "**/__pycache__/**"

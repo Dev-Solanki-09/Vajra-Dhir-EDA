@@ -58,20 +58,36 @@ def handle_router_post(handler: Any, path: str, req: Dict[str, Any], con: Option
         if con is None:
             _send_json(handler, 500, {"error": "HW-IR database unavailable"})
             return True
+        try:
+            track_w = float(req.get("track_width_mm", 0.25))
+            clr_mm = float(req.get("clearance_mm", 0.2))
+            dp_gap = float(req.get("diff_pair_gap_mm", 0.15))
+        except (TypeError, ValueError):
+            _send_json(handler, 422, {"ok": False, "error": "UNPROCESSABLE_ENTITY", "message": "Routing geometry parameters must be numeric"})
+            return True
+        if track_w <= 0 or clr_mm <= 0 or dp_gap <= 0:
+            _send_json(handler, 422, {"ok": False, "error": "UNPROCESSABLE_ENTITY", "message": "track_width_mm, clearance_mm, and diff_pair_gap_mm must be > 0"})
+            return True
         pcb_path = _resolve_project_file(req, "pcb_path", ".kicad_pcb", prefer_active=True)
         res = run_autoroute(
             con,
             pcb_path,
             nets=req.get("nets") if isinstance(req.get("nets"), list) else None,
             diff_pairs=req.get("diff_pairs") if isinstance(req.get("diff_pairs"), list) else None,
-            track_width_mm=float(req.get("track_width_mm", 0.25)),
-            clearance_mm=float(req.get("clearance_mm", 0.2)),
-            diff_pair_gap_mm=float(req.get("diff_pair_gap_mm", 0.15)),
+            track_width_mm=track_w,
+            clearance_mm=clr_mm,
+            diff_pair_gap_mm=dp_gap,
             reroute_unlocked=bool(req.get("reroute_unlocked", False)),
             preview_only=bool(req.get("preview_only", False)),
             run_drc=bool(req.get("run_drc", False)),
         )
-        _send_json(handler, 200 if res.get("ok") else 409, res)
+        if res.get("ok"):
+            status_code = 200
+        elif "not found" in str(res.get("error", "")).lower():
+            status_code = 422
+        else:
+            status_code = 409
+        _send_json(handler, status_code, res)
         return True
 
     if path == "/api/v1/route/lock-trace":
