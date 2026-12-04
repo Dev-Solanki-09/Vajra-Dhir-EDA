@@ -1,0 +1,19 @@
+{
+  "id": "lioncircuits",
+  "name": "LionCircuits (India Turnkey)",
+  "region": "India",
+  "currency": "INR",
+  "layers": [
+    2,
+    4,
+    6
+  ],
+  "min_trace_mm": 0.127,
+  "min_space_mm": 0.127,
+  "min_drill_mm": 0.25,
+  "base_inr": 1800,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 0,
+    "LQFP": 0
+  }
+}

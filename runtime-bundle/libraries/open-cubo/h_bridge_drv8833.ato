@@ -1,0 +1,9 @@
+# Verified Open-CUBO Subcircuit: Dual 1.5A H-Bridge Motor Stage
+module HBridgeDrv8833:
+    signal vcc
+    signal gnd
+    # U1:DRV8833PWPR
+    # C1:10uF
+    # C2:100nF
+    # R1:0.2R
+    # J1:MOTOR

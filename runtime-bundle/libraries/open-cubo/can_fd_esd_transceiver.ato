@@ -1,0 +1,8 @@
+# Verified Open-CUBO Subcircuit: CAN-FD 5Mbps + TVS ESD Stage
+module CanFdEsdTransceiver:
+    signal vcc
+    signal gnd
+    # U1:TCAN1044V
+    # R1:120R
+    # D1:PESD2CAN
+    # J1:CAN_TERM

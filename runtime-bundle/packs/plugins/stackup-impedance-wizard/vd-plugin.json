@@ -1,0 +1,54 @@
+{
+  "id": "stackup-impedance-wizard",
+  "plugin_id": "stackup-impedance-wizard",
+  "name": "Stackup & Controlled Impedance Wizard",
+  "version": "1.0.0",
+  "license_spdx": "Apache-2.0",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": [
+    "calc.pure",
+    "ui.panel",
+    "hw.inspect"
+  ],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 3000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.stackup_impedance_wizard.run",
+        "label": "Stackup & Controlled Impedance Wizard"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_solve_stackup_width",
+        "description": "Solve target trace width for 50/90/100 Ohm controlled impedance",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "target_z0_ohm": {
+              "type": "number"
+            },
+            "height_mm": {
+              "type": "number"
+            },
+            "er": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "Stackup & Controlled Impedance Wizard"
+      }
+    ]
+  }
+}

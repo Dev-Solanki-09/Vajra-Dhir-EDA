@@ -1,0 +1,28 @@
+{
+  "id": "esp32_s3_devkit",
+  "name": "ESP32-S3-DevKitC-1 Carrier Socket",
+  "logic_v": 3.3,
+  "power_pins": {
+    "1": "3V3",
+    "2": "5V",
+    "3": "GND"
+  },
+  "buses": {
+    "I2C0": {
+      "SDA": "GPIO8",
+      "SCL": "GPIO9"
+    },
+    "USB": {
+      "DN": "GPIO19",
+      "DP": "GPIO20"
+    }
+  },
+  "dimensions_mm": [
+    54.4,
+    25.4
+  ],
+  "antenna_keepout_mm": [
+    18.0,
+    8.0
+  ]
+}

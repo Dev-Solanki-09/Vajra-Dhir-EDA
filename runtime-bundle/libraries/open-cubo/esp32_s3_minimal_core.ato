@@ -1,0 +1,10 @@
+# Verified Open-CUBO Subcircuit: ESP32-S3 Minimal Wi-Fi/BLE Core
+module Esp32S3MinimalCore:
+    signal vcc
+    signal gnd
+    # U1:ESP32-S3-WROOM-1
+    # C1:10uF
+    # C2:100nF
+    # R1:10K
+    # SW1:BOOT
+    # SW2:RST

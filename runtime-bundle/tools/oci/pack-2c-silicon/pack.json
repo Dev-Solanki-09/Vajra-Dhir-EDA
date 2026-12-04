@@ -1,0 +1,11 @@
+{
+  "tools": [
+    "librelane",
+    "openroad",
+    "verilator",
+    "yosys",
+    "klayout"
+  ],
+  "network_mode": "none",
+  "image": "ghcr.io/dev-solanki-09/vd-pack-2c:1.0.0"
+}

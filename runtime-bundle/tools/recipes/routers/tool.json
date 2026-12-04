@@ -1,0 +1,6 @@
+{
+  "license_spdx": "MIT",
+  "upstream": "https://github.com/drandyhaas/KiCadRoutingTools",
+  "version": "0.5.0",
+  "isolation": "ring1_cli"
+}

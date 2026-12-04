@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "terms": [
+    {
+      "term": "MLCC DC-Bias Collapse",
+      "summary": "Class-II ceramics (X5R/X7R) lose 40-75% capacitance near rated DC voltage; check effective C at bias."
+    },
+    {
+      "term": "Inductor Isat",
+      "summary": "DC current where inductance drops 20-30%; keep Isat > 1.3 * I_peak to avoid saturation runaway."
+    },
+    {
+      "term": "Phase Margin (PM)",
+      "summary": "SMPS loop stability margin at 0 dB crossover; target >= 45 deg (Gain Margin >= 10 dB)."
+    },
+    {
+      "term": "Creepage vs Clearance",
+      "summary": "Clearance is shortest air path; creepage is surface path along PCB (milled slots increase creepage)."
+    },
+    {
+      "term": "Hot Loop",
+      "summary": "High di/dt switching current path (input cap -> high-side/low-side switch); keep < 3 mm to cut EMI."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "trace-impedance-helper",
+  "plugin_id": "trace-impedance-helper",
+  "name": "Trace Impedance Calculator",
+  "version": "1.0.0",
+  "license_spdx": "Apache-2.0",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": [
+    "calc.pure",
+    "ui.panel",
+    "hw.inspect"
+  ],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 3000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.trace_impedance_helper.run",
+        "label": "Trace Impedance Calculator"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_calc_microstrip",
+        "description": "Compute microstrip & differential pair impedance offline",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "width_mm": {
+              "type": "number"
+            },
+            "height_mm": {
+              "type": "number"
+            },
+            "er": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "Trace Impedance Calculator"
+      }
+    ]
+  }
+}

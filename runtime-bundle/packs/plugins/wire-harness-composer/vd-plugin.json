@@ -1,0 +1,54 @@
+{
+  "id": "wire-harness-composer",
+  "plugin_id": "wire-harness-composer",
+  "name": "Wire Harness AWG & Voltage Drop Calculator",
+  "version": "1.0.0",
+  "license_spdx": "Apache-2.0",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": [
+    "calc.pure",
+    "ui.panel",
+    "hw.inspect"
+  ],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 3000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.wire_harness_composer.run",
+        "label": "Wire Harness AWG & Voltage Drop Calculator"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_calc_harness_drop",
+        "description": "Compute cable voltage drop and minimum AWG for board-to-board harnesses",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "current_a": {
+              "type": "number"
+            },
+            "length_m": {
+              "type": "number"
+            },
+            "awg": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "Wire Harness AWG & Voltage Drop Calculator"
+      }
+    ]
+  }
+}

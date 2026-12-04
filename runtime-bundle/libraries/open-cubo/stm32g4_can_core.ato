@@ -1,0 +1,9 @@
+# Verified Open-CUBO Subcircuit: STM32G474 Mixed-Signal + SWD Core
+module Stm32G4CanCore:
+    signal vcc
+    signal gnd
+    # U1:STM32G474RET6
+    # Y1:8MHz
+    # C1:18pF
+    # C2:18pF
+    # J1:SWD

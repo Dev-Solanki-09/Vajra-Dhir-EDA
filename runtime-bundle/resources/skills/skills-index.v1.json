@@ -1,0 +1,344 @@
+{
+  "schema_version": "1.0.0",
+  "standard": "agentskills.io",
+  "count": 20,
+  "skills": [
+    {
+      "id": "ee-system-architecture-and-power-tree",
+      "title": "EE System Architecture & Power Tree Engineering",
+      "description": "Synthesize multi-rail power trees, rail sequencing, mixed-signal ground partitioning, quiescent sleep budgets, and connector pinout contracts from system requirements.",
+      "tags": [
+        "power-tree",
+        "architecture",
+        "sequencing",
+        "ldo",
+        "buck",
+        "inrush",
+        "blocks"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-system-architecture-and-power-tree/SKILL.md"
+    },
+    {
+      "id": "ee-component-selection-and-derating",
+      "title": "Component Selection, MLCC DC-Bias & Voltage/Thermal Derating",
+      "description": "Enforce AEC-Q200 / commercial derating rules: MLCC DC-bias capacitance collapse (X5R/X7R/C0G), resistor pulse/power derating, TVS clamping margin, and Basic vs Extended EMS feeder cost minimization.",
+      "tags": [
+        "derating",
+        "mlcc",
+        "dc-bias",
+        "bom",
+        "jlcpcb",
+        "basic-feeder",
+        "tvs",
+        "resistor"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-component-selection-and-derating/SKILL.md"
+    },
+    {
+      "id": "ee-power-electronics-smps-and-usbc-pd",
+      "title": "SMPS Buck/Boost Design, Stability Loops & USB-C PD Negotiation",
+      "description": "Design non-isolated buck/boost/LDO converters with exact inductor sizing, Bode phase/gain margin verification (>=45 deg / >=10 dB), tight SW_NODE hot-loops, and USB-C PD Sink/Source CC1/CC2 compliance.",
+      "tags": [
+        "smps",
+        "buck",
+        "boost",
+        "bode",
+        "phase-margin",
+        "usbc-pd",
+        "ch224k",
+        "tps54302",
+        "inductor"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-power-electronics-smps-and-usbc-pd/SKILL.md"
+    },
+    {
+      "id": "ee-precision-analog-and-sensor-afe",
+      "title": "Precision Analog, Op-Amp Stability, ADC Driving & Sensor AFEs",
+      "description": "Architect low-noise sensor analog front ends: op-amp GBWP & phase margin with capacitive loads, Kelvin 4-wire shunts, anti-aliasing filters, VREF decoupling, and guard rings.",
+      "tags": [
+        "analog",
+        "opamp",
+        "adc",
+        "afe",
+        "shunt",
+        "kelvin",
+        "vref",
+        "noise"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-precision-analog-and-sensor-afe/SKILL.md"
+    },
+    {
+      "id": "ee-motor-control-inductive-and-high-power",
+      "title": "BLDC/Stepper Motor Drivers, Flyback Protection & High-Power Switching",
+      "description": "Design robust inductive load & 3-phase inverter stages: bootstrap gate drivers, dead-time shoot-through prevention, TVS/flyback clamping, thick copper/busbar current density, and snubbers.",
+      "tags": [
+        "motor",
+        "bldc",
+        "mosfet",
+        "gate-driver",
+        "flyback",
+        "inductive",
+        "snubber",
+        "high-power"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-motor-control-inductive-and-high-power/SKILL.md"
+    },
+    {
+      "id": "ee-battery-bms-and-ultralow-power",
+      "title": "Li-Ion/LiFePO4 Battery BMS, Protection & Ultra-Low-Power Design",
+      "description": "Design safe battery systems: CC/CV chargers, DW01/BQ protection FETs (OV/UV/OC/NTC), reverse polarity MOSFETs, power-path ideal diodes, and sub-10 uA deep-sleep leakage budgeting.",
+      "tags": [
+        "battery",
+        "bms",
+        "lipo",
+        "ntc",
+        "sleep",
+        "ultralow-power",
+        "reverse-polarity",
+        "charger"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-battery-bms-and-ultralow-power/SKILL.md"
+    },
+    {
+      "id": "ee-mcu-soc-sbc-minimum-systems",
+      "title": "MCU, SoC & SBC Carrier Minimum System Checklists",
+      "description": "Eliminate bring-up bricks on STM32, RP2040, ESP32-S3, nRF52, i.MX, and RPi CM4/Jetson carrier boards: decoupling grids, NRST/BOOT0 strapping, HSE crystal load caps, USB PHY, and SWD/JTAG.",
+      "tags": [
+        "mcu",
+        "stm32",
+        "esp32",
+        "rp2040",
+        "cm4",
+        "crystal",
+        "decoupling",
+        "boot0",
+        "swd"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-mcu-soc-sbc-minimum-systems/SKILL.md"
+    },
+    {
+      "id": "ee-highspeed-si-stackup-and-impedance",
+      "title": "High-Speed Signal Integrity, Stackup & Controlled Impedance",
+      "description": "Engineer 4L/6L/8L stackups, Hammerstad/IPC microstrip & differential pair geometry (50 Ohm SE, 90 Ohm USB, 100 Ohm LVDS/Eth), intra-pair skew matching, reference plane continuity, and stitching vias.",
+      "tags": [
+        "si",
+        "impedance",
+        "stackup",
+        "usb",
+        "diff-pair",
+        "skew",
+        "via-stitching",
+        "return-path"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-highspeed-si-stackup-and-impedance/SKILL.md"
+    },
+    {
+      "id": "ee-rf-wireless-and-antenna-design",
+      "title": "RF Wireless Layout, Pi-Matching Networks & Antenna Keepouts",
+      "description": "Design 2.4 GHz BLE/Wi-Fi, Sub-GHz LoRa, and GNSS RF front ends: CPWG 50 Ohm feeds, Pi/L impedance matching pads, lambda/20 via fences, and strict copper keepouts.",
+      "tags": [
+        "rf",
+        "antenna",
+        "pi-match",
+        "ble",
+        "wifi",
+        "lora",
+        "gnss",
+        "cpwg",
+        "via-fence"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-rf-wireless-and-antenna-design/SKILL.md"
+    },
+    {
+      "id": "ee-emc-emi-esd-and-safety-isolation",
+      "title": "EMC/EMI Mitigation, ESD Clamping & High-Voltage Safety Isolation",
+      "description": "Prevent radiated/conducted EMC failures, apply IEC 61000-4-2 ESD protection at every external connector, and enforce IEC 60664 / 62368-1 mains/HV creepage and clearance.",
+      "tags": [
+        "emc",
+        "emi",
+        "esd",
+        "tvs",
+        "creepage",
+        "clearance",
+        "isolation",
+        "iec60664",
+        "choke"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-emc-emi-esd-and-safety-isolation/SKILL.md"
+    },
+    {
+      "id": "ee-pcb-floorplanning-thermal-and-3d-mcad",
+      "title": "PCB Floorplanning, Thermal Vias, Heat Spreading & 3D MCAD Co-Design",
+      "description": "Execute clean mechanical-first PCB floorplanning: human lock critical connectors/mounts, size thermal via arrays for QFN/DPAK dissipation, avoid mechanical 3D collisions, and respect courtyard spacing.",
+      "tags": [
+        "pcb",
+        "floorplanning",
+        "thermal",
+        "vias",
+        "mcad",
+        "step",
+        "courtyard",
+        "lock"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-pcb-floorplanning-thermal-and-3d-mcad/SKILL.md"
+    },
+    {
+      "id": "ee-dfm-dfa-dft-and-fab-release",
+      "title": "DFM, DFA, DFT Test Points & Fail-Closed Fab Release Checklist",
+      "description": "Prepare bulletproof PCB manufacturing packs: acid traps, solder-mask bridges, BGA/QFN paste apertures, DFT pogo-pin test points, global/India fab capabilities, IPC-2581 verification, and Gate-8 sign-off.",
+      "tags": [
+        "dfm",
+        "dfa",
+        "dft",
+        "gerber",
+        "ipc2581",
+        "panel",
+        "jlcpcb",
+        "pcbpower",
+        "gate8"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-dfm-dfa-dft-and-fab-release/SKILL.md"
+    },
+    {
+      "id": "ee-firmware-codesign-and-digital-twin",
+      "title": "Firmware Co-Design, Z3 Pinmux & Renode Digital Twin Verification",
+      "description": "Keep hardware pins, C/Rust HAL headers (`board_pins.h`), alternate-function pinmuxes, and Renode firmware binaries 100% synchronized via Z3 SAT solving and virtual HIL simulation.",
+      "tags": [
+        "firmware",
+        "pinmux",
+        "z3",
+        "renode",
+        "hal",
+        "board_pins",
+        "cosim",
+        "i2c-addr"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-firmware-codesign-and-digital-twin/SKILL.md"
+    },
+    {
+      "id": "ee-spice-simulation-stress-and-debugging",
+      "title": "SPICE Simulation, Monte Carlo, SOA Stress & Circuit X-Ray Debugging",
+      "description": "Translate hardware schematics to converging ngspice circuits, run OP/AC/TRAN/Monte-Carlo/Fault sweeps, inspect node voltages & resistor wattage X-Ray overlays, and resolve convergence issues cleanly.",
+      "tags": [
+        "spice",
+        "ngspice",
+        "simulation",
+        "xray",
+        "monte-carlo",
+        "convergence",
+        "bode"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-spice-simulation-stress-and-debugging/SKILL.md"
+    },
+    {
+      "id": "ee-hardware-bringup-and-lab-troubleshooting",
+      "title": "First-Power-On Bring-Up Protocol & Bench Fault Isolation",
+      "description": "Execute safe smoke-free board bring-up: rail short checks, current-limited bench PSU ramp, ripple/ringing probing with spring ground, thermal camera hot-spot triage, and SWD/WebSerial flashing.",
+      "tags": [
+        "bringup",
+        "troubleshooting",
+        "psu",
+        "oscilloscope",
+        "short",
+        "ripple",
+        "thermal",
+        "webserial"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-hardware-bringup-and-lab-troubleshooting/SKILL.md"
+    },
+    {
+      "id": "vd-orchestrator-7layer-closed-loop",
+      "title": "Vajra-Dh\u012br 7-Layer Closed-Loop Autonomous Engineering Protocol",
+      "description": "Orchestrate the 7-layer autonomous hardware pipeline (Spec -> BOM -> ERC/Z3 -> SPICE -> Lock-Safe Layout -> Firmware -> Fab/Gate-8) with pre-edit dual checkpoints and oscillation detection.",
+      "tags": [
+        "orchestrator",
+        "7layer",
+        "autonomous",
+        "checkpoint",
+        "gate8",
+        "oscillation",
+        "hermes"
+      ],
+      "license": "Apache-2.0",
+      "path": "vd-orchestrator-7layer-closed-loop/SKILL.md"
+    },
+    {
+      "id": "vd-mcp-harness-and-plugin-mastery",
+      "title": "Vajra-Dh\u012br Live MCP v2, Reverse-RPC UI & 2-Tier Plugin Mastery",
+      "description": "Operate Vajra-Dh\u012br's 12 canonical HW verbs, 4 live UI Reverse-RPC verbs, Deferred Tool Search, Wasmtime 51 Code Mode, and 2-tier capability-gated MCP App plugins seamlessly.",
+      "tags": [
+        "mcp",
+        "plugins",
+        "reverse-rpc",
+        "ui-control",
+        "wasmtime",
+        "defer-loading",
+        "acp"
+      ],
+      "license": "Apache-2.0",
+      "path": "vd-mcp-harness-and-plugin-mastery/SKILL.md"
+    },
+    {
+      "id": "vd-dual-context-independent-auditor",
+      "title": "Dual-Context Independent Hardware Auditor Discipline",
+      "description": "Run unbiased fresh-context hardware verification against active database state, footgun rules, SPICE ratings, and human locks to catch confirmation bias or hidden regressions.",
+      "tags": [
+        "auditor",
+        "dual-context",
+        "verification",
+        "footguns",
+        "locks",
+        "review"
+      ],
+      "license": "Apache-2.0",
+      "path": "vd-dual-context-independent-auditor/SKILL.md"
+    },
+    {
+      "id": "vd-atopile-kicad-spice-bridge-craft",
+      "title": "Universal Semantic Hub: atopile <-> KiCad 10 <-> SPICE Bridge Craft",
+      "description": "Author clean surgical atomic TX_COMMIT patches keeping atopile `.ato` source, KiCad 10 `.kicad_pcb`/`.kicad_sch`, SQLite `i64` nm tables, Firmware headers, and SPICE netlists synchronized.",
+      "tags": [
+        "atopile",
+        "kicad10",
+        "tx-commit",
+        "sync-propagator",
+        "uuidv7",
+        "i64-nm"
+      ],
+      "license": "Apache-2.0",
+      "path": "vd-atopile-kicad-spice-bridge-craft/SKILL.md"
+    },
+    {
+      "id": "ee-digital-comms-i2c-spi-uart-can-rs485",
+      "title": "Industrial & Digital Comms: I2C, SPI, UART, CAN-FD & RS-485",
+      "description": "Design glitch-free wired communication buses: I2C rise-time pull-up bounds (<=400pF), SPI daisy/series damping, UART crossover verification, CAN 120-Ohm split termination, and RS-485 fail-safe biasing.",
+      "tags": [
+        "i2c",
+        "spi",
+        "uart",
+        "can",
+        "can-fd",
+        "rs485",
+        "pullup",
+        "termination"
+      ],
+      "license": "Apache-2.0",
+      "path": "ee-digital-comms-i2c-spi-uart-can-rs485/SKILL.md"
+    }
+  ]
+}

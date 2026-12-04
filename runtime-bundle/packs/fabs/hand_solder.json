@@ -1,0 +1,14 @@
+{
+  "id": "hand_solder",
+  "name": "Hand-Solder Lab Prototype (2L)",
+  "region": "Bench",
+  "currency": "INR",
+  "layers": [
+    2
+  ],
+  "min_trace_mm": 0.25,
+  "min_space_mm": 0.25,
+  "min_drill_mm": 0.4,
+  "base_inr": 250,
+  "cpl_rotation_offset_deg": {}
+}

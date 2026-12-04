@@ -1,0 +1,54 @@
+{
+  "id": "bom-cost-auditor",
+  "plugin_id": "bom-cost-auditor",
+  "name": "BOM & India/Global Cost Auditor",
+  "version": "1.0.0",
+  "license_spdx": "Apache-2.0",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": [
+    "calc.pure",
+    "ui.panel",
+    "hw.inspect"
+  ],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 3000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.bom_cost_auditor.run",
+        "label": "BOM & India/Global Cost Auditor"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_audit_bom_cost",
+        "description": "Analyze Basic vs Extended feeder fees and estimate INR/USD BOM total",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "extended_parts": {
+              "type": "integer"
+            },
+            "unit_total_usd": {
+              "type": "number"
+            },
+            "inr_rate": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "BOM & India/Global Cost Auditor"
+      }
+    ]
+  }
+}

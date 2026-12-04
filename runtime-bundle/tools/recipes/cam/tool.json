@@ -1,0 +1,6 @@
+{
+  "license_spdx": "MIT AND Apache-2.0",
+  "upstream": "https://github.com/cisco-open/2581check",
+  "version": "1.0.0",
+  "isolation": "ring1_cli"
+}

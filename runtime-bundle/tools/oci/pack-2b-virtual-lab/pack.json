@@ -1,0 +1,9 @@
+{
+  "tools": [
+    "renode",
+    "ngspice",
+    "openhtf"
+  ],
+  "network_mode": "none",
+  "image": "ghcr.io/dev-solanki-09/vd-pack-2b:1.0.0"
+}

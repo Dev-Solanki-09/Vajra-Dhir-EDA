@@ -1,0 +1,16 @@
+{
+  "upstream": "https://github.com/NousResearch/hermes-agent",
+  "license": "MIT",
+  "strip_daemons": [
+    "telegram",
+    "whatsapp",
+    "discord",
+    "signal",
+    "vps"
+  ],
+  "skills_standard": "agentskills.io",
+  "safety_defaults": {
+    "skills_write_approval": true,
+    "memory_write_approval": true
+  }
+}

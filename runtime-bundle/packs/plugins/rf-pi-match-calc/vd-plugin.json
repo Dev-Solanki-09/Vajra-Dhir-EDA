@@ -1,0 +1,51 @@
+{
+  "id": "rf-pi-match-calc",
+  "plugin_id": "rf-pi-match-calc",
+  "name": "RF Pi-Match Network Calculator",
+  "version": "1.0.0",
+  "license_spdx": "Apache-2.0",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": [
+    "calc.pure",
+    "ui.panel",
+    "hw.inspect"
+  ],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 3000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.rf_pi_match_calc.run",
+        "label": "RF Pi-Match Network Calculator"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_calc_rf_pi_match",
+        "description": "Calculate shunt-series-shunt Pi matching LC values for 50 Ohm RF feedlines",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "freq_mhz": {
+              "type": "number"
+            },
+            "z_load_ohm": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "RF Pi-Match Network Calculator"
+      }
+    ]
+  }
+}

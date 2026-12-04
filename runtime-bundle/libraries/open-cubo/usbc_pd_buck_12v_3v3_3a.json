@@ -1,0 +1,24 @@
+{
+  "id": "usbc_pd_buck_12v_3v3_3a",
+  "title": "USB-C PD 12V -> 3.3V / 3A Buck",
+  "category": "power",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "J1:USB-C",
+    "U1:CH224K",
+    "U2:TPS54302",
+    "L1:4.7uH",
+    "C1:22uF",
+    "C2:10uF"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

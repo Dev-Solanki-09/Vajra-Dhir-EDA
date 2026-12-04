@@ -1,0 +1,11 @@
+{
+  "policy": "Every GPL binary release includes matching corresponding source tarball in the same GitHub Release.",
+  "gpl_tools": [
+    "kicad-cli",
+    "kikit",
+    "padne",
+    "gmsh",
+    "elmerfem",
+    "openems"
+  ]
+}

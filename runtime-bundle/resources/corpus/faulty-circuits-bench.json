@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "id": "fault-missing-i2c-pullup",
+      "expected_rule": "FG-05",
+      "severity": "error"
+    },
+    {
+      "id": "fault-overloaded-resistor",
+      "expected_rule": "FG-08",
+      "severity": "error"
+    },
+    {
+      "id": "fault-drc-clearance",
+      "expected_rule": "DRC-CLEARANCE",
+      "severity": "error"
+    },
+    {
+      "id": "fault-mlcc-dc-bias",
+      "expected_rule": "FG-03",
+      "severity": "error"
+    },
+    {
+      "id": "fault-inductor-isat",
+      "expected_rule": "FG-07",
+      "severity": "error"
+    }
+  ]
+}

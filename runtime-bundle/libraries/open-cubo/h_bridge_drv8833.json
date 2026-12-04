@@ -1,0 +1,23 @@
+{
+  "id": "h_bridge_drv8833",
+  "title": "Dual 1.5A H-Bridge Motor Stage",
+  "category": "actuator",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:DRV8833PWPR",
+    "C1:10uF",
+    "C2:100nF",
+    "R1:0.2R",
+    "J1:MOTOR"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

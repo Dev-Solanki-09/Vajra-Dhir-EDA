@@ -1,0 +1,9 @@
+{
+  "tools": [
+    "sionna",
+    "meep",
+    "gnuradio"
+  ],
+  "network_mode": "none",
+  "image": "ghcr.io/dev-solanki-09/vd-pack-2e:1.0.0"
+}

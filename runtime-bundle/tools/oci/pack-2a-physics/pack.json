@@ -1,0 +1,11 @@
+{
+  "tools": [
+    "padne",
+    "cadquery",
+    "gmsh",
+    "elmerfem",
+    "openems"
+  ],
+  "network_mode": "none",
+  "image": "ghcr.io/dev-solanki-09/vd-pack-2a:1.0.0"
+}

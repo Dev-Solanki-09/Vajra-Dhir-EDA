@@ -1,0 +1,19 @@
+{
+  "id": "eurocircuits",
+  "name": "Eurocircuits Europe Class 6C",
+  "region": "Europe",
+  "currency": "EUR",
+  "layers": [
+    2,
+    4,
+    6,
+    8
+  ],
+  "min_trace_mm": 0.125,
+  "min_space_mm": 0.125,
+  "min_drill_mm": 0.25,
+  "base_eur": 35.0,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 0
+  }
+}

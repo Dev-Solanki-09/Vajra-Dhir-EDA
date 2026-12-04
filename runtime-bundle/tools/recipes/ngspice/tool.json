@@ -1,0 +1,6 @@
+{
+  "license_spdx": "BSD-3-Clause",
+  "upstream": "https://ngspice.sourceforge.io/",
+  "version": "44.2",
+  "isolation": "ring2_subprocess"
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "license_firewall": "MIT/Apache-2.0/BSD + isolated LGPL-2.1-with-OCCT-exception worker",
+  "engines": [
+    {
+      "id": "ngspice-wasm",
+      "upstream": "wokwi/ngspice-wasm",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "occt-import-js",
+      "upstream": "kovacsv/occt-import-js",
+      "license": "LGPL-2.1-with-OCCT-exception",
+      "isolation": "web_worker_only"
+    },
+    {
+      "id": "kicanvas",
+      "upstream": "theacodes/kicanvas",
+      "license": "MIT"
+    },
+    {
+      "id": "tracespace",
+      "upstream": "tracespace/tracespace",
+      "license": "MIT"
+    },
+    {
+      "id": "esptool-js",
+      "upstream": "espressif/esptool-js",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "footprinter",
+      "upstream": "tscircuit/footprinter",
+      "license": "MIT"
+    }
+  ]
+}

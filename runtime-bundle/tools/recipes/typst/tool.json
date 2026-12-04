@@ -1,0 +1,6 @@
+{
+  "license_spdx": "Apache-2.0",
+  "upstream": "https://github.com/typst/typst",
+  "version": "0.13.1",
+  "isolation": "ring1_cli"
+}

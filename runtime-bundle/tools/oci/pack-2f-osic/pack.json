@@ -1,0 +1,7 @@
+{
+  "tools": [
+    "iic-osic-tools"
+  ],
+  "network_mode": "none",
+  "image": "ghcr.io/dev-solanki-09/vd-pack-2f:1.0.0"
+}

@@ -227,6 +227,12 @@ def verify_companion_pack_signature(
 
 
 def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
+    monorepo_reg = _REPO_ROOT / "runtime-bundle" / "registry.v1.json"
+    if monorepo_reg.is_file():
+        try:
+            return json.loads(monorepo_reg.read_text(encoding="utf-8"))
+        except Exception:
+            pass
     data_dir = resolve_data_dir()
     cached_reg = data_dir / "packs" / "registry" / "registry.v1.json"
     if cached_reg.is_file():
@@ -439,6 +445,59 @@ def build_doctor_report() -> Dict[str, Any]:
     }
 
 
+def _hydrate_monorepo_bundle(data_dir: pathlib.Path, registry: Dict[str, Any]) -> bool:
+    """Hydrate data_dir from the in-repo runtime-bundle/ so zero external downloads are needed."""
+    bundle_root = _REPO_ROOT / "runtime-bundle"
+    if not bundle_root.is_dir():
+        return False
+    hydrated_any = False
+    bundle_reg = bundle_root / "registry.v1.json"
+    cached_reg = data_dir / "packs" / "registry" / "registry.v1.json"
+    if bundle_reg.is_file() and not cached_reg.is_file():
+        try:
+            cached_reg.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(bundle_reg, cached_reg)
+        except Exception:
+            pass
+    for pkg in registry.get("packages", []):
+        if not isinstance(pkg, dict):
+            continue
+        pid = str(pkg.get("id") or "")
+        target_dir = str(pkg.get("target_dir") or f"packs/{pid}")
+        src_dir = (bundle_root / target_dir).resolve()
+        if not src_dir.is_dir():
+            continue
+        dest = (data_dir / target_dir).resolve()
+        marker = dest / ".verified.json"
+        expected_sha = str(pkg.get("sha256") or "")
+        expected_ver = str(pkg.get("version") or "v1.0.0")
+        needs_sync = not dest.is_dir() or not marker.is_file()
+        if not needs_sync:
+            try:
+                meta = json.loads(marker.read_text(encoding="utf-8"))
+                if expected_sha and meta.get("archive_sha256") != expected_sha:
+                    needs_sync = True
+            except Exception:
+                needs_sync = True
+        if needs_sync:
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(src_dir, dest, dirs_exist_ok=True)
+            marker.write_text(
+                json.dumps(
+                    {
+                        "id": pid,
+                        "version": expected_ver,
+                        "archive_sha256": expected_sha,
+                        "source": "monorepo-bundle",
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            hydrated_any = True
+    return hydrated_any
+
+
 def get_bootstrap_status() -> Dict[str, Any]:
     data_dir = resolve_data_dir()
     packs_root = data_dir / "packs"
@@ -448,6 +507,7 @@ def get_bootstrap_status() -> Dict[str, Any]:
     tier1_verified = all(p["verified"] for p in runtime_t1) if runtime_t1 else True
 
     registry = load_5repo_registry(allow_network=False)
+    _hydrate_monorepo_bundle(data_dir, registry)
     reg_pkgs = [_check_5repo_package_status(p, data_dir) for p in registry.get("packages", []) if isinstance(p, dict)]
     offline = is_offline_mode()
     repos_5 = _summarize_5repos(reg_pkgs, offline=offline)

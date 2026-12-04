@@ -1,0 +1,17 @@
+{
+  "id": "jlcpcb_6l",
+  "name": "JLCPCB 6-Layer ENIG",
+  "region": "Global",
+  "currency": "USD",
+  "layers": [
+    6
+  ],
+  "min_trace_mm": 0.09,
+  "min_space_mm": 0.09,
+  "min_drill_mm": 0.15,
+  "base_usd": 38.0,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 180,
+    "LQFP": 270
+  }
+}

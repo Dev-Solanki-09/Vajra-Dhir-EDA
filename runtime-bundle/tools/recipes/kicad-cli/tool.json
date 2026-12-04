@@ -1,0 +1,6 @@
+{
+  "license_spdx": "GPL-3.0-or-later",
+  "upstream": "https://gitlab.com/kicad/code/kicad",
+  "version": "10.0.8",
+  "isolation": "ring2_subprocess"
+}

@@ -72,7 +72,7 @@ jobs:
           tar -czf "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz" -C dist-release "vd-${VERSION}-${{ matrix.target }}${BIN_EXT}"
           sha256sum "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz" > "dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz.sha256"
 
-      - name: Upload & attest release artifacts on tag
+      - name: Upload release artifacts on tag
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,4 +81,9 @@ jobs:
           VERSION=$(tr -d '\r\n' < VERSION)
           ASSET="dist-release/vajra-dhir-eda-v${VERSION}-${{ matrix.target }}.tar.gz"
           gh release upload "${GITHUB_REF_NAME}" "$ASSET" "${ASSET}.sha256" --clobber
-          gh attestation sign "$ASSET" --repo "${GITHUB_REPOSITORY}"
+
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
+        with:
+          subject-path: dist-release/vajra-dhir-eda-v*-${{ matrix.target }}.tar.gz
