@@ -98,36 +98,36 @@ impl MlccDeratingEngine {
         if spec.dielectric == DielectricType::C0G_NP0 {
             return Self::calculate_effective_capacitance(spec, operating_voltage_v);
         }
-        if let Some(code) = mpn {
-            if let Some(pts) = Self::lookup_mpn_dc_bias_curve(code) {
-                let frac = interpolate_curve_fraction(pts, operating_voltage_v.max(0.0));
-                let eff_c = spec.nominal_capacitance_uf * frac;
-                let derating_pct = (1.0 - frac) * 100.0;
-                let is_critical_drop = derating_pct >= 50.0;
-                let warning = if is_critical_drop {
-                    Some(format!(
-                        "CRITICAL_EE_FOOTGUN: {} collapsed by {:.1}% at {:.1}V (manufacturer DC-bias curve). Effective: {:.2}uF.",
-                        code, derating_pct, operating_voltage_v, eff_c
-                    ))
-                } else {
-                    None
-                };
-                return MlccDeratingResult {
-                    nominal_capacitance_uf: spec.nominal_capacitance_uf,
-                    operating_voltage_v,
-                    effective_capacitance_uf: eff_c,
-                    derating_percentage: derating_pct,
-                    is_critical_drop,
-                    provenance_status: ProvenanceStatus::ManufacturerCurve,
-                    formula_note: format!(
-                        "MPN({}) piecewise DC-bias curve retention={:.3}: C_eff = {:.3} uF",
-                        code.trim(),
-                        frac,
-                        eff_c
-                    ),
-                    warning,
-                };
-            }
+        if let Some(code) = mpn
+            && let Some(pts) = Self::lookup_mpn_dc_bias_curve(code)
+        {
+            let frac = interpolate_curve_fraction(pts, operating_voltage_v.max(0.0));
+            let eff_c = spec.nominal_capacitance_uf * frac;
+            let derating_pct = (1.0 - frac) * 100.0;
+            let is_critical_drop = derating_pct >= 50.0;
+            let warning = if is_critical_drop {
+                Some(format!(
+                    "CRITICAL_EE_FOOTGUN: {} collapsed by {:.1}% at {:.1}V (manufacturer DC-bias curve). Effective: {:.2}uF.",
+                    code, derating_pct, operating_voltage_v, eff_c
+                ))
+            } else {
+                None
+            };
+            return MlccDeratingResult {
+                nominal_capacitance_uf: spec.nominal_capacitance_uf,
+                operating_voltage_v,
+                effective_capacitance_uf: eff_c,
+                derating_percentage: derating_pct,
+                is_critical_drop,
+                provenance_status: ProvenanceStatus::ManufacturerCurve,
+                formula_note: format!(
+                    "MPN({}) piecewise DC-bias curve retention={:.3}: C_eff = {:.3} uF",
+                    code.trim(),
+                    frac,
+                    eff_c
+                ),
+                warning,
+            };
         }
 
         if require_manufacturer_curve {

@@ -39,7 +39,10 @@ def _get_rss_mb() -> float:
                     ("PeakPagefileUsage", ctypes.c_size_t),
                 ]
 
-            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            win_dll = getattr(ctypes, "WinDLL", None)
+            if win_dll is None:
+                return 0.0
+            kernel32 = win_dll("kernel32", use_last_error=True)
             kernel32.GetCurrentProcess.restype = wintypes.HANDLE
             proc = kernel32.GetCurrentProcess()
 
@@ -47,7 +50,7 @@ def _get_rss_mb() -> float:
             pmc.cb = ctypes.sizeof(_PMC)
             for dll_name, fn_name in (("kernel32", "K32GetProcessMemoryInfo"), ("psapi", "GetProcessMemoryInfo")):
                 try:
-                    dll = ctypes.WinDLL(dll_name, use_last_error=True)
+                    dll = win_dll(dll_name, use_last_error=True)
                     fn = getattr(dll, fn_name)
                     fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PMC), wintypes.DWORD]
                     fn.restype = wintypes.BOOL

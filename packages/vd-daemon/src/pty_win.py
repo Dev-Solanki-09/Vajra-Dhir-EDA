@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import pathlib
 import shlex
 import sys
 from typing import Any, Dict, Optional
 
+_kernel32: Any = None
 if sys.platform == "win32":
-    import ctypes
     from ctypes import wintypes
 
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -121,6 +122,18 @@ if sys.platform == "win32":
 
     _kernel32.CloseHandle.argtypes = [HANDLE]
     _kernel32.CloseHandle.restype = BOOL
+else:
+    HANDLE: Any = None
+    LPVOID: Any = None
+    SIZE_T: Any = None
+    HPCON: Any = None
+    COORD: Any = None
+    STARTUPINFOEXW: Any = None
+    PROCESS_INFORMATION: Any = None
+    PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0
+    EXTENDED_STARTUPINFO_PRESENT = 0
+    CREATE_UNICODE_ENVIRONMENT = 0
+    STARTF_USESTDHANDLES = 0
 
 
 _DEFAULT_WIN_PTY_SHELL = "cmd.exe /K chcp 65001 >nul"
@@ -196,14 +209,16 @@ class WorkspacePty:
             self._spawn_posix_pty(cols, rows)
 
     def _spawn_win_conpty(self, cols: int, rows: int) -> None:
+        win_error = getattr(ctypes, "WinError", OSError)
+        get_last_error = getattr(ctypes, "get_last_error", lambda: 0)
         in_read, in_write = HANDLE(), HANDLE()
         out_read, out_write = HANDLE(), HANDLE()
         if not _kernel32.CreatePipe(ctypes.byref(in_read), ctypes.byref(in_write), None, 0):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise win_error(get_last_error())
         if not _kernel32.CreatePipe(ctypes.byref(out_read), ctypes.byref(out_write), None, 0):
             _kernel32.CloseHandle(in_read)
             _kernel32.CloseHandle(in_write)
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise win_error(get_last_error())
 
         hpc = HPCON()
         hr = _kernel32.CreatePseudoConsole(COORD(cols, rows), in_read, out_write, 0, ctypes.byref(hpc))
@@ -223,7 +238,7 @@ class WorkspacePty:
             _kernel32.CloseHandle(out_write)
             _kernel32.CloseHandle(in_write)
             _kernel32.CloseHandle(out_read)
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise win_error(get_last_error())
 
         # On 64-bit Windows, hpcon is passed directly as lpValue handle value
         if not _kernel32.UpdateProcThreadAttribute(
@@ -241,7 +256,7 @@ class WorkspacePty:
             _kernel32.CloseHandle(out_write)
             _kernel32.CloseHandle(in_write)
             _kernel32.CloseHandle(out_read)
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise win_error(get_last_error())
 
         si = STARTUPINFOEXW()
         si.StartupInfo.cb = ctypes.sizeof(STARTUPINFOEXW)
@@ -272,11 +287,11 @@ class WorkspacePty:
         _kernel32.CloseHandle(in_read)
         _kernel32.CloseHandle(out_write)
         if not ok:
-            err = ctypes.get_last_error()
+            err = get_last_error()
             _kernel32.ClosePseudoConsole(hpc)
             _kernel32.CloseHandle(in_write)
             _kernel32.CloseHandle(out_read)
-            raise ctypes.WinError(err)
+            raise win_error(err)
 
         self._hpc = hpc
         self._in_write = in_write

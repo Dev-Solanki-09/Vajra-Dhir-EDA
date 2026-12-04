@@ -201,7 +201,7 @@ def handle_calc_post(handler: Any, path: str, req: Dict[str, Any], *, mod_cache:
             return True
 
         sig_names: list[str] = []
-        candidates: dict[str, list[str]] = {}
+        pinmux_candidates: dict[str, list[str]] = {}
         sig_meta: dict[str, tuple[str, str]] = {}
         for s in requested_signals:
             sig_name = str(s.get("signal", ""))
@@ -209,10 +209,10 @@ def handle_calc_post(handler: Any, path: str, req: Dict[str, Any], *, mod_cache:
             default_pin, mode = canonical_map.get(periph, ("PA0", "GPIO"))
             cands = list(s["candidates"]) if isinstance(s.get("candidates"), list) and s.get("candidates") else [str(s["pin"]) if s.get("pin") else default_pin]
             sig_names.append(sig_name)
-            candidates[sig_name] = cands
+            pinmux_candidates[sig_name] = cands
             sig_meta[sig_name] = (periph, mode)
 
-        mapping, unsat_core = solve_pinmux_smt(sig_names, candidates)
+        mapping, unsat_core = solve_pinmux_smt(sig_names, pinmux_candidates)
         assignments = [
             {"pin": mapping[sig], "periph": sig_meta[sig][0], "signal": sig, "mode": sig_meta[sig][1]}
             for sig in sig_names
