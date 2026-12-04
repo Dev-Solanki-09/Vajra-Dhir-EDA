@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use vd_component_kg::{MlccDeratingEngine, MlccSpec, ProvenanceStatus};
 use vd_ir::model::*;
 
+pub type TraceFootgunInput<'a> = (&'a str, &'a str, Vec<(i64, i64)>, bool);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FindingSeverity {
     Fatal,
@@ -378,7 +380,7 @@ impl FootgunChecker {
     /// Geometry-derived Fg05 evaluator: detects high-speed trace polylines intersecting void/split ground polygons.
     /// `traces`: `(net_name, track_id, points_nm, is_high_speed)`.
     pub fn audit_traces_over_void_zones(
-        traces: &[(&str, &str, Vec<(i64, i64)>, bool)],
+        traces: &[TraceFootgunInput<'_>],
         void_polygons: &[Vec<(i64, i64)>],
     ) -> Vec<FootgunFinding> {
         let mut out = Vec::new();

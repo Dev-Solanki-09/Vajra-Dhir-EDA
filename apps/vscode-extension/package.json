@@ -1,11 +1,11 @@
 {
   "name": "vajra-dhir-vscode",
-  "displayName": "Vajra-Dhīr EDA",
+  "displayName": "Vajra-Dh\u012br EDA",
   "description": "Deterministic Hardware + Software Co-Design IDE for VS Code & VSCodium",
   "version": "0.0.7",
   "icon": "assets/logo-white.png",
   "publisher": "vajradhir",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -22,7 +22,7 @@
     "customEditors": [
       {
         "viewType": "vajradhir.pcbEditor",
-        "displayName": "Vajra-Dhīr PCB Layout (WebGPU / WebGL2)",
+        "displayName": "Vajra-Dh\u012br PCB Layout (WebGPU / WebGL2)",
         "selector": [
           {
             "filenamePattern": "*.kicad_pcb"
@@ -35,7 +35,7 @@
       },
       {
         "viewType": "vajradhir.schematicEditor",
-        "displayName": "Vajra-Dhīr Schematic Editor",
+        "displayName": "Vajra-Dh\u012br Schematic Editor",
         "selector": [
           {
             "filenamePattern": "*.kicad_sch"
@@ -50,11 +50,11 @@
     "commands": [
       {
         "command": "vajradhir.launchDoctor",
-        "title": "Vajra-Dhīr: Run Diagnostics Preflight (vd doctor)"
+        "title": "Vajra-Dh\u012br: Run Diagnostics Preflight (vd doctor)"
       },
       {
         "command": "vajradhir.verifyDesign",
-        "title": "Vajra-Dhīr: Run 9-Gate Verification"
+        "title": "Vajra-Dh\u012br: Run 9-Gate Verification"
       }
     ]
   },

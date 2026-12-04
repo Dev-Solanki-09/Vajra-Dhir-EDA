@@ -28,7 +28,7 @@ def _req(base: str, method: str, path: str, body: dict | None = None) -> tuple[i
         f"{base}{path}",
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data is not None else {},
+        headers={"X-VD-Token": "vd_test_token_local_ci_only", **({"Content-Type": "application/json"} if data is not None else {})},
     )
     try:
         with urllib.request.urlopen(r, timeout=20) as resp:
@@ -46,6 +46,7 @@ def _ws_connect(host: str, port: int, target: str) -> socket.socket:
         "Upgrade: websocket\r\n"
         "Connection: Upgrade\r\n"
         f"Sec-WebSocket-Key: {key}\r\n"
+        "X-VD-Token: vd_test_token_local_ci_only\r\n"
         "Sec-WebSocket-Version: 13\r\n\r\n"
     )
     sock.sendall(req.encode("ascii"))
@@ -106,6 +107,7 @@ def test_fs_api_traversal_and_conpty_ws() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_SESSION_TOKEN"] = "vd_test_token_local_ci_only"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],
@@ -146,7 +148,7 @@ def test_fs_api_traversal_and_conpty_ws() -> None:
 
             # Unauthenticated /ws/pty must reject 403
             try:
-                urllib.request.urlopen(f"{base}/ws/pty?token=bogus", timeout=5)
+                urllib.request.urlopen(urllib.request.Request(f"{base}/ws/pty?token=bogus", headers={"X-VD-Token": "vd_test_token_local_ci_only"}), timeout=5)
                 raise AssertionError("Expected 403 on bogus PTY token")
             except urllib.error.HTTPError as e:
                 assert e.code == 403

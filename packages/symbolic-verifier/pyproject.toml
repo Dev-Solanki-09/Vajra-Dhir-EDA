@@ -3,7 +3,7 @@ name = "vajra-dhir-symbolic-verifier"
 version = "0.0.7"
 description = "Vajra-Dhīr Neuro-Symbolic Verification Engine (Z3 SMT, SymPy & Pint)"
 requires-python = ">=3.14,<3.15"
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-only" }
 dependencies = [
     "z3-solver>=4.14.0",
     "sympy>=1.13.3",

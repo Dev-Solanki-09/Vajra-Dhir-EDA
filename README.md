@@ -13,7 +13,7 @@
   <a href="https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/actions/workflows/ci-cross-platform-matrix.yml">
     <img src="https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/actions/workflows/ci-cross-platform-matrix.yml/badge.svg" alt="3-OS Qualification Matrix">
   </a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0%20(%2B%20MIT%20Ring--1)-10B981.svg" alt="License: Apache-2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-10B981.svg" alt="License: AGPL-3.0-only"></a>
   <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Status-Pre--Alpha%20·%20Milestone%201%20(v0.0.7)-3B82F6.svg" alt="Pre-Alpha Milestone 1 (v0.0.7)"></a>
   <a href="#project-status--radical-transparency"><img src="https://img.shields.io/badge/Hardware-0%2F3%20Physically%20Fabricated-F59E0B.svg" alt="Hardware: 0/3 Physically Fabricated"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/DCO-Signed--off--by-8B5CF6.svg" alt="DCO Required"></a>
@@ -59,7 +59,7 @@ node scripts/launch.mjs --offline
 | **Canonical `HW-IR` Schema** | **Schema-Verified (`SQLite WAL`)** | [`packages/hw-ir/schema/001_init.sql`](packages/hw-ir/schema/001_init.sql), [`packages/hw-ir/schema/002_manual_perfection.sql`](packages/hw-ir/schema/002_manual_perfection.sql), [`packages/hw-ir/schema/003_pec_ir.sql`](packages/hw-ir/schema/003_pec_ir.sql) |
 | **Protocols & Security Model** | **Schema-Validated** | [`schemas/mcp-v2-12verbs.json`](schemas/mcp-v2-12verbs.json), [`schemas/worker_contract.v1.json`](schemas/worker_contract.v1.json), [`schemas/hw-plugin.v1.json`](schemas/hw-plugin.v1.json), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
 | **Release Readiness (`v0.0.7`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
-| **License & Acknowledgments** | **Apache-2.0 (+ Permissive Core Crates)** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
+| **License & Acknowledgments** | **AGPL-3.0-only** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
 
 ### What Works Today vs. Roadmap ([`capabilities.json`](capabilities.json))
 
@@ -168,5 +168,5 @@ We welcome **Rust systems engineers, mixed-signal PCB designers, KiCad/atopile p
 
 ## License & Isolation Policy
 
-- **Repository License:** Apache License, Version 2.0 (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+- **Repository License:** GNU Affero General Public License v3.0 (`AGPL-3.0-only`, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
 - **Ring 2 External Engines:** GPLv2/GPLv3 tools (`KiCad`, `openEMS`, `ElmerFEM`, `CalculiX`, `IIC-OSIC-TOOLS`, etc.) execute strictly as isolated OS processes or zero-egress OCI containers (`--network=none`; optional `gVisor runsc` on Linux, VM-backed OCI on Windows/macOS, failing closed if unavailable)—never linked into Ring 1 permissive code. AGPL dependencies, `EUPL-1.2` `surfer` in Ring 1, and non-commercial ML checkpoints are strictly excluded from core.

@@ -71,6 +71,7 @@ def test_daemon_3d_endpoints_and_step_streaming() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_SESSION_TOKEN"] = "vd_test_token_local_ci_only"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],
@@ -82,7 +83,7 @@ def test_daemon_3d_endpoints_and_step_streaming() -> None:
         try:
             for _ in range(80):
                 try:
-                    with urllib.request.urlopen(f"{base}/api/v1/health", timeout=2) as r:
+                    with urllib.request.urlopen(urllib.request.Request(f"{base}/api/v1/health", headers={"X-VD-Token": "vd_test_token_local_ci_only"}), timeout=2) as r:
                         if r.status == 200:
                             break
                 except Exception:
@@ -90,13 +91,13 @@ def test_daemon_3d_endpoints_and_step_streaming() -> None:
             else:
                 raise TimeoutError("Daemon failed to start")
 
-            with urllib.request.urlopen(f"{base}/api/v1/3d/board-mesh", timeout=15) as r:
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/api/v1/3d/board-mesh", headers={"X-VD-Token": "vd_test_token_local_ci_only"}), timeout=15) as r:
                 assert r.status == 200
                 mesh_data = json.loads(r.read().decode("utf-8"))
 
             # Path traversal / invalid SHA rejection
             try:
-                urllib.request.urlopen(f"{base}/api/v1/3d/step/not-a-valid-sha", timeout=5)
+                urllib.request.urlopen(urllib.request.Request(f"{base}/api/v1/3d/step/not-a-valid-sha", headers={"X-VD-Token": "vd_test_token_local_ci_only"}), timeout=5)
                 raise AssertionError("Expected HTTP 404 on invalid STEP SHA")
             except urllib.error.HTTPError as e:
                 assert e.code == 404
@@ -107,7 +108,7 @@ def test_daemon_3d_endpoints_and_step_streaming() -> None:
             assert len(step_comps) >= 5, f"Expected resolved STEP URLs: {mesh_data['components']}"
 
             first_step_url = step_comps[0]["step_url"]
-            with urllib.request.urlopen(f"{base}{first_step_url}", timeout=15) as r:
+            with urllib.request.urlopen(urllib.request.Request(f"{base}{first_step_url}", headers={"X-VD-Token": "vd_test_token_local_ci_only"}), timeout=15) as r:
                 assert r.status == 200
                 step_bytes = r.read()
             assert b"ISO-10303-21;" in step_bytes[:256], "Expected valid STEP AP214/AP242 header"

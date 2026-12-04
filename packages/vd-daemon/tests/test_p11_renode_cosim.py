@@ -29,7 +29,7 @@ def _req(base: str, method: str, path: str, body: dict | None = None) -> tuple[i
         f"{base}{path}",
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data is not None else {},
+        headers={"X-VD-Token": "vd_test_token_local_ci_only", **({"Content-Type": "application/json"} if data is not None else {})},
     )
     try:
         with urllib.request.urlopen(r, timeout=60) as resp:
@@ -46,6 +46,7 @@ def test_p11_4case_cosim_suite_lockstep_and_fixes() -> None:
         shutil.copytree("fixtures/golden-buck-mcu", proj)
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_SESSION_TOKEN"] = "vd_test_token_local_ci_only"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],

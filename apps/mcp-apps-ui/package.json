@@ -1,9 +1,9 @@
 {
   "name": "@vajradhir/mcp-apps-ui",
   "version": "0.0.7",
-  "description": "Vajra-Dhīr Portable MCP Apps (ui://) & Silicon Darkroom Viewports",
+  "description": "Vajra-Dh\u012br Portable MCP Apps (ui://) & Silicon Darkroom Viewports",
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -2,7 +2,7 @@
 name = "vajra-dhir-tauri-shell"
 version = "0.0.7"
 edition = "2024"
-license = "Apache-2.0"
+license = "AGPL-3.0-only"
 description = "Tauri v2 loopback desktop wrapper for Vajra-Dhir EDA"
 
 [build-dependencies]

@@ -2,7 +2,7 @@
   "name": "@vajradhir/webgpu-cad-engine",
   "version": "0.0.7",
   "type": "module",
-  "description": "High-performance WebGPU 2D/3D PCB canvas renderer with WebGL2 and Canvas2D fallback for Vajra-Dhīr EDA",
+  "description": "High-performance WebGPU 2D/3D PCB canvas renderer with WebGL2 and Canvas2D fallback for Vajra-Dh\u012br EDA",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -11,7 +11,7 @@
       "default": "./dist/index.js"
     }
   },
-  "license": "MIT OR Apache-2.0",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "build": "tsc",
     "test": "tsc && node --test tests/*.test.mjs"

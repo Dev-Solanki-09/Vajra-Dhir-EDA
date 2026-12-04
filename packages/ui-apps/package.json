@@ -3,6 +3,6 @@
   "version": "0.0.7",
   "type": "module",
   "private": true,
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "description": "Portable MCP UI Apps for SPICE Waveforms, Smith Charts & 3D WebGPU Inspection"
 }

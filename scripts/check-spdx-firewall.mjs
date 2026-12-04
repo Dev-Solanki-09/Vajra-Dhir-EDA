@@ -2,13 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const FORBIDDEN_LICENSES = new Set([
-  "AGPL-3.0-only",
-  "AGPL-3.0-or-later",
-  "AGPL-1.0-only",
-  "AGPL-1.0-or-later",
   "GPL-2.0-only",
-  "GPL-3.0-only",
-  "GPL-3.0-or-later",
   "EUPL-1.2",
   "SSPL-1.0",
   "CC-BY-NC-4.0",

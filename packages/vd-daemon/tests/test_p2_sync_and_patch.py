@@ -29,6 +29,7 @@ def test_p2_kicad_sync_and_patch_persistence() -> None:
         db_dir = tmp / "db"
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(db_dir)
+        env["VD_SESSION_TOKEN"] = "vd_test_token_local_ci_only"
 
         proc = subprocess.Popen(
             [sys.executable, "-m", "packages.vd-daemon.src.daemon", str(port)]
@@ -46,7 +47,7 @@ def test_p2_kicad_sync_and_patch_persistence() -> None:
                 f"{base}{path}",
                 data=data,
                 method=method,
-                headers={"Content-Type": "application/json"} if data is not None else {},
+                headers={"X-VD-Token": "vd_test_token_local_ci_only", **({"Content-Type": "application/json"} if data is not None else {})},
             )
             try:
                 with urllib.request.urlopen(r, timeout=60) as resp:

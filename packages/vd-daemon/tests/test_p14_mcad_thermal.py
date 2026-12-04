@@ -29,7 +29,7 @@ def _req(base: str, method: str, path: str, body: dict | None = None, timeout: i
         f"{base}{path}",
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data is not None else {},
+        headers={"X-VD-Token": "vd_test_token_local_ci_only", **({"Content-Type": "application/json"} if data is not None else {})},
     )
     try:
         with urllib.request.urlopen(r, timeout=timeout) as resp:
@@ -49,6 +49,7 @@ def test_p14_cadquery_enclosure_clash_and_elmer_thermal_fem() -> None:
 
         env = dict(os.environ)
         env["VD_DB_DIR"] = str(tmp / "db")
+        env["VD_SESSION_TOKEN"] = "vd_test_token_local_ci_only"
 
         proc = subprocess.Popen(
             [sys.executable, "packages/vd-daemon/src/daemon.py", str(port)],

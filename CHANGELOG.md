@@ -3,8 +3,6 @@
 All notable changes to Vajra-Dhīr EDA will be documented in this file.
 The format is based on Keep a Changelog.
 
-## [Unreleased]
-
 ## [0.0.7] - 2026-12-04
 
 ### Added
@@ -18,6 +16,7 @@ The format is based on Keep a Changelog.
 - **Workstation Ergonomics & Accessibility (`ScrubInput.tsx`, `StudioDrawerRail.tsx`, `dataProvenance.ts`):** Added synchronous window-level pointer drag tracking in `ScrubInput`, `aria-pressed` state attributes on outliner lock/visibility controls, and 6-state data provenance isolation.
 
 ### Changed
+- **Relicense Monorepo to `AGPL-3.0-only` (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`, `README.md`):** Updated the repository license to GNU Affero General Public License v3.0 (`AGPL-3.0-only`) across root and workspace manifests.
 - **Schema Unification & Repository Hygiene (`0004_unify.sql`, `.editorconfig`, `.github/dependabot.yml`, `.gitignore`):** Unified SQLite HW-IR migrations, added `.editorconfig`, Dependabot config, and feature-request form, and excluded generated `graphify-out/` artifacts from Git tracking.
 
 ## [0.0.6] - 2026-11-28

@@ -11,8 +11,8 @@ Derived from [AGENTS.md](AGENTS.md), [Cargo.toml](Cargo.toml), [package.json](pa
 - Automated agents, CRDT peers, and compilers MUST NEVER mutate rows marked `locked = 1` (`KERNEL_LOCK_VIOLATION`).
 
 ## 3. License & Artifact Isolation
-- Ring 1 packages (`packages/*`, `apps/*`) MUST remain `Apache-2.0`, `MIT`, or `BSD` compatible (`node scripts/check-spdx-firewall.mjs`), with runtime exceptions documented in [docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md).
-- Never link AGPL/GPL libraries (e.g., `kibot`, `konnect`, `part-db`, `pypsa-app`, `openmodelica`) into Ring 1, commit proprietary ML weights, or commit `.pdf` files outside `docs/public-examples/`.
+- Monorepo packages (`packages/*`, `apps/*`) are licensed under `AGPL-3.0-only` (see [LICENSE](LICENSE)) and third-party dependencies MUST pass `node scripts/check-spdx-firewall.mjs` (no non-free/incompatible licenses like `CC-BY-NC-4.0`, `SSPL-1.0`, `EUPL-1.2`), with runtime exceptions documented in [docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md).
+- Never commit proprietary ML weights or `.pdf` files outside `docs/public-examples/`.
 
 ## 4. Toolchain, CVE & Security Floors
 - Toolchain targets: `wasmtime >= 51.0.0`, `react >= 19.3.1`, `node >= 26.13.1`, `typescript == 7.0.2`, Rust `1.100.0`, Python `>=3.14,<3.15` (`uv.lock`).
