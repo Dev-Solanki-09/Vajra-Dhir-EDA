@@ -26,12 +26,34 @@ function Invoke-Gate {
   }
 }
 
+function Get-WorkspaceStateHash {
+  $prevEnc = [Console]::OutputEncoding
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+  try {
+    $statusLines = (& git status --porcelain) | Where-Object { $_ -and $_ -notmatch '^\?\?\s+(\.verify-stamp\.json|\.verify-last\.log)$' }
+    $status = ($statusLines -join "`n").TrimEnd("`r", "`n")
+    $diff = ((& git diff) -join "`n").TrimEnd("`r", "`n")
+  } finally {
+    [Console]::OutputEncoding = $prevEnc
+  }
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes("$status`n$diff")
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant()
+  } finally {
+    $sha.Dispose()
+  }
+}
+
 try {
+  $preHash = Get-WorkspaceStateHash
+
   # 1. Structural invariant rules (ast-grep)
   Invoke-Gate 'ast-grep scan' { ast-grep scan }
 
   # 2. Linters & static security/license firewalls
   Invoke-Gate 'ruff check packages' { python -m ruff check packages }
+  Invoke-Gate 'mypy daemon src' { python -m mypy packages/vd-daemon/src --ignore-missing-imports }
   Invoke-Gate 'spdx firewall' { node scripts/check-spdx-firewall.mjs }
   Invoke-Gate 'secrets and paths audit' { python scripts/audit-secrets-and-paths.py }
 
@@ -46,25 +68,17 @@ try {
   }
   Invoke-Gate 'pytest symbolic-verifier' { python -m pytest packages/symbolic-verifier -q }
 
-  $prevEnc = [Console]::OutputEncoding
-  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-  try {
-    $statusLines = (& git status --porcelain) | Where-Object { $_ -and $_ -notmatch '^\?\?\s+(\.verify-stamp\.json|\.verify-last\.log)$' }
-    $status = ($statusLines -join "`n").TrimEnd("`r", "`n")
-    $diff = ((& git diff) -join "`n").TrimEnd("`r", "`n")
-  } finally {
-    [Console]::OutputEncoding = $prevEnc
+  $hash = Get-WorkspaceStateHash
+  if ($hash -ne $preHash) {
+    Write-Output "VERIFY: FAIL (workspace files mutated while verification ran; re-run scripts/verify.ps1)"
+    exit 1
   }
-  $bytes = [System.Text.Encoding]::UTF8.GetBytes("$status`n$diff")
-  $sha = [System.Security.Cryptography.SHA256]::Create()
-  $hash = ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant()
-  $sha.Dispose()
 
   $stampJson = @{ hash = $hash; timestamp = (Get-Date -Format 'o'); passed = $true } | ConvertTo-Json -Compress
   $utf8NoBom = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText((Join-Path $RepoRoot '.verify-stamp.json'), $stampJson, $utf8NoBom)
 
-  Write-Output "VERIFY: PASS (7 gates; log: .verify-last.log)"
+  Write-Output "VERIFY: PASS (8 gates; log: .verify-last.log)"
 } finally {
   if ((Get-Location).Path -eq $RepoRoot) {
     Pop-Location
