@@ -200,6 +200,8 @@ def dispatch_mcp_tool(
         from acp_orchestrator import check_agent_role_capability
 
     role_arg = args.get("agent_role") or args.get("_agent_role")
+    if role_arg is None and name == "hw_discover":
+        role_arg = "datasheet_researcher"
     denial = check_agent_role_capability(
         str(role_arg) if role_arg is not None else None,
         verb=name,

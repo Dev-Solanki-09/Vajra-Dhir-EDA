@@ -285,7 +285,7 @@ def audit_hw_ir_database(db_conn: sqlite3.Connection) -> List[FootgunViolation]:
         f"SELECT id, name, signal_role, nominal_voltage_v FROM nets WHERE 1=1{del_cond}"
     ).fetchall()
 
-    for cid, ref, val, mpn, fp_ref, p_json in comp_rows:
+    for cid, ref, _val, mpn, fp_ref, p_json in comp_rows:
         ref_s = str(ref or "")
         fp_s = str(fp_ref or "")
         try:

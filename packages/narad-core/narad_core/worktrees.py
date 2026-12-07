@@ -20,19 +20,22 @@ def create_worktree_snapshot(
     main_db: pathlib.Path,
     worktrees_root: pathlib.Path,
     thread_id: str,
+    src_con: sqlite3.Connection | None = None,
 ) -> Dict[str, Any]:
     safe_tid = _SAFE_TID_RE.sub("-", thread_id.strip()) or "thread-0"
     wt_dir = pathlib.Path(worktrees_root) / safe_tid
     wt_dir.mkdir(parents=True, exist_ok=True)
     wt_db = wt_dir / "board.vd.db"
-    # Use SQLite online backup API so WAL state is cleanly snapshotted
-    src_con = sqlite3.connect(str(main_db))
+    # Use SQLite online backup API on the active connection when provided to avoid same-process lock contention
+    owned_src = src_con is None
+    active_src = src_con if src_con is not None else sqlite3.connect(str(main_db))
     dst_con = sqlite3.connect(str(wt_db))
     try:
-        src_con.backup(dst_con)
+        active_src.backup(dst_con)
     finally:
         dst_con.close()
-        src_con.close()
+        if owned_src:
+            active_src.close()
     return {"thread_id": safe_tid, "dir": wt_dir, "db_path": wt_db}
 
 

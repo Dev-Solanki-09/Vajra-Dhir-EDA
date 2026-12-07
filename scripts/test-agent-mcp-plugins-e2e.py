@@ -27,9 +27,11 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
-def _req(base: str, method: str, path: str, body=None, timeout: int = 30):
+def _req(base: str, method: str, path: str, body=None, timeout: int = 30, token: str = ""):
     data = json.dumps(body).encode("utf-8") if body is not None else None
     headers = {"Content-Type": "application/json"} if body is not None else {}
+    if token:
+        headers["X-VD-Token"] = token
     req = urllib.request.Request(f"{base}{path}", data=data, method=method, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, json.loads(r.read().decode("utf-8"))
@@ -71,10 +73,12 @@ def main() -> None:
         for f in (ROOT / "fixtures" / "golden-buck-mcu").glob("golden-buck-mcu.*"):
             (proj_dir / f.name).write_bytes(f.read_bytes())
 
+        tok = "e2e-mcp-plugin-token"
         env = os.environ.copy()
         env["VD_DB_DIR"] = str(tmp / "db")
         env["VD_DATA_DIR"] = str(tmp / "runtime")
         env["VD_OFFLINE"] = "1"
+        env["VD_SESSION_TOKEN"] = tok
         proc = subprocess.Popen(
             [sys.executable, str(DAEMON_SCRIPT), "--port", str(port), "--project-dir", str(proj_dir)],
             cwd=str(ROOT),
@@ -92,11 +96,11 @@ def main() -> None:
                 except Exception:
                     time.sleep(0.25)
 
-            c, sk = _req(base, "GET", "/api/v1/agent/skills")
+            c, sk = _req(base, "GET", "/api/v1/agent/skills", token=tok)
             assert c == 200 and sk.get("skills_write_approval") is True and len(sk.get("skills") or []) >= 6
-            c, prov = _req(base, "GET", "/api/v1/agent/providers")
+            c, prov = _req(base, "GET", "/api/v1/agent/providers", token=tok)
             assert c == 200 and prov["settings"]["memory_write_approval"] is True
-            c, plug = _req(base, "GET", "/api/v1/plugins")
+            c, plug = _req(base, "GET", "/api/v1/plugins", token=tok)
             assert c == 200 and len(plug.get("plugins") or []) >= 1
             print(f"[3/3] Live daemon OWASP defaults, {len(sk['skills'])} skills & {len(plug['plugins'])} plugins verified!")
         finally:

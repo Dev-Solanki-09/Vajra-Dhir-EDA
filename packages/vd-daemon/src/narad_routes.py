@@ -86,7 +86,7 @@ def handle_narad_post(handler: Any, path: str, req: Dict[str, Any], con: sqlite3
         if not db_file:
             _send_json(handler, 400, {"ok": False, "error": "On-disk SQLite DB required for worktree snapshot"})
             return True
-        wt = create_worktree_snapshot(main_db=pathlib.Path(db_file), worktrees_root=_WORKTREE_ROOT, thread_id=tid)
+        wt = create_worktree_snapshot(main_db=pathlib.Path(db_file), worktrees_root=_WORKTREE_ROOT, thread_id=tid, src_con=db_con)
         _WORKTREE_REGISTRY[wt["thread_id"]] = str(wt["db_path"])
         broadcast_ws_event({"type": "NARAD_EVENT", "event": "worktree_created", "thread_id": wt["thread_id"]})
         _send_json(handler, 200, {"ok": True, "thread_id": wt["thread_id"], "db_path": str(wt["db_path"])})
