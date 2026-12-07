@@ -571,6 +571,17 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                 "rev_id": pre_rev,
                 "violet_ghost": {"ops": ops, "origin_pane_id": origin_pane_id, "reason": msg},
             }
+        except Exception as exc:
+            if con.in_transaction:
+                con.rollback()
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+            con.commit()
+            return 400, {
+                "applied": False,
+                "error_code": "INVALID_TX_OP",
+                "message": str(exc),
+                "rev_id": pre_rev,
+            }
 
         # Tier-2 heavy file write-through off request critical path (unless sync_now=True)
         if sync_ops:

@@ -14,6 +14,8 @@ def reset_actor_ctx(con: Optional[sqlite3.Connection]) -> None:
     if con is None:
         return
     try:
+        if con.in_transaction:
+            con.rollback()
         con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
         con.commit()
     except sqlite3.Error:

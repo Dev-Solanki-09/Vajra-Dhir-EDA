@@ -34,7 +34,7 @@ try:
     invalid_approvals = 0
     tbl = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='revision_approvals'").fetchone()
     if tbl:
-        invalid_approvals = con.execute("SELECT COUNT(*) FROM revision_approvals WHERE status = 'active' AND rev_id < (SELECT rev_lamport FROM projects LIMIT 1)").fetchone()[0]
+        invalid_approvals = con.execute("SELECT COUNT(*) FROM revision_approvals WHERE status IN ('pending', 'accepted') AND rev_id < (SELECT rev_lamport FROM projects LIMIT 1)").fetchone()[0]
     if stale_waivers > 0:
         out["veto"] = True
         out["veto_reasons"].append(f"{stale_waivers} DRC waiver(s) invalidated by geometry change")

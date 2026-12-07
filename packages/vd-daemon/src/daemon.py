@@ -219,12 +219,18 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                 include_cors=True,
             )
             return None
-        body = self.rfile.read(length) if length > 0 else b"{}"
-        try:
-            parsed = json.loads(body.decode("utf-8")) if body else {}
-            return parsed if isinstance(parsed, dict) else {}
-        except Exception:
+        body = self.rfile.read(length) if length > 0 else b""
+        if not body:
             return {}
+        try:
+            parsed = json.loads(body.decode("utf-8"))
+        except Exception:
+            self._send_security_error(400, "INVALID_JSON", "Malformed JSON request body", include_cors=True)
+            return None
+        if not isinstance(parsed, dict):
+            self._send_security_error(400, "INVALID_JSON", "JSON request body must be an object", include_cors=True)
+            return None
+        return parsed
 
     def _send_cors(self) -> None:
         send_cors(self, PORT)

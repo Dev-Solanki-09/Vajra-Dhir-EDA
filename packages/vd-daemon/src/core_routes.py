@@ -576,16 +576,31 @@ def handle_core_post(
             err_msg = str(e)
             code = "KERNEL_LOCK_VIOLATION" if "KERNEL_LOCK_VIOLATION" in err_msg else "DB_INTEGRITY_ERROR"
             _send_json_raw(handler, 409 if code == "KERNEL_LOCK_VIOLATION" else 400, {"applied": False, "patch_id": "", "new_lamport": 0, "error_code": code, "message": err_msg})
+        except Exception as e:
+            with db_lock:
+                if handler.con.in_transaction:
+                    handler.con.rollback()
+                handler.con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+                handler.con.commit()
+            _send_json_raw(handler, 400, {"applied": False, "patch_id": "", "new_lamport": 0, "error_code": "INVALID_PATCH_OP", "message": str(e)})
         return True
 
     if path in ("/api/v1/agent-simulate-move", "/api/agent-simulate-move"):
         hdrs = getattr(handler, "headers", None)
         idem_key = str((hdrs.get("Idempotency-Key") if hdrs is not None else None) or req.get("idempotency_key") or "").strip()
+        body_hash = hashlib.sha256(json.dumps(req, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest() if idem_key else ""
         if idem_key:
             with _IDEMPOTENCY_LOCK:
                 cached = _IDEMPOTENCY_CACHE.get((path, idem_key))
             if cached is not None:
-                _send_json_raw(handler, cached[0], cached[1])
+                if cached[0] != body_hash:
+                    _send_json_raw(
+                        handler,
+                        409,
+                        {"applied": False, "error_code": "IDEMPOTENCY_KEY_CONFLICT", "message": "Idempotency-Key reused with different request payload"},
+                    )
+                    return True
+                _send_json_raw(handler, cached[1], cached[2])
                 return True
         sim_cid, dx, dy = req.get("component_id"), req.get("dx_nm", 0), req.get("dy_nm", 0)
         cur = handler.con.cursor()
@@ -612,7 +627,7 @@ def handle_core_post(
             handler.con.commit()
         if idem_key:
             with _IDEMPOTENCY_LOCK:
-                _IDEMPOTENCY_CACHE[(path, idem_key)] = (resp_status, resp_body)
+                _IDEMPOTENCY_CACHE[(path, idem_key)] = (body_hash, resp_status, resp_body)
                 while len(_IDEMPOTENCY_CACHE) > 2048:
                     _IDEMPOTENCY_CACHE.popitem(last=False)
         _send_json_raw(handler, resp_status, resp_body)
