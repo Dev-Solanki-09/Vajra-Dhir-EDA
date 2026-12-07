@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/sim-worker",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "In-browser ngspice WASM Web Worker engine (MIT eecircuit-engine) with timeout termination and convergence recovery ladder",

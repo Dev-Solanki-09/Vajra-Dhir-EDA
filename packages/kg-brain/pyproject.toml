@@ -1,6 +1,6 @@
 [project]
 name = "vajra-dhir-kg-brain"
-version = "0.0.7"
+version = "0.0.8"
 description = "Vajra-Dhīr Component Knowledge Graph & Zero-Trust Datasheet Quarantine"
 requires-python = ">=3.14,<3.15"
 license = { text = "AGPL-3.0-only" }

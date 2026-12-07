@@ -1,6 +1,6 @@
 [project]
 name = "vajra-dhir-standards-engine"
-version = "0.0.7"
+version = "0.0.8"
 description = "Clause-citing IEC 62368-1, IEC 60664-1, IPC-2221B, and India BIS/IS safety isolation + 2D slot-routing creepage engine"
 requires-python = ">=3.14,<3.15"
 license = { text = "AGPL-3.0-only" }

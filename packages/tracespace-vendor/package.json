@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/tracespace-vendor",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Vendored pure-MIT @tracespace packages (identify-layers, parser, plotter) for offline zero-mirror RS-274X Gerber builds"

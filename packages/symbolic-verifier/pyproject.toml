@@ -1,6 +1,6 @@
 [project]
 name = "vajra-dhir-symbolic-verifier"
-version = "0.0.7"
+version = "0.0.8"
 description = "Vajra-Dhīr Neuro-Symbolic Verification Engine (Z3 SMT, SymPy & Pint)"
 requires-python = ">=3.14,<3.15"
 license = { text = "AGPL-3.0-only" }

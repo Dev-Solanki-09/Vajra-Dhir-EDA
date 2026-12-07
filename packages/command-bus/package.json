@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/command-bus",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Unified Deterministic Command Bus enforcing the Same-Hands Law for Vajra-Dh\u012br EDA",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

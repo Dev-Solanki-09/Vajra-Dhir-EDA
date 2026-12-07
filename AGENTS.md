@@ -11,6 +11,7 @@ Read [INVARIANTS.md](INVARIANTS.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECT
 
 ## Build, Lint & Test Commands
 - **Deterministic Gate (required before claiming done):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1`
+- **Truth Gate (releases / milestones):** `python scripts/verify-truth.py` (writes `.vd-cache/truth-stamp.json` only after 7 live suites pass)
 - **Structural Rules:** `ast-grep scan` (`.ast-grep/rules/` via `sgconfig.yml`)
 - **Security & License:** `node scripts/check-spdx-firewall.mjs`; `python scripts/audit-secrets-and-paths.py`; `python scripts/check-links.py`
 - **Frontend Build / Typecheck:** `pnpm --filter @vajradhir/workstation exec tsc --noEmit`; `pnpm --filter @vajradhir/workstation build`

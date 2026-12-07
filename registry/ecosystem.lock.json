@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "lockfile_kind": "ecosystem.lock.json",
   "generated_utc": "2026-11-28T03:30:00Z",
-  "app_version_floor": "0.0.7",
+  "app_version_floor": "0.0.8",
   "release_tag": "v1.0.0",
   "rollback_policy": {
     "allow_downgrade_with_pin": true,

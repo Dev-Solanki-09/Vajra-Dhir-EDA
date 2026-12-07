@@ -14,7 +14,7 @@
     <img src="https://github.com/Dev-Solanki-09/Vajra-Dhir-EDA/actions/workflows/ci-cross-platform-matrix.yml/badge.svg" alt="3-OS Qualification Matrix">
   </a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-10B981.svg" alt="License: AGPL-3.0-only"></a>
-  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Status-Pre--Alpha%20·%20Milestone%201%20(v0.0.7)-3B82F6.svg" alt="Pre-Alpha Milestone 1 (v0.0.7)"></a>
+  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Status-Pre--Alpha%20·%20Milestone%201%20(v0.0.8)-3B82F6.svg" alt="Pre-Alpha Milestone 1 (v0.0.8)"></a>
   <a href="#project-status--radical-transparency"><img src="https://img.shields.io/badge/Hardware-0%2F3%20Physically%20Fabricated-F59E0B.svg" alt="Hardware: 0/3 Physically Fabricated"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/DCO-Signed--off--by-8B5CF6.svg" alt="DCO Required"></a>
 </p>
@@ -55,15 +55,15 @@ node scripts/launch.mjs --offline
 
 | Layer | Current Status | Verifiable Artifacts in This Repo |
 |---|---|---|
-| **Architecture Overview (`v0.0.7`)** | **Pre-Alpha · Active Schema Development (0/3 Fabricated)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| **Architecture Overview (`v0.0.8`)** | **Pre-Alpha · Active Schema Development (0/3 Fabricated)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | **Canonical `HW-IR` Schema** | **Schema-Verified (`SQLite WAL`)** | [`packages/hw-ir/schema/001_init.sql`](packages/hw-ir/schema/001_init.sql), [`packages/hw-ir/schema/002_manual_perfection.sql`](packages/hw-ir/schema/002_manual_perfection.sql), [`packages/hw-ir/schema/003_pec_ir.sql`](packages/hw-ir/schema/003_pec_ir.sql) |
 | **Protocols & Security Model** | **Schema-Validated** | [`schemas/mcp-v2-12verbs.json`](schemas/mcp-v2-12verbs.json), [`schemas/worker_contract.v1.json`](schemas/worker_contract.v1.json), [`schemas/hw-plugin.v1.json`](schemas/hw-plugin.v1.json), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
-| **Release Readiness (`v0.0.7`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
+| **Release Readiness (`v0.0.8`)** | **Software Reference Blueprints (0/3 Physically Fabricated · Human Signoff Pending)** | [`capabilities.json`](capabilities.json), [`docs/FUTURE_VISION.md`](docs/FUTURE_VISION.md), [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) |
 | **License & Acknowledgments** | **AGPL-3.0-only** | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`docs/ACKNOWLEDGMENTS.md`](docs/ACKNOWLEDGMENTS.md), [`docs/LICENSE_EXCEPTIONS.md`](docs/LICENSE_EXCEPTIONS.md) |
 
 ### What Works Today vs. Roadmap ([`capabilities.json`](capabilities.json))
 
-| Status | Verified Capabilities (`v0.0.7`) | Source / Truth Reference |
+| Status | Verified Capabilities (`v0.0.8`) | Source / Truth Reference |
 | :--- | :--- | :--- |
 | **Works Now** | Deterministic SQLite `i64` nm database + fail-closed human placement locks, plain-text `vajra.toml` + `locks.toml` git truth, `Z3` pinmux & `SymPy`/`Pint` physics audits, `UNKNOWN != SAFE` evidence gating, IEC/IPC/BIS slot-creepage calculator, circuit-graph SPICE compiler + `ngspice`/WASM worker, encrypted `scrypt`+AES-GCM vault, independent child-process auditor, `vajra-bench` Suites A–E qualification, and 5-repo verified bootstrapper. | [`docs/SAFETY_CODE_WALKTHROUGH.md`](docs/SAFETY_CODE_WALKTHROUGH.md), [`capabilities.json`](capabilities.json) |
 | **Partial** | Lossless KiCad 10 `.kicad_sch` / `.kicad_pcb` sync works offline (live NNG socket requires KiCad 10+); Rust SA placer works offline (autorouting requires native `KiCadRoutingTools`); Hermes agent offline planner works locally (cloud models opt-in BYOK); Tauri v2 desktop wrapper builds in CI/online environments. | [`packages/vd-daemon/src/router_worker.py`](packages/vd-daemon/src/router_worker.py), [`apps/tauri-shell`](apps/tauri-shell) |

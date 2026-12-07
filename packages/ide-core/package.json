@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/ide-core",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "Deep hardware IDE integration core for Monaco, xterm.js, and ConPTY/PTY grounded in cloned upstream references",

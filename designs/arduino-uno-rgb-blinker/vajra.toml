@@ -1,0 +1,8 @@
+schema_version = 1
+
+[project]
+id = "arduino-uno-rgb-blinker"
+name = "arduino-uno-rgb-blinker"
+rev_lamport = 1
+current_gate = "G3_SCHEMATIC_LAYOUT"
+dlp_class = "PUBLIC_REFERENCE"

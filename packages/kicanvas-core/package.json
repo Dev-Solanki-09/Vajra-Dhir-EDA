@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/kicanvas-core",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "Extracted MIT-licensed KiCanvas TypeScript/WebGL2+Canvas2D schematic and PCB rendering engine for Vajra-Dhir EDA",

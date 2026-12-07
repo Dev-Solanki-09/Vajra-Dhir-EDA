@@ -1,6 +1,6 @@
 {
   "name": "@vajradhir/arch-core",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "System architecture, composite SBC/module catalog, power-budget solver, electrical mismatch checker, and system.yaml sync engine for xyflow",

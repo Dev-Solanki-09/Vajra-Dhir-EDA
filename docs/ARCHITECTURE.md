@@ -1,4 +1,4 @@
-# Architecture Overview — Vajra-Dhīr EDA (`v0.0.7`)
+# Architecture Overview — Vajra-Dhīr EDA (`v0.0.8`)
 
 Vajra-Dhīr EDA is a local-first hardware and firmware co-design workspace combining a Rust geometry/state kernel, a Python neuro-symbolic verification layer, and a browser workstation UI served strictly on `127.0.0.1:41900` (with fallback across `41900..41950` and portable `launch.bat` / `launch.command` / `launch.sh` / Tauri desktop shell entrypoints).
 

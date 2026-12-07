@@ -1,0 +1,48 @@
+// Arduino UNO R3 - 3-LED (Red, Green, Blue) Blinker
+// Pinout verified against board.kicad_sch:
+//   D9  (PB1/OC1A) -> R1 (330 ohm) -> D1 Red LED   -> GND (~9.1 mA)
+//   D10 (PB2/OC1B) -> R2 (220 ohm) -> D2 Green LED -> GND (~12.7 mA)
+//   D11 (PB3/OC2A) -> R3 (220 ohm) -> D3 Blue LED  -> GND (~8.2 mA)
+
+constexpr uint8_t PIN_LED_RED   = 9;
+constexpr uint8_t PIN_LED_GREEN = 10;
+constexpr uint8_t PIN_LED_BLUE  = 11;
+
+constexpr unsigned long STEP_MS = 400;
+
+void setup() {
+  pinMode(PIN_LED_RED, OUTPUT);
+  pinMode(PIN_LED_GREEN, OUTPUT);
+  pinMode(PIN_LED_BLUE, OUTPUT);
+
+  digitalWrite(PIN_LED_RED, LOW);
+  digitalWrite(PIN_LED_GREEN, LOW);
+  digitalWrite(PIN_LED_BLUE, LOW);
+}
+
+void loop() {
+  // Red ON
+  digitalWrite(PIN_LED_RED, HIGH);
+  delay(STEP_MS);
+  digitalWrite(PIN_LED_RED, LOW);
+
+  // Green ON
+  digitalWrite(PIN_LED_GREEN, HIGH);
+  delay(STEP_MS);
+  digitalWrite(PIN_LED_GREEN, LOW);
+
+  // Blue ON
+  digitalWrite(PIN_LED_BLUE, HIGH);
+  delay(STEP_MS);
+  digitalWrite(PIN_LED_BLUE, LOW);
+
+  // All 3 ON briefly
+  digitalWrite(PIN_LED_RED, HIGH);
+  digitalWrite(PIN_LED_GREEN, HIGH);
+  digitalWrite(PIN_LED_BLUE, HIGH);
+  delay(STEP_MS);
+  digitalWrite(PIN_LED_RED, LOW);
+  digitalWrite(PIN_LED_GREEN, LOW);
+  digitalWrite(PIN_LED_BLUE, LOW);
+  delay(200);
+}

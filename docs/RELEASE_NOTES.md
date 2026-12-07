@@ -1,12 +1,12 @@
-# Release Notes: Vajra-Dhir EDA v0.0.7
+# Release Notes: Vajra-Dhir EDA v0.0.8
 
-- **Version:** `0.0.7`
+- **Version:** `0.0.8`
 - **License:** `AGPL-3.0-only` (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`; see `NOTICE` and [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md))
 - **human_signoff:** `PENDING`
 - **release_authorized:** `false`
 - **physical_fabrication_status:** `NOT_FABRICATED_0_OF_3`
 
-## What Changed in `v0.0.7`
+## What Changed in `v0.0.8`
 
 - **P0 Security, Schema & Vault Hardening (`db_queries.py`, `evidence.py`, `approval_ledger.py`, `artifact_graph.py`, `independent_auditor.py`, `process_sandbox.py`, `agent/vault.py`, `fs_pty_routes.py`):** Enforced fail-closed schema assertions (`VD_INTERNAL_SCHEMA_ERROR`), strict `UNKNOWN != PASS` epistemic gating (`EPISTEMIC_INVARIANT_VIOLATION`), separate-process `?mode=ro` human-lock auditing, hash-chained revision-bound approvals, artifact freshness invalidation, child env secret scrubbing, OS keychain + `scrypt`/AES-GCM BYOK encryption (`keyring_available()`), and default-disabled PTY (`403 PTY_DISABLED_BY_DEFAULT`).
 - **Plain-Text Git Truth & Lossless KiCad Bridge (`git_truth.py`, `kicad_sch_compiler.py`, `kicad_bridge.py`, `003_pec_ir.sql`):** Added deterministic `vajra.toml` + `locks.toml` manifest synchronization across all 3 reference boards (`designs/*`) and `fixtures/golden-buck-mcu/`, separated PEC-IR schemas, lossless `.kicad_sch` S-expression compilation, and Channel A locked-import + via diameter fixes.
@@ -32,7 +32,7 @@ node scripts/launch.mjs --headless-check
 - Hardware reference blueprints in `designs/` are software-verified only (`0/3` physically fabricated; Gate-8 human signoff required before fab).
 - Full Rust compilation and `cargo test --workspace` require Linux/macOS CI or local C++ build tools (`link.exe` on Windows); `cargo metadata --locked --format-version 1` passes offline.
 
-## Locked Artifact Digests (`v0.0.7` LF-Normalized SHA-256)
+## Locked Artifact Digests (`v0.0.8` LF-Normalized SHA-256)
 
 - `pnpm-lock.yaml`: `d049f18b2719b896fffb5525f65481848bbe28971b210c0111adf0801542520c`
 - `uv.lock`: `4c8257400846a384b9d5aee4e823f43720828f2efa6b6566d9a3ffc010629506`

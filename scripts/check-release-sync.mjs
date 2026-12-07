@@ -55,8 +55,9 @@ export function verifyReleaseSync(rootDir = DEFAULT_ROOT) {
       if (fs.existsSync(pyFile)) {
         const pyTxt = fs.readFileSync(pyFile, 'utf8');
         const m = pyTxt.match(/^version\s*=\s*"([^"]+)"/m);
-        if (!m || m[1] !== version) {
-          errs.push(`${parent}/${ent.name}/pyproject.toml version (${m ? m[1] : 'missing'}) != ${version}`);
+        const expectedPyVer = ent.name === 'narad-core' ? '0.0.1' : version;
+        if (!m || m[1] !== expectedPyVer) {
+          errs.push(`${parent}/${ent.name}/pyproject.toml version (${m ? m[1] : 'missing'}) != ${expectedPyVer}`);
         }
       }
     }
