@@ -317,14 +317,16 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                 pass
 
         ro_con = None
-        try:
-            if DB_PATH.is_file():
-                from board_store import get_ro_connection as _get_ro_con
-                ro_con = _get_ro_con(DB_PATH)
-        except Exception:
-            ro_con = None
-        if ro_con is not None:
-            self.con = ro_con
+        # /api/v1/kicad/events polls external edits and writes sync updates to HW-IR on file change
+        if path not in ("/api/v1/kicad/events", "/api/kicad/events"):
+            try:
+                if DB_PATH.is_file():
+                    from board_store import get_ro_connection as _get_ro_con
+                    ro_con = _get_ro_con(DB_PATH)
+            except Exception:
+                ro_con = None
+            if ro_con is not None:
+                self.con = ro_con
 
         if path in ("/api/v1/events/stream", "/api/events/stream"):
             if handle_core_get(

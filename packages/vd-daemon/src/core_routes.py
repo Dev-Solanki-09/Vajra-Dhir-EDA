@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List
 
 _IDEMPOTENCY_LOCK = threading.Lock()
-_IDEMPOTENCY_CACHE: "OrderedDict[tuple[str, str], tuple[int, Dict[str, Any]]]" = OrderedDict()
+_IDEMPOTENCY_CACHE: "OrderedDict[tuple[str, str], tuple[str, int, Dict[str, Any]]]" = OrderedDict()
 
 try:
     from .board_store import (

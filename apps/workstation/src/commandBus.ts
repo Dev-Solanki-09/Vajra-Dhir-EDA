@@ -22,7 +22,7 @@ export interface EdaCommand<TIn = unknown, TOut = unknown> {
   run: (input: TIn, actor: ActorMode) => Promise<TOut>;
 }
 
-import { BACKEND_38_MODULE_COMMANDS } from './commands/paletteRegistry';
+import { BACKEND_38_MODULE_COMMANDS } from './commands/paletteRegistry.ts';
 
 export type WorkspaceId =
   | 'schematic'

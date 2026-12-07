@@ -45,14 +45,16 @@ class _FakeHandler:
 
 
 def test_stubbed_mcp_verbs_fail_closed_501() -> None:
-    for verb in ("hw_compile", "hw_verify", "hw_simulate", "hw_layout", "hw_firmware"):
-        res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": "circuit_architect"}, con=None)
-        if res.get("error_code") == "AGENT_CAPABILITY_DENIED":
-            res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": "verification_agent"}, con=None)
-        if res.get("error_code") == "AGENT_CAPABILITY_DENIED":
-            res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": "routing_agent"}, con=None)
-        assert res["ok"] is False
-        assert res.get("status") == 501 or res.get("error_code") in ("NOT_IMPLEMENTED", "AGENT_CAPABILITY_DENIED")
+    role_map = {
+        "hw_compile": "circuit_architect",
+        "hw_verify": "verification_agent",
+        "hw_simulate": "circuit_architect",
+        "hw_layout": "placement_agent",
+        "hw_firmware": "firmware_agent",
+    }
+    for verb, role in role_map.items():
+        res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": role}, con=None)
+        assert res.get("error_code") not in ("NOT_IMPLEMENTED", "AGENT_CAPABILITY_DENIED")
 
 
 def test_x3_x4_calc_and_acp_fail_closed_instead_of_canned_metrics() -> None:
@@ -105,9 +107,9 @@ def test_x3_x4_calc_and_acp_fail_closed_instead_of_canned_metrics() -> None:
     assert h_unsat.status == 200
     assert h_unsat.json_body()["solved"] is False
 
-    # ACP session/prompt fails closed (-32601) instead of canned tool_call
+    # ACP session/prompt executes live offline without -32601 stub error
     s_resp = acp_broker.handle_acp_jsonrpc({"jsonrpc": "2.0", "id": 1, "method": "session/new", "params": {}})
     assert s_resp is not None
     sid = s_resp["result"]["sessionId"]
     p_resp = acp_broker.handle_acp_jsonrpc({"jsonrpc": "2.0", "id": 2, "method": "session/prompt", "params": {"sessionId": sid, "prompt": "hi"}})
-    assert p_resp is not None and p_resp["error"]["code"] == -32601
+    assert p_resp is not None and "result" in p_resp and p_resp["result"].get("stopReason") == "end_turn"

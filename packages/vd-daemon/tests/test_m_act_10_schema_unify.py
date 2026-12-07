@@ -27,16 +27,16 @@ def test_python_init_db_matches_rust_migrations_and_user_version(tmp_path: pathl
         for required in ("variants", "variant_overrides", "layout_rooms", "drc_waivers", "padstacks", "selection_queries", "fab_drawings", "schema_migrations"):
             assert required in tables_py, f"Missing table in Python init_db: {required}"
 
-        mig_versions = [
-            r[0] for r in con_py.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()
-        ]
-        assert mig_versions == [1, 2, 3, 4]
+        mig_versions = sorted(
+            int(r[0]) for r in con_py.execute("SELECT version FROM schema_migrations").fetchall()
+        )
+        assert mig_versions == [1, 2, 3, 4, 5]
     finally:
         con_py.close()
 
     con_rs = sqlite3.connect(":memory:")
     try:
-        for name in ("001_init.sql", "002_manual_perfection.sql", "003_pec_ir.sql", "0004_unify.sql"):
+        for name in ("001_init.sql", "002_manual_perfection.sql", "003_pec_ir.sql", "0004_unify.sql", "005_durable_control_plane.sql"):
             sql = (_ROOT / "packages" / "hw-ir" / "schema" / name).read_text(encoding="utf-8")
             con_rs.executescript(sql)
         uv_rs = con_rs.execute("PRAGMA user_version").fetchone()[0]

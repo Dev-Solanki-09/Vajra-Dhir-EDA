@@ -24,7 +24,7 @@ def test_hwir_migrations_idempotent_and_checksum_enforced(tmp_path: pathlib.Path
     con = sqlite3.connect(":memory:")
     try:
         res1 = db_queries.apply_hwir_migrations(con, schema_dir=schema_copy)
-        assert res1["applied"] == ["001", "002", "003"]
+        assert res1["applied"] == ["001", "002", "003", "0004", "005"]
         assert res1["skipped"] == []
 
         tables = {
@@ -38,7 +38,7 @@ def test_hwir_migrations_idempotent_and_checksum_enforced(tmp_path: pathlib.Path
         # Replay must be idempotent
         res2 = db_queries.apply_hwir_migrations(con, schema_dir=schema_copy)
         assert res2["applied"] == []
-        assert res2["skipped"] == ["001", "002", "003"]
+        assert res2["skipped"] == ["001", "002", "003", "0004", "005"]
 
         # Tampering with an already-applied migration must fail closed
         (schema_copy / "003_pec_ir.sql").write_text("-- tampered\n", encoding="utf-8")

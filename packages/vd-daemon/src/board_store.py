@@ -34,7 +34,7 @@ _RO_TLS = threading.local()
 
 def get_ro_connection(db_path: pathlib.Path) -> sqlite3.Connection:
     """Returns a thread-local read-only SQLite WAL connection that never blocks on DB_LOCK."""
-    cache: dict[str, sqlite3.Connection] = getattr(_RO_TLS, "conns", None)
+    cache: dict[str, sqlite3.Connection] | None = getattr(_RO_TLS, "conns", None)
     if cache is None:
         cache = {}
         _RO_TLS.conns = cache

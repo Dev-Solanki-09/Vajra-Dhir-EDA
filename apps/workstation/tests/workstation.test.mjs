@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { CLIENT_EDA_COMMANDS, WORKSPACE_TABS } from '../src/commandBus.ts';
 import { runElkSchematicLayout, BUCK_PD_SCHEMATIC_INPUT } from '../src/engines/elkLayout.ts';
 
-test('Canonical workstation keeps 18 offline EDA commands and 7 workspaces', () => {
-  assert.equal(CLIENT_EDA_COMMANDS.length, 18);
+test('Canonical workstation keeps 18 offline EDA commands, 38 backend modules, and 7 workspaces', () => {
+  const coreCommands = CLIENT_EDA_COMMANDS.filter((c) => !c.id.startsWith('mod.'));
+  const modCommands = CLIENT_EDA_COMMANDS.filter((c) => c.id.startsWith('mod.'));
+  assert.equal(coreCommands.length, 18);
+  assert.equal(modCommands.length, 38);
   assert.ok(CLIENT_EDA_COMMANDS.every((c) => c.requiresAi === false));
   assert.deepEqual(
     WORKSPACE_TABS.map((w) => w.id),

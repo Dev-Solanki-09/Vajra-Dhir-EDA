@@ -407,6 +407,7 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
                 commit_tx(
                     con,
                     {
+                        "_auth_principal": "human",
                         "origin_pane_id": "parts-library",
                         "actor_kind": "human",
                         "summary": f"Place part {placed_ref} ({part['mpn']})",

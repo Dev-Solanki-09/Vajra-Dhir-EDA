@@ -79,13 +79,19 @@ def apply_hwir_migrations(
 
     _ensure_canonical_schema_migrations(con)
 
+    boards_exists = (
+        con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='boards'").fetchone()
+        is not None
+    )
+
     candidates: List[Tuple[str, pathlib.Path]] = []
-    for entry in sorted(resolved_dir.iterdir(), key=lambda p: p.name):
-        if not entry.is_file() or entry.name == "001_init.sql":
+    for entry in resolved_dir.iterdir():
+        if not entry.is_file():
             continue
         match = _MIGRATION_FILE_RE.match(entry.name)
         if match:
             candidates.append((match.group(1), entry))
+    candidates.sort(key=lambda pair: (int(pair[0]), pair[1].name))
 
     applied: List[str] = []
     skipped: List[str] = []
@@ -108,7 +114,8 @@ def apply_hwir_migrations(
             skipped.append(version)
             continue
 
-        con.executescript(sql_bytes.decode("utf-8"))
+        if not (version == "001" and boards_exists):
+            con.executescript(sql_bytes.decode("utf-8"))
         now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         con.execute(
             "INSERT INTO schema_migrations (version, filename, sha256, applied_at_utc) VALUES (?, ?, ?, ?)",

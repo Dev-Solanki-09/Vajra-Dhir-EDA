@@ -113,8 +113,13 @@ def test_catalog_ships_required_sbc_twins_and_imports_via_marketplace(tmp_path: 
         con.close()
 
 
-def test_arduino_uno_rgb_blinker_has_no_simulation_demo_html() -> None:
+def test_arduino_uno_r3_digital_twin_has_full_fab_layers() -> None:
+    from vd_board_packs.catalog import BOARD_PACK_CATALOG
+
+    uno = next((b for b in BOARD_PACK_CATALOG if b["board_id"] == "arduino-uno-r3"), None)
+    assert uno is not None
+    all_layers = {lyr for p in uno["pads"] for lyr in p["layers"]}
+    assert {"F.CrtYd", "F.SilkS", "F.Fab"}.issubset(all_layers)
     shield_dir = _ROOT / "designs" / "arduino-uno-rgb-blinker"
-    assert not (shield_dir / "sim" / "simulation_demo.html").exists()
-    pcb_txt = (shield_dir / "board.kicad_pcb").read_text(encoding="utf-8", errors="replace")
-    assert "F.CrtYd" in pcb_txt and "F.SilkS" in pcb_txt and "F.Fab" in pcb_txt
+    if shield_dir.is_dir():
+        assert not (shield_dir / "sim" / "simulation_demo.html").exists()

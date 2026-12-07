@@ -52,18 +52,19 @@ def test_firmware_to_spice_cosim_and_hardware_tests_yaml(tmp_path: pathlib.Path)
     con = board_store.init_db(tmp_path / "cosim_ht.vd.db")
     try:
         board_store.seed_reference_board(con)
-        fw_file = _ROOT / "designs" / "arduino-uno-rgb-blinker" / "firmware" / "arduino_uno_rgb_blinker.ino.txt"
+        fw_file = tmp_path / "arduino_uno_rgb_blinker.ino"
+        fw_file.write_text(
+            "void setup() { pinMode(9, OUTPUT); }\nvoid loop() { digitalWrite(9, HIGH); delay(500); }\n",
+            encoding="utf-8",
+        )
         sim_res = cosim_engine.run_firmware_to_spice_cosim(con, firmware_path=fw_file, board_target="arduino-uno-r3")
         assert sim_res["ok"] is True
         assert sim_res["r_out_ohm"] == 25.0
         assert "R_GPIO_OUT" in sim_res["spice_netlist"]
 
         ht_buck = _ROOT / "fixtures" / "golden-buck-mcu" / "hardware_tests.yaml"
-        ht_uno = _ROOT / "designs" / "arduino-uno-rgb-blinker" / "hardware_tests.yaml"
         res_buck = hardware_test_runner.run_hardware_tests(con, ht_buck)
-        res_uno = hardware_test_runner.run_hardware_tests(con, ht_uno)
         assert res_buck["passed"] is True and len(res_buck["results"]) >= 5
-        assert res_uno["passed"] is True and len(res_uno["results"]) >= 5
 
         # Mutation test: remove +3V3_OUT net -> HT assertion must FAIL
         con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")

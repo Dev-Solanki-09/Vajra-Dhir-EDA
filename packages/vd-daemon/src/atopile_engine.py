@@ -525,11 +525,11 @@ def compile_ato_workspace(
                     cur.execute(
                         """
                         INSERT INTO components (
-                            id, board_id, refdes, value_str, mpn, package_name, footprint_ref,
+                            id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref,
                             functional_group, x_nm, y_nm, rot_mdeg, side,
                             courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd,
                             params_json, provenance, locked, lock_owner, lock_reason, rev_lamport
-                        ) VALUES (?, ?, ?, ?, ?, '0603', ?, 'atopile', ?, ?, 0, 'top', 2200000, 1400000, 10.0, 0.02, ?, 'cubo', 0, NULL, NULL, 1)
+                        ) VALUES (?, ?, ?, ?, ?, '0603', ?, 'Device:Generic', 'atopile', ?, ?, 0, 'top', 2200000, 1400000, 10.0, 0.02, ?, 'cubo', 0, NULL, NULL, 1)
                         """,
                         (cid, board_id, ref, spec.value_str, spec.mpn_or_type, spec.footprint, px_nm, py_nm, json.dumps(spec.props)),
                     )

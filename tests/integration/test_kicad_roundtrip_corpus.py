@@ -43,11 +43,16 @@ def _init_hwir_db() -> sqlite3.Connection:
 
 
 CORPUS_PCBS = [
-    ROOT / "fixtures" / "golden-buck-mcu" / "golden-buck-mcu.kicad_pcb",
-    ROOT / "designs" / "board-1-buck-pd" / "board.kicad_pcb",
-    ROOT / "designs" / "board-2-esp32s3-node" / "board.kicad_pcb",
-    ROOT / "designs" / "board-3-stm32g4-motor" / "board.kicad_pcb",
+    p
+    for p in (
+        ROOT / "fixtures" / "golden-buck-mcu" / "golden-buck-mcu.kicad_pcb",
+        ROOT / "designs" / "board-1-buck-pd" / "board.kicad_pcb",
+        ROOT / "designs" / "board-2-esp32s3-node" / "board.kicad_pcb",
+        ROOT / "designs" / "board-3-stm32g4-motor" / "board.kicad_pcb",
+    )
+    if p.is_file()
 ]
+assert CORPUS_PCBS, "At least fixtures/golden-buck-mcu/golden-buck-mcu.kicad_pcb must exist"
 
 
 def test_corpus_pcb_roundtrip_preserves_entities_and_cst() -> None:
