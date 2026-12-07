@@ -251,7 +251,7 @@ def open_kg_connection(
     db_path: pathlib.Path,
     seed_if_empty: bool = True,
     *,
-    read_only: bool = False,
+    read_only: bool = True,
 ) -> duckdb.DuckDBPyConnection:
     db_path = pathlib.Path(db_path)
     if read_only and db_path.is_file():

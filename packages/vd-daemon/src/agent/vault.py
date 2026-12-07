@@ -222,7 +222,24 @@ def redact_secrets(text: str) -> str:
     return res
 
 
+def _spend_ledger_path() -> pathlib.Path:
+    return resolve_vault_dir() / "spend_ledger.json"
+
+
+def _load_persisted_spend_usd() -> float:
+    p = _spend_ledger_path()
+    if p.is_file():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return max(0.0, float(data.get("spent_usd", 0.0)))
+        except Exception:
+            pass
+    return 0.0
+
+
 def get_session_budget_status() -> Dict[str, Any]:
+    global _SESSION_SPENT_USD
     budget_file = _REPO_ROOT / "budget.json"
     max_usd = 0.0
     inr_rate = 84.5
@@ -231,6 +248,8 @@ def get_session_budget_status() -> Dict[str, Any]:
         max_usd = float(data.get("max_session_usd", data.get("limits", {}).get("session_cost_cap_usd", 0.0)))
         inr_rate = float(data.get("usd_to_inr_rate", 84.5))
     with _SPEND_LOCK:
+        if _SESSION_SPENT_USD == 0.0:
+            _SESSION_SPENT_USD = _load_persisted_spend_usd()
         spent = round(_SESSION_SPENT_USD, 6)
     return {
         "max_session_usd": max_usd,
@@ -244,5 +263,10 @@ def get_session_budget_status() -> Dict[str, Any]:
 def record_usage_cost(usd_delta: float) -> Dict[str, Any]:
     global _SESSION_SPENT_USD
     with _SPEND_LOCK:
+        if _SESSION_SPENT_USD == 0.0:
+            _SESSION_SPENT_USD = _load_persisted_spend_usd()
         _SESSION_SPENT_USD += max(0.0, float(usd_delta))
+        p = _spend_ledger_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"spent_usd": round(_SESSION_SPENT_USD, 6)}), encoding="utf-8")
     return get_session_budget_status()

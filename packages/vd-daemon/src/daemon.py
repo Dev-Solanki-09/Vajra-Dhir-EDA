@@ -165,7 +165,22 @@ def _lazy_fn(mod_name: str, fn_name: str):
     return getattr(mod, fn_name)
 
 
-PORT = int(os.environ.get("VD_PORT") or 41900)
+def _env_int(name: str, default: int, min_val: int, max_val: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        val = int(raw)
+    except ValueError:
+        sys.stderr.write(f"[ERROR] Invalid integer for {name}={raw!r}\n")
+        raise SystemExit(2)
+    if val < min_val or val > max_val:
+        sys.stderr.write(f"[ERROR] Out-of-range {name}={val} (expected {min_val}..{max_val})\n")
+        raise SystemExit(2)
+    return val
+
+
+PORT = _env_int("VD_PORT", 41900, 1, 65535)
 HOST = "127.0.0.1"
 DB_DIR = pathlib.Path(os.environ.get("VD_DB_DIR") or ".vd-dev").resolve()
 CACHE_DIR = pathlib.Path(os.environ.get("VD_CACHE_DIR") or ".vd-cache").resolve()
@@ -175,8 +190,8 @@ DB_PATH = DB_DIR / "prototype-v0.0.1.vd.db"
 _SSE_LOCK = threading.Lock()
 _SSE_TAB_EVENTS: dict[str, threading.Event] = {}
 _SHUTDOWN_REQUESTED = threading.Event()
-MAX_JSON_BODY_BYTES = int(os.environ.get("VD_MAX_JSON_BODY_BYTES", str(10 * 1024 * 1024)))
-MAX_UPLOAD_BODY_BYTES = int(os.environ.get("VD_MAX_UPLOAD_BODY_BYTES", str(32 * 1024 * 1024)))
+MAX_JSON_BODY_BYTES = _env_int("VD_MAX_JSON_BODY_BYTES", 10 * 1024 * 1024, 1024, 128 * 1024 * 1024)
+MAX_UPLOAD_BODY_BYTES = _env_int("VD_MAX_UPLOAD_BODY_BYTES", 32 * 1024 * 1024, 1024, 512 * 1024 * 1024)
 _UPLOAD_PATHS = frozenset({"/api/v1/fs/write", "/api/v1/kicad/import", "/api/v1/project/import"})
 
 

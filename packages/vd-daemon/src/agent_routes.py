@@ -431,55 +431,15 @@ def handle_agent_post(
             return True
 
         try:
-            provider, ollama_endpoint = resolve_llm_provider()
+            resolve_llm_provider()
         except ValueError as err:
             _send_json(handler, 403, {"error": str(err), "error_code": "NDA_AIRGAP_VIOLATION", "airgap": True})
             return True
 
-        # Check active Hermes BYOK provider against DLP policy if non-offline
-        eff_prov = str(req.get("provider") or _HERMES_RUNTIME.agent_settings.get("provider") or provider)
-        if eff_prov != "deterministic_offline" and eff_prov != "ollama":
-            try:
-                hermes_test = _HERMES_RUNTIME.generate_plan_and_narrative(
-                    handler.con,
-                    prompt,
-                    str(pol.get("tier") or "NDA_AIRGAPPED"),
-                    {"tags": [], "snippets": []},
-                    "BOARD",
-                    False,
-                )
-            except PermissionError as err:
-                _send_json(handler, 403, {"error": str(err), "error_code": "NDA_AIRGAP_VIOLATION", "airgap": True})
-                return True
-            except Exception as exc:
-                _send_json(handler, 400, {"error": str(exc)})
-                return True
-        else:
-            hermes_test = None
-
-        comp = _select_target_component(handler.con, prompt)
-        if comp is None:
-            _send_json(handler, 404, {"error": "No components found in HW-IR"})
-            return True
-
-        refdes = str(comp["refdes"])
-        locked = bool(int(comp["locked"] or 0))
-        proj_dir = _ACTIVE_STATE.get("project_dir")
-        at_ctx = _HERMES_RUNTIME.resolve_at_context(
-            handler.con, prompt, pathlib.Path(str(proj_dir)) if proj_dir else None
-        )
-        _ = hermes_test or _HERMES_RUNTIME.generate_plan_and_narrative(
-            handler.con,
-            prompt,
-            str(pol.get("tier") or "NDA_AIRGAPPED"),
-            at_ctx,
-            refdes,
-            locked,
-        )
         _send_json(handler, 501, {
             "ok": False,
             "error_code": "NOT_IMPLEMENTED",
-            "message": "Deterministic placement delta solver not wired for free-text chat; refusing to fabricate +1.00 mm X proposal.",
+            "message": "Deterministic placement delta solver not wired for free-text chat; refusing to burn BYOK tokens or fabricate +1.00 mm X proposal.",
         })
         return True
 

@@ -74,7 +74,7 @@ function hasCoreDeps(pyExe) {
       pyExe,
       [
         '-c',
-        'import sys; assert sys.version_info[:2] == (3, 14), sys.version; import duckdb, z3, sympy, pint, control, cryptography',
+        'import importlib.util, sys; assert sys.version_info[:2] == (3, 14), sys.version; mods = ("duckdb","z3","sympy","pint","control","cryptography"); sys.exit(1 if any(importlib.util.find_spec(m) is None for m in mods) else 0)',
       ],
       { cwd: ROOT, stdio: 'ignore', timeout: 15000 },
     );

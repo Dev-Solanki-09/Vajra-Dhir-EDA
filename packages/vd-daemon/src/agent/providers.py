@@ -188,10 +188,21 @@ def call_byok_chat(
 
     budget_cfg = _load_budget_pricing()
     budget = get_session_budget_status()
-    if not meta.get("local") and budget.get("exceeded"):
-        raise RuntimeError(f"BUDGET_CAP_EXCEEDED: Session spend ${budget['spent_usd']:.2f} reached cap ${budget['max_session_usd']:.2f}.")
-
+    limits = budget_cfg.get("limits") or {}
+    per_turn_cap = float(limits.get("per_turn_cost_cap_usd", 0.50))
+    max_out_tokens = min(900, max(1, int(limits.get("max_tokens_per_turn", 900))))
     est_in_tok = max(1, sum(len(str(m.get("content") or "")) for m in messages) // 4)
+    est_max_cost = compute_token_cost_usd(prov, eff_model, est_in_tok, max_out_tokens)
+    max_session = float(budget.get("max_session_usd") or 0.0)
+    if not meta.get("local"):
+        if budget.get("exceeded") or (max_session > 0.0 and float(budget.get("spent_usd", 0.0)) + est_max_cost > max_session):
+            raise RuntimeError(
+                f"BUDGET_CAP_EXCEEDED: Session spend ${budget['spent_usd']:.2f} + est ${est_max_cost:.4f} exceeds cap ${max_session:.2f}."
+            )
+        if est_max_cost > per_turn_cap:
+            raise RuntimeError(
+                f"BUDGET_CAP_EXCEEDED: Estimated turn cost ${est_max_cost:.4f} exceeds per-turn cap ${per_turn_cap:.2f}."
+            )
     if prov == "ollama":
         prompt_text = "\n".join(f"{m['role']}: {m['content']}" for m in messages)
         resp = _post_json(f"{eff_url}/api/generate", {}, {"model": eff_model, "prompt": prompt_text, "stream": False}, timeout=12.0)
@@ -211,7 +222,7 @@ def call_byok_chat(
         resp = _post_json(
             f"{eff_url}/messages",
             {"x-api-key": key, "anthropic-version": "2023-06-01"},
-            {"model": eff_model, "max_tokens": 900, "system": sys_txt, "messages": user_msgs},
+            {"model": eff_model, "max_tokens": max_out_tokens, "system": sys_txt, "messages": user_msgs},
             timeout=25.0,
         )
         blocks = resp.get("content") or []
@@ -224,7 +235,7 @@ def call_byok_chat(
         resp = _post_json(
             f"{eff_url}/models/{urllib.parse.quote(eff_model)}:generateContent?key={urllib.parse.quote(key)}",
             {},
-            {"contents": [{"parts": [{"text": merged}]}]},
+            {"contents": [{"parts": [{"text": merged}]}], "generationConfig": {"maxOutputTokens": max_out_tokens}},
             timeout=25.0,
         )
         cands = resp.get("candidates") or []
@@ -238,7 +249,7 @@ def call_byok_chat(
         resp = _post_json(
             f"{eff_url}/chat/completions",
             headers,
-            {"model": eff_model, "messages": messages, "max_tokens": 900},
+            {"model": eff_model, "messages": messages, "max_tokens": max_out_tokens},
             timeout=25.0,
         )
         choices = resp.get("choices") or []

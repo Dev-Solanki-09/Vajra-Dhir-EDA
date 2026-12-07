@@ -108,7 +108,7 @@ export const AgentDockPanel: React.FC = () => {
       const res = await fetch('/api/v1/agent/autonomous', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'AUTONOMOUS', backend: 'deterministic_offline' }),
+        body: JSON.stringify({ mode: 'AUTONOMOUS', backend: 'deterministic_offline', agent_role: 'layout_agent' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -202,26 +202,11 @@ export const AgentDockPanel: React.FC = () => {
           }
         }
       }
-    } catch {
-      const offlinePreview: AgentProposalCard = {
-        proposal_id: `offline-${Date.now()}`,
-        title: 'Offline preview: Shift U2 +1.00 mm X',
-        component_id: 'offline-u2',
-        refdes: 'U2',
-        locked: true,
-        before_x_nm: 32_000_000,
-        before_y_nm: 24_000_000,
-        after_x_nm: 33_000_000,
-        after_y_nm: 24_000_000,
-        dx_nm: 1_000_000,
-        dy_nm: 0,
-        status: 'pending',
-      };
+    } catch (err) {
       setThoughts((prev) => [
         ...prev,
-        'Daemon SSE unreachable; loaded fail-closed local preview proposal (U2 human-locked).',
+        err instanceof Error ? err.message : 'Agent chat unavailable.',
       ]);
-      setProposals((prev) => [offlinePreview, ...prev]);
     } finally {
       setStreaming(false);
     }
