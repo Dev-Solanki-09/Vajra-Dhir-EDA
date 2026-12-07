@@ -61,6 +61,29 @@
   --vd-pad-panel:        8px;
   --vd-dur-micro:        90ms;
   --vd-dur-short:        160ms;
+
+  /* Strict Z-Index Scale (z-0 .. z-120) */
+  --z-base:              0;
+  --z-panel:             10;
+  --z-sticky:            20;
+  --z-drawer:            40;
+  --z-topbar:            60;
+  --z-popover:           80;
+  --z-modal:             100;
+  --z-toast:             120;
+}
+
+:root[data-colorblind="okabe-ito"] {
+  --vd-layer-f-cu:       #D55E00;
+  --vd-layer-b-cu:       #0072B2;
+  --vd-layer-in1-cu:     #E69F00;
+  --vd-layer-in2-cu:     #009E73;
+  --vd-layer-silk:       #F0E442;
+  --vd-layer-courtyard:  #CC79A7;
+  --signal-pass:         #009E73;
+  --signal-warn:         #E69F00;
+  --signal-error:        #D55E00;
+  --signal-ghost:        #CC79A7;
 }
 
 :root[data-theme="high_contrast_dark"] {

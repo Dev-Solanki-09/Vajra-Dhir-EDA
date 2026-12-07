@@ -1,4 +1,4 @@
-import { create } from '../shims/zustand';
+import { create } from 'zustand';
 import { usePolishStore } from './usePolishStore';
 
 export type ThemeVariant = 'matte_charcoal' | 'high_contrast_dark' | 'neutral_matte_light';

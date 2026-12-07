@@ -1,4 +1,4 @@
-import { create } from '../shims/zustand';
+import { create } from 'zustand';
 import type { WorkspaceId } from '../commandBus';
 
 export type UnitMode = 'mm' | 'mil';

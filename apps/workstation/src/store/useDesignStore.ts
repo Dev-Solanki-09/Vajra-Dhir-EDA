@@ -1,4 +1,4 @@
-import { create } from '../shims/zustand';
+import { create } from 'zustand';
 import { globalKiCadSyncStore } from '../kicadSyncClient';
 
 export type StageFreshnessState = 'FRESH' | 'RECOMPUTING' | 'STALE' | 'FAILED';

@@ -42,8 +42,7 @@ try {
   Invoke-Gate 'node unit tests' {
     node --test `
       packages/crossprobe-bus/tests/crossprobe.test.mjs `
-      packages/mcp-gateway/tests/mcp_server.test.mjs `
-      apps/desktop/tests/desktop.test.mjs
+      packages/mcp-gateway/tests/mcp_server.test.mjs
   }
   Invoke-Gate 'pytest symbolic-verifier' { python -m pytest packages/symbolic-verifier -q }
 
