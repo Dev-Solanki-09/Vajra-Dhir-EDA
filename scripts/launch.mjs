@@ -192,8 +192,16 @@ function ensureWorkstationDist() {
     }
   }
   if (!needsBuild) return;
-  console.log('[launch] apps/workstation/dist missing or stale; building production workstation bundle...');
   const pnpmBin = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+  try {
+    execFileSync(pnpmBin, ['--version'], { cwd: ROOT, stdio: 'ignore', shell: process.platform === 'win32' });
+  } catch {
+    if (headlessCheck) {
+      console.log('[launch] apps/workstation/dist missing and pnpm unavailable during --headless-check; continuing with daemon check.');
+      return;
+    }
+  }
+  console.log('[launch] apps/workstation/dist missing or stale; building production workstation bundle...');
   execFileSync(pnpmBin, ['--filter', '@vajradhir/workstation', 'build'], {
     cwd: ROOT,
     stdio: 'inherit',

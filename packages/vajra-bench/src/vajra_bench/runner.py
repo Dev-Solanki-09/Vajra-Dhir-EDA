@@ -59,18 +59,18 @@ def _new_test_con() -> sqlite3.Connection:
     con.execute(
         "INSERT INTO nets (id, board_id, name, net_class_id, signal_role, "
         "nominal_voltage_v, is_high_speed, provenance, locked) VALUES "
-        "('n_gnd', 'b1', 'GND', 'nc1', 'ground', 0.0, 0, 'human', 0)",
+        "('n_gnd', 'b1', 'GND', 'nc1', 'gnd_ref', 0.0, 0, 'human', 0)",
     )
     con.execute(
         "INSERT INTO nets (id, board_id, name, net_class_id, signal_role, "
         "nominal_voltage_v, is_high_speed, provenance, locked) VALUES "
-        "('n_3v3', 'b1', 'VOUT_3V3', 'nc1', 'power', 3.3, 0, 'human', 0)",
+        "('n_3v3', 'b1', 'VOUT_3V3', 'nc1', 'power_rail', 3.3, 0, 'human', 0)",
     )
     con.execute(
         "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, "
-        "footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, "
+        "footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, "
         "courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, "
-        "locked) VALUES ('c1', 'b1', 'C1', '22uF X5R', 'CL21A226', '0805', 'C_0805', "
+        "locked) VALUES ('c1', 'b1', 'C1', '22uF X5R', 'CL21A226', '0805', 'C_0805', 'Device:C', "
         "'power', 10000000, 10000000, 0, 'top', 2400000, 1600000, 0.0, 0.05, '{}', "
         "'human', 1)",
     )
