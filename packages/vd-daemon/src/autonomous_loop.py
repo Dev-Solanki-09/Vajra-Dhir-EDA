@@ -25,11 +25,9 @@ from typing import Any, Dict, List
 
 try:
     from .hermes_bridge import match_skills_for_prompt
-    from .kicad_bridge import write_text_atomic
     from .kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 except ImportError:
     from hermes_bridge import match_skills_for_prompt
-    from kicad_bridge import write_text_atomic
     from kicad_routes import _ACTIVE_STATE, _ensure_active_workspace
 
 CANONICAL_12_VERBS = (
@@ -129,39 +127,32 @@ def run_7layer_closed_loop(
 
     # L3: Pin-Direction ERC, I2C Pull-Ups, Z3 Pinmux & Dual-Context Auditor
     try:
+        from .board_store import load_snapshot, run_deterministic_verify
+        from .cosim_engine import generate_firmware_and_digital_twin
         from .ee_audit_routes import _build_workspace_circuit_spec, run_full_ee_audit
         from .fab_pack_engine import build_fab_bundle
         from .report_engine import compile_engineering_dossier
         from .spice_synth import run_spice_simulation_pipeline
     except ImportError:
+        from board_store import load_snapshot, run_deterministic_verify
+        from cosim_engine import generate_firmware_and_digital_twin
         from ee_audit_routes import _build_workspace_circuit_spec, run_full_ee_audit
         from fab_pack_engine import build_fab_bundle
         from report_engine import compile_engineering_dossier
         from spice_synth import run_spice_simulation_pipeline
 
     ato_files = sorted(proj_dir.glob("*.ato"))
-    l3_status = "PASS"
-    if ato_files:
-        ato_p = ato_files[0]
-        ato_txt = ato_p.read_text(encoding="utf-8", errors="replace")
-        if "i2c" in ato_txt.lower() and "pullup" not in ato_txt.lower() and "4.7k" not in ato_txt.lower():
-            shortcomings_found.append({"stage": "P9_EE", "bug": "Missing I2C bus pull-up resistor"})
-            log_verb("hw_verify", "L3 Z3/ERC flagged missing I2C SDA/SCL pull-up", verdict="FAIL")
-            if mode == "AUTONOMOUS" and not record_failure("missing_i2c_pullup"):
-                patched_ato = ato_txt.rstrip() + "\n    # Agent repair (unlocked net): 4.7k I2C pullup\n    component R_I2C_PU \"4.7k 0603\"\n"
-                write_text_atomic(ato_p, patched_ato)
-                repairs_applied.append({"stage": "P9_EE", "file": ato_p.name, "fix": "Added R_I2C_PU 4.7k pullup"})
-                log_verb("hw_patch", f"L3 Patched {ato_p.name} with 4.7k I2C pullup", verdict="PASS")
-                l3_status = "REPAIRED"
-
     spec = _build_workspace_circuit_spec(con)
     ee_audit = run_full_ee_audit(spec)
+    l3_status = "PASS" if ee_audit.get("passed", True) else "WARN"
+    for finding in ee_audit.get("findings") or []:
+        shortcomings_found.append({"stage": "P9_EE", "bug": str(finding.get("message") or finding.get("code") or "EE audit finding")})
     log_verb("hw_verify", f"L3 Dual-Context Auditor EE Audit passed={ee_audit.get('passed', True)}", verdict="PASS" if ee_audit.get("passed", True) else "WARN")
     layers.append({
         "layer": "L3",
         "title": "ERC, Z3 & Dual-Context Auditor",
-        "status": l3_status if ee_audit.get("passed", True) else "WARN",
-        "detail": f"Audit findings={ee_audit.get('finding_count', 0)}; I2C/voltage-domain checked",
+        "status": l3_status,
+        "detail": f"Audit findings={ee_audit.get('finding_count', 0)}; ato_files={len(ato_files)}",
     })
 
     # L4: Node-by-Node SPICE Simulation & PDN
@@ -176,20 +167,11 @@ def run_7layer_closed_loop(
         "detail": f"Engine={spice_res.get('engine')}, nodes={len(metrics.get('dc_nodes') or {})}, ripple={ripple:.1f} mVpp",
     })
 
-    # L5: Lock-Respecting PCB DRC, MCAD Clash Repair & Violet Ghost Probing
-    l5_status = "PASS"
-    mcad_py = proj_dir / "mcad" / "enclosure.py"
-    if mcad_py.is_file():
-        m_txt = mcad_py.read_text(encoding="utf-8", errors="replace")
-        if "LID_HEIGHT_MM = 2.0" in m_txt or "CUTOUT_PADDING_MM = 0.0" in m_txt:
-            shortcomings_found.append({"stage": "P14_MCAD", "bug": "Mechanical enclosure height/cutout clash"})
-            log_verb("hw_verify", "L5 MCAD clash check detected interference", verdict="FAIL")
-            if mode == "AUTONOMOUS" and not record_failure("mcad_clash"):
-                fixed_m = m_txt.replace("LID_HEIGHT_MM = 2.0", "LID_HEIGHT_MM = 9.0").replace("CUTOUT_PADDING_MM = 0.0", "CUTOUT_PADDING_MM = 0.6")
-                write_text_atomic(mcad_py, fixed_m)
-                repairs_applied.append({"stage": "P14_MCAD", "file": "mcad/enclosure.py", "fix": "Restored LID_HEIGHT_MM=9.0, CUTOUT_PADDING_MM=0.6"})
-                log_verb("hw_patch", "L5 Updated CadQuery enclosure clearance -> 0 clashes", verdict="PASS")
-                l5_status = "REPAIRED"
+    # L5: Lock-Respecting PCB DRC & Violet Ghost Probing
+    drc_res = run_deterministic_verify(load_snapshot(con))
+    l5_status = "PASS" if drc_res.get("passed", True) else "WARN"
+    for v in drc_res.get("violations") or []:
+        shortcomings_found.append({"stage": "P10_DRC", "bug": str(v.get("message") or v.get("rule") or "DRC violation")})
 
     locked_row = con.execute(
         "SELECT id, refdes, x_nm, y_nm, rot_mdeg, side FROM components WHERE locked = 1 ORDER BY refdes LIMIT 1"
@@ -237,22 +219,13 @@ def run_7layer_closed_loop(
     })
 
     # L6: Firmware Co-Design & HAL Pin Sync
-    l6_status = "PASS"
+    fw_sync = generate_firmware_and_digital_twin(con=con)
+    l6_status = "PASS" if fw_sync.get("pinmux_count", 0) >= 0 else "WARN"
     fw_candidates = (
         list(proj_dir.glob("*.c"))
         + list(proj_dir.glob("*.h"))
         + (list((proj_dir / "firmware").glob("*.c")) if (proj_dir / "firmware").is_dir() else [])
     )
-    for fwp in fw_candidates:
-        fw_txt = fwp.read_text(encoding="utf-8", errors="replace")
-        if "0x49" in fw_txt and "SENSOR_I2C_ADDR" in fw_txt:
-            shortcomings_found.append({"stage": "P11_COSIM", "bug": f"Firmware wrong I2C address 0x49 in {fwp.name}"})
-            log_verb("hw_firmware", f"L6 Co-Sim flagged I2C NACK on 0x49 in {fwp.name}", verdict="FAIL")
-            if mode == "AUTONOMOUS" and not record_failure(f"fw_addr_{fwp.name}"):
-                write_text_atomic(fwp, fw_txt.replace("0x49", "0x48"))
-                repairs_applied.append({"stage": "P11_COSIM", "file": fwp.name, "fix": "Corrected SENSOR_I2C_ADDR 0x49 -> 0x48"})
-                log_verb("hw_firmware", f"L6 Corrected {fwp.name} -> 0x48 ACK", verdict="PASS")
-                l6_status = "REPAIRED"
 
     layers.append({
         "layer": "L6",

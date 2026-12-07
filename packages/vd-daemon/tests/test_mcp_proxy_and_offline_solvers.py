@@ -6,8 +6,6 @@ import json
 import pathlib
 import sys
 
-import pytest
-
 _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
 if str(_DAEMON_SRC) not in sys.path:
