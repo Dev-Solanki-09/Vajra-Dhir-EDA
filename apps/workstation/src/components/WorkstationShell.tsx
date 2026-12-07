@@ -23,7 +23,10 @@ import type { BespokeWindowId } from './BespokeStudioWindows';
 import { DEFAULT_COMPONENTS, PROJECT_TEMPLATES, ShellContext, type BoardComponentMeta, type PanelContextState, type ToolMode } from '../studio/WorkstationContext';
 import { DOCK_COMPONENTS, PANEL_CATALOG } from '../studio/WorkstationDockPanels';
 export type { ToolMode };
-export const WorkstationShell: React.FC = () => {
+export const WorkstationShell: React.FC<{
+  workspaceMode?: 'studio' | 'narad';
+  onWorkspaceModeChange?: (mode: 'studio' | 'narad') => void;
+}> = ({ workspaceMode = 'studio', onWorkspaceModeChange }) => {
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const notifications = useSettingsStore((s) => s.notifications);
@@ -552,6 +555,7 @@ export const WorkstationShell: React.FC = () => {
           splitViewEnabled, setSplitViewEnabled, dockApiRef, setRunningStep, toggleUnitMode,
           rulerActive, setRulerActive, rulerMm, setShowToolManagerModal, setShowCalculators,
           showCalculators, setShowOutliner, boardComponents, shellContextValue, setShowTemplates,
+          workspaceMode, onWorkspaceModeChange,
         }} />
 
         <WorkstationOverlays ctx={{

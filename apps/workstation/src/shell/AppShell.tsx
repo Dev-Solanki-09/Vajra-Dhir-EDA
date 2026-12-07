@@ -15,6 +15,7 @@ export interface AppShellProps {
   dlpTier?: string;
   gateStatus?: string;
   cursorRef?: React.RefObject<HTMLSpanElement | null>;
+  hideChrome?: boolean;
   children: React.ReactNode;
 }
 
@@ -29,6 +30,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   dlpTier = 'NDA_AIRGAPPED',
   gateStatus = 'G4_VIRTUAL_LAB',
   cursorRef,
+  hideChrome = false,
   children,
 }) => {
   useEffect(() => {
@@ -54,24 +56,28 @@ export const AppShell: React.FC<AppShellProps> = ({
         overflow: 'hidden',
       }}
     >
-      <TopBar
-        mode={mode}
-        onModeChange={onModeChange}
-        persona={persona}
-        onPersonaChange={onPersonaChange}
-        revId={revId}
-        naradBadgeCount={naradBadgeCount}
-        staleArtifacts={staleArtifacts}
-      />
+      {!hideChrome && (
+        <TopBar
+          mode={mode}
+          onModeChange={onModeChange}
+          persona={persona}
+          onPersonaChange={onPersonaChange}
+          revId={revId}
+          naradBadgeCount={naradBadgeCount}
+          staleArtifacts={staleArtifacts}
+        />
+      )}
       <main style={{ flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
         {children}
       </main>
-      <StatusBar
-        cursorRef={cursorRef}
-        dlpTier={dlpTier}
-        revId={revId}
-        gateStatus={gateStatus}
-      />
+      {!hideChrome && (
+        <StatusBar
+          cursorRef={cursorRef}
+          dlpTier={dlpTier}
+          revId={revId}
+          gateStatus={gateStatus}
+        />
+      )}
     </div>
   );
 };

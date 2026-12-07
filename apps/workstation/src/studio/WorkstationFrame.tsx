@@ -6,7 +6,7 @@ import { ToolShelf } from '../components/ToolShelf';
 import { BottomDrawer } from '../components/BottomDrawer';
 import { StudioDrawerRail } from '../components/StudioDrawerRail';
 import { VajraIcon } from '../components/VajraIcons';
-import { FOCUSED_PRESETS, formatCoordUnit, type FocusedPresetId } from '../store/usePolishStore';
+import { formatCoordUnit, type FocusedPresetId } from '../store/usePolishStore';
 import { useDesignStore } from '../store/useDesignStore';
 import { DOCK_COMPONENTS } from './WorkstationDockPanels';
 
@@ -25,10 +25,11 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
     splitViewEnabled, setSplitViewEnabled, dockApiRef, setRunningStep, toggleUnitMode,
     rulerActive, setRulerActive, rulerMm, setShowToolManagerModal, setShowCalculators,
     showCalculators, setShowOutliner, boardComponents, shellContextValue, setShowTemplates,
+    workspaceMode, onWorkspaceModeChange,
   } = ctx;
   return (
     <>
-        {/* ZONE 1: Top Menu Bar + Blender Workspace Tabs + System Pills */}
+        {/* ZONE 1: Top Menu Bar + Single Canonical Workspace Tabs + System Pills */}
         <MenuBar
           menus={menus}
           projectName={projectName}
@@ -36,6 +37,8 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
           activePreset={activePreset}
           revId={revId}
           customLayouts={customLayouts}
+          workspaceMode={workspaceMode}
+          onWorkspaceModeChange={onWorkspaceModeChange}
           onOpenHome={requestReturnHome}
           onSelectPreset={applyPresetSelection}
           onSelectCustomLayout={(cl) => applyPresetSelection(cl.workspaceId as FocusedPresetId)}
@@ -57,52 +60,38 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
                 <option key={wt.id} value={wt.id}>{wt.title}</option>
               ))}
             </select>
-            <button type="button" className="vd-btn vd-btn-icon" title="Undo (Ctrl+Z)" onClick={() => void useDesignStore.getState().undoTx()}>
+            <button type="button" className="vd-btn vd-btn-icon" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={() => void useDesignStore.getState().undoTx()}>
               <VajraIcon name="undo" size={12} />
             </button>
-            <button type="button" className="vd-btn vd-btn-icon" title="Redo (Ctrl+Shift+Z)" onClick={() => void useDesignStore.getState().redoTx()}>
+            <button type="button" className="vd-btn vd-btn-icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={() => void useDesignStore.getState().redoTx()}>
               <VajraIcon name="redo" size={12} />
             </button>
-            <button type="button" className="vd-btn" onClick={() => setShowTemplates(true)}>New template</button>
-            <div className="vd-bar-divider" />
-            <div data-testid="focused-presets-bar" style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-              {FOCUSED_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  data-testid={`preset-btn-${p.id}`}
-                  className={`vd-btn ${activePreset === p.id ? 'vd-btn-primary' : ''}`}
-                  style={{ minHeight: 20, padding: '1px 6px', fontSize: 10.5 }}
-                  onClick={() => applyPresetSelection(p.id)}
-                >
-                  {p.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                data-testid="toggle-split-view-btn"
-                className={`vd-btn ${splitViewEnabled ? 'vd-btn-primary' : ''}`}
-                style={{ minHeight: 20, padding: '1px 6px', fontSize: 10.5 }}
-                onClick={() => {
-                  const next = !splitViewEnabled;
-                  setSplitViewEnabled(next);
-                  if (next) {
-                    openOrFocusPanel('schematic2d_panel');
-                    openOrFocusPanel('pcb2d_panel');
-                    const pcbPanel = dockApiRef.current?.getPanel('pcb2d_panel');
-                    const schPanel = dockApiRef.current?.getPanel('schematic2d_panel');
-                    if (pcbPanel && schPanel?.group) {
-                      schPanel.api.setActive();
-                      pcbPanel.api.moveTo({ group: schPanel.group, position: 'right' });
-                    }
-                  } else {
-                    dockApiRef.current?.getPanel('viewport_panel')?.api.setActive();
+            <button type="button" className="vd-btn" title="Create from Hardware Template" onClick={() => setShowTemplates(true)}>Templates</button>
+            <button
+              type="button"
+              data-testid="toggle-split-view-btn"
+              className={`vd-btn ${splitViewEnabled ? 'vd-btn-primary' : ''}`}
+              aria-pressed={splitViewEnabled}
+              title="Toggle Schematic + PCB Split View"
+              onClick={() => {
+                const next = !splitViewEnabled;
+                setSplitViewEnabled(next);
+                if (next) {
+                  openOrFocusPanel('schematic2d_panel');
+                  openOrFocusPanel('pcb2d_panel');
+                  const pcbPanel = dockApiRef.current?.getPanel('pcb2d_panel');
+                  const schPanel = dockApiRef.current?.getPanel('schematic2d_panel');
+                  if (pcbPanel && schPanel?.group) {
+                    schPanel.api.setActive();
+                    pcbPanel.api.moveTo({ group: schPanel.group, position: 'right' });
                   }
-                }}
-              >
-                Split View
-              </button>
-            </div>
+                } else {
+                  dockApiRef.current?.getPanel('viewport_panel')?.api.setActive();
+                }
+              }}
+            >
+              Split
+            </button>
           </div>
 
           {/* Center: Iconic Transport Bar */}
@@ -116,7 +105,7 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
             <button type="button" data-testid="transport-cosim-btn" className="vd-btn" onClick={() => runTransportStep('cosim')}>
               <VajraIcon name="play" size={10} color="var(--vd-agent-pulse)" /> {runningStep === 'cosim' ? 'Running...' : 'Co-Sim (F7)'}
             </button>
-            <button type="button" className="vd-btn vd-btn-icon" disabled={runningStep === 'idle'} onClick={() => setRunningStep('idle')} title="Stop">
+            <button type="button" className="vd-btn vd-btn-icon" disabled={runningStep === 'idle'} onClick={() => setRunningStep('idle')} title="Stop Active Run" aria-label="Stop Active Run">
               <VajraIcon name="stop" size={10} />
             </button>
           </div>
@@ -127,14 +116,20 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
               type="button"
               data-testid="popover-btn-grid"
               className="vd-btn vd-metric"
+              title="Grid Snap Step"
+              aria-label={`Grid Snap Step: ${settings.navigation.gridMm.toFixed(2)} mm`}
+              aria-haspopup="true"
+              aria-expanded={toolbarPopover.id === 'grid'}
               onClick={(e) => setToolbarPopover({ id: toolbarPopover.id === 'grid' ? 'none' : 'grid', rect: e.currentTarget.getBoundingClientRect() })}
             >
-              Grid: {settings.navigation.gridMm.toFixed(2)}mm ▾
+              {settings.navigation.gridMm.toFixed(2)}mm ▾
             </button>
             <button
               type="button"
               data-testid="popover-btn-layers"
               className="vd-btn"
+              aria-haspopup="true"
+              aria-expanded={toolbarPopover.id === 'layers'}
               onClick={(e) => setToolbarPopover({ id: toolbarPopover.id === 'layers' ? 'none' : 'layers', rect: e.currentTarget.getBoundingClientRect() })}
             >
               Layers ▾
@@ -143,6 +138,8 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
               type="button"
               data-testid="popover-btn-overlays"
               className="vd-btn"
+              aria-haspopup="true"
+              aria-expanded={toolbarPopover.id === 'overlays'}
               onClick={(e) => setToolbarPopover({ id: toolbarPopover.id === 'overlays' ? 'none' : 'overlays', rect: e.currentTarget.getBoundingClientRect() })}
             >
               Overlays ▾
@@ -151,32 +148,34 @@ export const WorkstationFrame: React.FC<{ ctx: Record<string, any> }> = ({ ctx }
               type="button"
               data-testid="popover-btn-shading"
               className="vd-btn"
+              aria-haspopup="true"
+              aria-expanded={toolbarPopover.id === 'shading'}
               onClick={(e) => setToolbarPopover({ id: toolbarPopover.id === 'shading' ? 'none' : 'shading', rect: e.currentTarget.getBoundingClientRect() })}
             >
               Shading ▾
             </button>
-            <button type="button" data-testid="unit-toggle-btn" className="vd-btn vd-metric" onClick={toggleUnitMode}>
+            <button type="button" data-testid="unit-toggle-btn" className="vd-btn vd-metric" aria-label="Toggle Coordinate Unit" onClick={toggleUnitMode}>
               {unitMode}
             </button>
-            <button type="button" data-testid="ruler-toggle-btn" className={`vd-btn ${rulerActive ? 'vd-btn-primary' : ''}`} onClick={() => setRulerActive(!rulerActive)}>
+            <button type="button" data-testid="ruler-toggle-btn" className={`vd-btn ${rulerActive ? 'vd-btn-primary' : ''}`} aria-pressed={rulerActive} onClick={() => setRulerActive(!rulerActive)}>
               {rulerActive ? `Ruler: ${formatCoordUnit(rulerMm, unitMode)}` : 'Ruler (M)'}
             </button>
-            <button type="button" data-testid="tool-manager-btn" className="vd-btn" onClick={() => setShowToolManagerModal(true)}>
-              Tools &amp; Fabs
+            <button type="button" data-testid="tool-manager-btn" className="vd-btn" title="Tools & Fab Stackup Presets" onClick={() => setShowToolManagerModal(true)}>
+              Fabs
             </button>
-            <button type="button" className="vd-btn" onClick={() => setShowCalculators((v: boolean) => !v)} aria-pressed={showCalculators}>
-              Calculators
+            <button type="button" className="vd-btn" title="EE Engineering Calculators" onClick={() => setShowCalculators((v: boolean) => !v)} aria-pressed={showCalculators}>
+              Calc
             </button>
-            <button type="button" data-testid="topbar-search-btn" className="vd-btn vd-btn-icon" onClick={() => setEnterpriseDrawer('search')} title="Global Search (Ctrl+Shift+F)">
+            <button type="button" data-testid="topbar-search-btn" className="vd-btn vd-btn-icon" onClick={() => setEnterpriseDrawer('search')} title="Global Search (Ctrl+Shift+F)" aria-label="Global Search">
               <VajraIcon name="search" size={12} />
             </button>
-            <button type="button" data-testid="topbar-plugins-btn" className="vd-btn vd-btn-icon" onClick={() => setEnterpriseDrawer('plugins')} title="Plugins & MCP Apps">
+            <button type="button" data-testid="topbar-plugins-btn" className="vd-btn vd-btn-icon" onClick={() => setEnterpriseDrawer('plugins')} title="Plugins & MCP Apps" aria-label="Plugins and MCP Apps">
               <VajraIcon name="plugin" size={12} />
             </button>
-            <button type="button" data-testid="topbar-notifications-btn" className="vd-btn" onClick={() => setEnterpriseDrawer('notifications')} title="Notifications">
+            <button type="button" data-testid="topbar-notifications-btn" className="vd-btn" onClick={() => setEnterpriseDrawer('notifications')} title="Notifications" aria-label={`Notifications (${notifications.length})`}>
               <VajraIcon name="bell" size={12} /> {notifications.length}
             </button>
-            <button type="button" data-testid="topbar-settings-btn" className="vd-btn vd-btn-icon" onClick={() => setShowSettingsModal(true)} title="Settings (Ctrl+,)">
+            <button type="button" data-testid="topbar-settings-btn" className="vd-btn vd-btn-icon" onClick={() => setShowSettingsModal(true)} title="Settings (Ctrl+,)" aria-label="Open Settings">
               <VajraIcon name="settings" size={12} />
             </button>
           </div>

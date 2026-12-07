@@ -136,7 +136,7 @@ def main() -> None:
                 page.goto(base, wait_until="domcontentloaded")
                 page.wait_for_selector('[data-testid="focused-presets-bar"]', timeout=20000)
                 for pid in ("plan", "sch_code", "pcb_3d", "virtual_lab", "fab_release"):
-                    page.locator(f'[data-testid="preset-btn-{pid}"]').click()
+                    page.locator(f'[data-testid="ws-tab-{pid}"]').click()
 
                 # Toggle mm -> mil + Ruler
                 page.locator('[data-testid="ruler-toggle-btn"]').click()

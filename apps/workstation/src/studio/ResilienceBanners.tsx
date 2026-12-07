@@ -12,14 +12,14 @@ export interface ResilienceBannersProps {
 
 export const ResilienceBanners: React.FC<ResilienceBannersProps> = ({
   daemonConnected,
-  dlpTier,
+  dlpTier: _dlpTier,
   staleCount,
   unsavedChanges,
   onRetryDaemon,
   onRebuildStale,
   onSave,
 }) => {
-  if (daemonConnected && dlpTier !== 'NDA_AIRGAPPED' && staleCount === 0 && !unsavedChanges) {
+  if (daemonConnected && staleCount === 0 && !unsavedChanges) {
     return null;
   }
 
@@ -43,18 +43,6 @@ export const ResilienceBanners: React.FC<ResilienceBannersProps> = ({
               Reconnect
             </button>
           )}
-        </div>
-      )}
-      {dlpTier === 'NDA_AIRGAPPED' && (
-        <div
-          style={{
-            padding: '2px 10px',
-            background: 'var(--bg-chrome)',
-            borderBottom: '1px solid var(--border-hairline)',
-            color: 'var(--vd-dlp-airgap)',
-          }}
-        >
-          Airgap Active (NDA_AIRGAPPED): External LLM/telemetry TCP blocked; local Ollama 127.0.0.1:11434 only.
         </div>
       )}
       {staleCount > 0 && (

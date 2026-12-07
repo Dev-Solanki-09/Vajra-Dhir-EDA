@@ -4,12 +4,14 @@ export interface ThreadComposerProps {
   onSendDirective: (prompt: string) => void;
   onOpenInStudio: () => void;
   busy?: boolean;
+  activeProviderLabel?: string;
 }
 
 export const ThreadComposer: React.FC<ThreadComposerProps> = ({
   onSendDirective,
   onOpenInStudio,
   busy = false,
+  activeProviderLabel = 'Offline Planner',
 }) => {
   const [text, setText] = useState('');
 
@@ -32,6 +34,7 @@ export const ThreadComposer: React.FC<ThreadComposerProps> = ({
       }}
     >
       <textarea
+        aria-label="Narad Engineering Directive"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -40,7 +43,7 @@ export const ThreadComposer: React.FC<ThreadComposerProps> = ({
             submit();
           }
         }}
-        placeholder="Steer Narad mid-loop or issue engineering directive (Ctrl+Enter to send)..."
+        placeholder={`Steer Narad via ${activeProviderLabel} (Ctrl+Enter to send)...`}
         rows={3}
         style={{
           width: '100%',
@@ -57,33 +60,18 @@ export const ThreadComposer: React.FC<ThreadComposerProps> = ({
         <button
           type="button"
           onClick={onOpenInStudio}
-          style={{
-            height: 22,
-            padding: '0 8px',
-            border: '1px solid var(--border-strong)',
-            background: 'var(--bg-panel)',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            fontSize: 11,
-          }}
+          className="vd-btn"
         >
           Open in Studio ↗
         </button>
         <button
           type="button"
+          data-testid="narad-send-directive-btn"
           disabled={busy || !text.trim()}
           onClick={submit}
-          style={{
-            height: 22,
-            padding: '0 12px',
-            border: '1px solid var(--accent-focus)',
-            background: 'var(--accent-focus)',
-            color: '#ffffff',
-            cursor: busy ? 'wait' : 'pointer',
-            fontSize: 11,
-          }}
+          className="vd-btn vd-btn-primary"
         >
-          {busy ? 'Running...' : 'Steer / Run'}
+          {busy ? 'Running AI...' : 'Send to Narad'}
         </button>
       </div>
     </div>

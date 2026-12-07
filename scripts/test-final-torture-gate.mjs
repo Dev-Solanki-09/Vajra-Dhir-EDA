@@ -79,7 +79,7 @@ async function main() {
       await page.waitForSelector('[data-testid="zone2-transport-bar"]', { timeout: 15000 });
       // Cycle all 6 Personas cleanly without errors
       for (const pid of ['plan', 'sch_code', 'pcb_3d', 'mcad_3d', 'virtual_lab', 'fab_release']) {
-        const btn = page.locator(`[data-testid="preset-btn-${pid}"]`);
+        const btn = page.locator(`[data-testid="ws-tab-${pid}"]`);
         if (await btn.count()) {
           await btn.click();
         }

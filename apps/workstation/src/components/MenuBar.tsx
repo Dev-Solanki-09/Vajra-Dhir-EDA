@@ -27,6 +27,8 @@ export const MenuBar: React.FC<{
   activePreset: FocusedPresetId;
   revId: number;
   customLayouts?: Array<{ name: string; workspaceId: string }>;
+  workspaceMode?: 'studio' | 'narad';
+  onWorkspaceModeChange?: (mode: 'studio' | 'narad') => void;
   onOpenHome: () => void;
   onSelectPreset: (id: FocusedPresetId) => void;
   onSelectCustomLayout?: (layout: { name: string; workspaceId: string }) => void;
@@ -38,6 +40,8 @@ export const MenuBar: React.FC<{
   activePreset,
   revId,
   customLayouts = [],
+  workspaceMode = 'studio',
+  onWorkspaceModeChange,
   onOpenHome,
   onSelectPreset,
   onSelectCustomLayout,
@@ -173,18 +177,54 @@ export const MenuBar: React.FC<{
           ))}
         </nav>
 
-        <span className="vd-metric" data-testid="topbar-project-title" style={{ marginLeft: 6, fontSize: 11, color: 'var(--vd-text-secondary)' }}>
+        <span
+          className="vd-metric"
+          data-testid="topbar-project-title"
+          title={projectName}
+          style={{
+            marginLeft: 6,
+            fontSize: 11,
+            color: 'var(--vd-text-secondary)',
+            maxWidth: 136,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
           {projectName}{dirty ? ' •' : ''}
         </span>
       </div>
 
-      {/* Center-Right: Blender-Style Minimal Workspace Tabs */}
-      <div className="vd-menubar-tabs" role="tablist" aria-label="Workspace Presets">
+      {/* Center-Right: Single Canonical Workspace Tabs */}
+      <div
+        className="vd-menubar-tabs"
+        role="tablist"
+        aria-label="Workspace Presets"
+        data-testid="focused-presets-bar"
+        onKeyDown={(e) => {
+          const idx = tabMeta.findIndex((t) => t.id === activePreset);
+          if (idx < 0) return;
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            onSelectPreset(tabMeta[(idx + 1) % tabMeta.length].id);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            onSelectPreset(tabMeta[(idx - 1 + tabMeta.length) % tabMeta.length].id);
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            onSelectPreset(tabMeta[0].id);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            onSelectPreset(tabMeta[tabMeta.length - 1].id);
+          }
+        }}
+      >
         {tabMeta.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
+            tabIndex={activePreset === t.id ? 0 : -1}
             aria-selected={activePreset === t.id}
             aria-current={activePreset === t.id ? 'page' : undefined}
             data-testid={`ws-tab-${t.id}`}
@@ -200,6 +240,7 @@ export const MenuBar: React.FC<{
             key={cl.name}
             type="button"
             role="tab"
+            aria-selected={false}
             data-testid={`ws-tab-custom-${cl.name}`}
             className="vd-ws-tab"
             onClick={() => onSelectCustomLayout?.(cl)}
@@ -212,17 +253,52 @@ export const MenuBar: React.FC<{
           data-testid="ws-save-custom-btn"
           className="vd-ws-tab"
           title="Save Custom Workspace Layout"
+          aria-label="Save Custom Workspace Layout"
           onClick={onSaveCustomLayout}
         >
           +
         </button>
       </div>
 
-      {/* Far Right: Subtle System Pills */}
+      {/* Far Right: Unified Studio | Narad Switcher & System Pills */}
       <div className="vd-menubar-right">
-        <span className="vd-pill vd-metric" data-testid="pill-dlp-mode">
+        {onWorkspaceModeChange && (
+          <div className="vd-mode-switch" role="group" aria-label="Workspace Mode">
+            <button
+              type="button"
+              data-testid="studio-mode-btn"
+              aria-pressed={workspaceMode === 'studio'}
+              className="vd-mode-switch-btn"
+              data-active={workspaceMode === 'studio'}
+              onClick={() => onWorkspaceModeChange('studio')}
+              title="Switch to CAD Studio (Ctrl+Shift+A)"
+            >
+              Studio
+            </button>
+            <button
+              type="button"
+              data-testid="narad-mode-btn"
+              aria-pressed={workspaceMode === 'narad'}
+              className="vd-mode-switch-btn"
+              data-active={workspaceMode === 'narad'}
+              onClick={() => onWorkspaceModeChange('narad')}
+              title="Switch to Narad Agent Mission Control (Ctrl+Shift+A)"
+            >
+              Narad
+            </button>
+          </div>
+        )}
+        <span
+          className="vd-pill vd-metric"
+          data-testid="pill-dlp-mode"
+          title={
+            settings.agent.dlpMode === 'NDA_AIRGAPPED'
+              ? 'Airgap Active (NDA_AIRGAPPED): External LLM/telemetry TCP blocked; local loopback Ollama only.'
+              : `DLP Tier: ${settings.agent.dlpMode}`
+          }
+        >
           <VajraIcon name="airgapShield" size={11} color="var(--vd-dlp-airgap)" />
-          {settings.agent.dlpMode === 'NDA_AIRGAPPED' ? 'Airgapped' : 'Local'}
+          {settings.agent.dlpMode === 'NDA_AIRGAPPED' ? 'Airgapped' : settings.agent.dlpMode === 'PRIVATE_CLOUD_OK' ? 'Private BYOK' : 'Open'}
         </span>
         <select
           aria-label="Agent Mode Quick Switch"
