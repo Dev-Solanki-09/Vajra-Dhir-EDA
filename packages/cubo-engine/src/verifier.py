@@ -17,11 +17,21 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 # Pinned project Ed25519 trust roots (raw 32-byte public keys in hex)
 OFFICIAL_CUBO_TRUST_ROOT_HEX: Tuple[str, ...] = (
     # Vajra-Dhir Release Signer (mirrors bootstrap_routes.py official pack signer key)
-    "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+    "eb02a3f1d5c7f62459a6b57fde8a1628716eec0a4f859687bd7968a1ae63016a",
+)
+REVOKED_OR_DEGENERATE_CUBO_ROOTS: frozenset[bytes] = frozenset(
+    {
+        bytes(32),
+        b"\xff" * 32,
+        ed25519.Ed25519PrivateKey.from_private_bytes(b"\x00" * 32).public_key().public_bytes_raw(),
+        ed25519.Ed25519PrivateKey.from_private_bytes(b"\xff" * 32).public_key().public_bytes_raw(),
+    }
 )
 OFFICIAL_CUBO_TRUST_ROOTS: frozenset[bytes] = frozenset(
     bytes.fromhex(hx) for hx in OFFICIAL_CUBO_TRUST_ROOT_HEX
 )
+if OFFICIAL_CUBO_TRUST_ROOTS & REVOKED_OR_DEGENERATE_CUBO_ROOTS:
+    raise RuntimeError("DEGENERATE_CUBO_TRUST_ROOT_DETECTED")
 
 
 def generate_keypair() -> Tuple[bytes, bytes]:
@@ -47,6 +57,8 @@ def verify_manifest_signature_detailed(
     allow_untrusted_key: bool = False,
 ) -> Dict[str, object]:
     """Verifies an Ed25519 signature against pinned trust roots with explicit error detail."""
+    if public_key_raw in REVOKED_OR_DEGENERATE_CUBO_ROOTS:
+        return {"valid": False, "error_code": "UNTRUSTED_SIGNER_KEY"}
     allowed_roots = frozenset(trusted_keys) if trusted_keys is not None else OFFICIAL_CUBO_TRUST_ROOTS
     if not allow_untrusted_key and public_key_raw not in allowed_roots:
         return {"valid": False, "error_code": "UNTRUSTED_SIGNER_KEY"}

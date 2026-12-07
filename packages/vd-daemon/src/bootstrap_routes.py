@@ -32,9 +32,12 @@ from typing import Any, Dict, List, Optional
 
 try:
     from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 except ImportError:  # pragma: no cover
     InvalidSignature = Exception  # type: ignore[assignment,misc]
+    serialization = None  # type: ignore[assignment]
+    Ed25519PrivateKey = None  # type: ignore[assignment,misc]
     Ed25519PublicKey = None  # type: ignore[assignment,misc]
 
 try:
@@ -128,8 +131,40 @@ _FIVE_REPO_LABELS = {
 # Pinned Ed25519 public verifying keys for companion pack release signatures.
 # Private signing keys never live inside this repository.
 OFFICIAL_COMPANION_TRUST_ROOTS: Dict[str, str] = {
-    "vd-release-2026-v1": "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+    "vd-release-2026-v1": "eb02a3f1d5c7f62459a6b57fde8a1628716eec0a4f859687bd7968a1ae63016a",
 }
+
+
+def _compute_degenerate_ed25519_hexes() -> frozenset[str]:
+    bad: set[str] = {"0" * 64, "f" * 64}
+    if Ed25519PrivateKey is not None and serialization is not None:
+        for seed in (b"\x00" * 32, b"\xff" * 32):
+            pub = Ed25519PrivateKey.from_private_bytes(seed).public_key().public_bytes(
+                serialization.Encoding.Raw, serialization.PublicFormat.Raw
+            )
+            bad.add(pub.hex().lower())
+    return frozenset(bad)
+
+
+REVOKED_OR_DEGENERATE_TRUST_ROOTS: frozenset[str] = _compute_degenerate_ed25519_hexes()
+
+
+def assert_valid_trust_roots(roots: Dict[str, str]) -> None:
+    if not isinstance(roots, dict):
+        raise ValueError("INVALID_TRUST_ROOTS: expected JSON object")
+    for key_id, raw_hex in roots.items():
+        if not isinstance(key_id, str) or not key_id.strip():
+            raise ValueError("INVALID_TRUST_ROOTS: empty key_id")
+        if not isinstance(raw_hex, str):
+            raise ValueError(f"INVALID_TRUST_ROOTS: non-string key for {key_id}")
+        norm = raw_hex.strip().lower()
+        if len(norm) != 64 or not all(c in "0123456789abcdef" for c in norm):
+            raise ValueError(f"INVALID_TRUST_ROOTS: key {key_id} must be 64 hex chars")
+        if norm in REVOKED_OR_DEGENERATE_TRUST_ROOTS:
+            raise ValueError(f"DEGENERATE_OR_REVOKED_TRUST_ROOT: key {key_id} is revoked/degenerate")
+
+
+assert_valid_trust_roots(OFFICIAL_COMPANION_TRUST_ROOTS)
 
 
 def canonical_pack_signing_bytes(pkg: Dict[str, Any], actual_sha256: str) -> bytes:
@@ -142,17 +177,28 @@ def canonical_pack_signing_bytes(pkg: Dict[str, Any], actual_sha256: str) -> byt
 
 def _load_trusted_ed25519_pubkeys(trusted_pubkeys: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     if trusted_pubkeys is not None:
-        return dict(trusted_pubkeys)
+        roots = {str(k): str(v).strip() for k, v in trusted_pubkeys.items()}
+        assert_valid_trust_roots(roots)
+        return roots
     roots = dict(OFFICIAL_COMPANION_TRUST_ROOTS)
     override_file = os.environ.get("VD_COMPANION_TRUST_ROOTS_FILE", "").strip()
     if override_file:
         p = pathlib.Path(override_file)
-        if p.is_file():
+        if not p.is_file():
+            raise ValueError(f"INVALID_TRUST_ROOTS_FILE: missing file {override_file}")
+        if os.name != "nt" and (p.stat().st_mode & 0o002):
+            raise ValueError(f"INSECURE_TRUST_ROOTS_FILE: world-writable file {override_file}")
+        try:
             loaded = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                for k, v in loaded.items():
-                    if isinstance(k, str) and isinstance(v, str):
-                        roots[k] = v.strip()
+        except Exception as exc:
+            raise ValueError(f"INVALID_TRUST_ROOTS_FILE: malformed JSON: {exc}") from exc
+        if not isinstance(loaded, dict):
+            raise ValueError("INVALID_TRUST_ROOTS_FILE: root must be JSON object")
+        for k, v in loaded.items():
+            if not isinstance(k, str) or not isinstance(v, str):
+                raise ValueError("INVALID_TRUST_ROOTS_FILE: keys and values must be strings")
+            roots[k] = v.strip()
+        assert_valid_trust_roots(roots)
     return roots
 
 
@@ -193,13 +239,17 @@ def verify_companion_pack_signature(
             except Exception as exc:
                 raise ValueError(f"ERR_INVALID_SIGNATURE: malformed sidecar for {pid}: {exc}") from exc
 
+    env_unsigned_requested = os.environ.get("VD_ALLOW_UNSIGNED_DEV", "").strip() == "1"
+    test_mode_active = os.environ.get("VD_TEST_MODE", "").strip() == "1"
+    airgapped = os.environ.get("NDA_AIRGAPPED", "").strip() == "1"
     allow_unsigned = (
         allow_unsigned_dev
         if allow_unsigned_dev is not None
-        else (os.environ.get("VD_ALLOW_UNSIGNED_DEV", "").strip() == "1")
+        else (env_unsigned_requested and test_mode_active and not airgapped)
     )
     if not sig_str:
         if allow_unsigned:
+            sys.stderr.write(f"[WARN] VD_ALLOW_UNSIGNED_DEV active under VD_TEST_MODE=1 for {pid}\n")
             return {"verified": False, "unsigned_dev_override": True, "sha256": digest}
         raise ValueError(f"ERR_INVALID_SIGNATURE: missing signature_ed25519 for {pid}")
 
