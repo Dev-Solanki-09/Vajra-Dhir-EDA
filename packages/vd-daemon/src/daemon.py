@@ -381,6 +381,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_get", True),
             (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_get", True),
             (("/api/v1/narad/",), "narad_routes", "handle_narad_get", True),
+            (("/api/v1/board-packs/",), "board_pack_routes", "handle_board_pack_get", True),
             (("/api/v1/settings", "/api/settings", "/api/v1/project/", "/api/v1/projects/", "/api/v1/system/diagnostics-bundle"), "settings_store", "handle_settings_get", True),
         ):
             if path in prefixes or path.startswith(prefixes):
@@ -462,6 +463,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                     (("/api/v1/report/", "/api/report/"), "report_routes", "handle_report_post", (self, path, req, self.con)),
                     (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_post", (self, path, req, self.con)),
                     (("/api/v1/narad/",), "narad_routes", "handle_narad_post", (self, path, req, self.con)),
+                    (("/api/v1/board-packs/",), "board_pack_routes", "handle_board_pack_post", (self, path, req, self.con)),
                     (("/api/v1/settings/", "/api/settings/", "/api/v1/project/", "/api/v1/projects/"), "settings_store", "handle_settings_post", (self, path, req, self.con)),
                     (("/mcp", "/api/v1/mcp"), "mcp_live_server", "handle_mcp_http_post", (self, path, req, self.con)),
                     (("/api/v1/acp", "/api/acp"), "acp_broker", "handle_acp_http_post", (self, path, req, self.con)),
