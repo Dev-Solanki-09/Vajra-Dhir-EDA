@@ -45,10 +45,21 @@ def _emit_tools_list_changed() -> None:
             pass
 
 
+_RUNTIME_FROM_KIND = {
+    "wasm": "wasm",
+    "python": "python-worker",
+    "python-worker": "python-worker",
+    "node": "ui-app",
+    "ui-app": "ui-app",
+}
+
+
 def validate_plugin_manifest(manifest: Dict[str, Any], policy_allowed: Optional[frozenset] = None) -> Dict[str, Any]:
     allowed = policy_allowed if policy_allowed is not None else _POLICY_ALLOWED_CAPS
-    pid = str(manifest.get("id") or "").strip()
-    runtime = str(manifest.get("runtime") or "").strip()
+    pid = str(manifest.get("id") or manifest.get("plugin_id") or "").strip()
+    ep = manifest.get("entrypoint")
+    ep_kind = str(ep.get("kind") or "").strip() if isinstance(ep, dict) else ""
+    runtime = str(manifest.get("runtime") or _RUNTIME_FROM_KIND.get(ep_kind, "")).strip()
     if not pid or runtime not in ("wasm", "python-worker", "ui-app"):
         raise ValueError(f"Invalid vd-plugin.json id='{pid}' runtime='{runtime}'")
     requested = [str(c) for c in (manifest.get("capabilities") or [])]

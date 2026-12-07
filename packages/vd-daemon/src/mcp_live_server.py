@@ -342,14 +342,79 @@ def dispatch_mcp_tool(
             return {"ok": False, "error": "HW-IR unavailable"}
         return {"ok": True, "current": build_canonical_state(con), "evidence_source": "sync_propagator"}
 
-    if name in ("hw_compile", "hw_verify", "hw_simulate", "hw_layout", "hw_firmware"):
+    if name == "hw_compile":
+        if con is None:
+            return {"ok": False, "error": "HW-IR unavailable"}
+        try:
+            from .board_store import load_snapshot, run_deterministic_verify
+        except ImportError:
+            from board_store import load_snapshot, run_deterministic_verify
+        st = build_canonical_state(con)
+        ver = run_deterministic_verify(load_snapshot(con))
         return {
-            "ok": False,
-            "error_code": "NOT_IMPLEMENTED",
-            "status": 501,
-            "verb": name,
-            "message": f"MCP verb '{name}' is not wired to a live solver; use the explicit REST endpoint.",
+            "ok": True,
+            "target": str(args.get("target") or "hw_ir"),
+            "rev_id": st.get("rev_id"),
+            "entities_count": len(st.get("entities") or []),
+            "nets_count": len(st.get("nets") or []),
+            "verify": ver,
+            "evidence_source": "hw_ir:compile",
         }
+
+    if name == "hw_verify":
+        if con is None:
+            return {"ok": False, "error": "HW-IR unavailable"}
+        try:
+            from .board_store import load_snapshot, run_deterministic_verify
+        except ImportError:
+            from board_store import load_snapshot, run_deterministic_verify
+        ver = run_deterministic_verify(load_snapshot(con))
+        return {
+            "ok": True,
+            "suite": str(args.get("suite") or "drc_full"),
+            "verdict": "PASS" if ver.get("passed") else "FAIL",
+            "violations_count": len(ver.get("violations") or []),
+            "violations": ver.get("violations") or [],
+            "evidence_source": ver.get("engine") or "vd-offline-drc-v1",
+        }
+
+    if name == "hw_simulate":
+        try:
+            from .spice_synth import run_spice_simulation_pipeline
+        except ImportError:
+            from spice_synth import run_spice_simulation_pipeline
+        mode = str(args.get("mode") or "tran")
+        res = run_spice_simulation_pipeline(con, mode=mode)
+        return {"ok": bool(res.get("ok")), "evidence_source": "spice:behavioral_wasm", **res}
+
+    if name == "hw_layout":
+        if con is None:
+            return {"ok": False, "error": "HW-IR unavailable"}
+        try:
+            from .board_store import load_snapshot, run_deterministic_verify
+        except ImportError:
+            from board_store import load_snapshot, run_deterministic_verify
+        snap = load_snapshot(con)
+        ver = run_deterministic_verify(snap)
+        return {
+            "ok": True,
+            "mode": str(args.get("mode") or "inspect"),
+            "components_count": len(snap.get("components") or []),
+            "traces_count": len(snap.get("traces") or []),
+            "vias_count": len(snap.get("vias") or []),
+            "drc_passed": bool(ver.get("passed")),
+            "evidence_source": "hw_ir:layout",
+        }
+
+    if name == "hw_firmware":
+        if con is None:
+            return {"ok": False, "error": "HW-IR unavailable"}
+        try:
+            from .cosim_engine import generate_firmware_and_digital_twin
+        except ImportError:
+            from cosim_engine import generate_firmware_and_digital_twin
+        fw = generate_firmware_and_digital_twin(con=con)
+        return {"ok": True, "action": str(args.get("action") or "generate"), "evidence_source": "cosim:board_pins", **fw}
 
     return {"ok": False, "error": f"Unknown MCP tool '{name}'"}
 

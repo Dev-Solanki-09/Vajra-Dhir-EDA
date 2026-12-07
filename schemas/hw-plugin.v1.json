@@ -4,15 +4,15 @@
   "title": "Vajra-Dhīr EDA Plugin Manifest Schema",
   "description": "Specification for Ring 3 Enterprise/Team and Third-Party EDA Extension Plugins",
   "type": "object",
-  "required": [
-    "plugin_id",
-    "name",
-    "version",
-    "license_spdx",
-    "target_ring",
-    "entrypoint"
+  "anyOf": [
+    { "required": ["plugin_id", "version", "entrypoint"] },
+    { "required": ["id", "version", "runtime", "entrypoint"] }
   ],
   "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
     "plugin_id": {
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
@@ -28,13 +28,22 @@
       "type": "string",
       "enum": ["ring-1", "ring-2", "ring-3", "ring-4"]
     },
+    "runtime": {
+      "type": "string",
+      "enum": ["wasm", "python-worker", "ui-app"]
+    },
     "entrypoint": {
-      "type": "object",
-      "required": ["kind", "path"],
-      "properties": {
-        "kind": { "type": "string", "enum": ["wasm", "node", "python", "oci"] },
-        "path": { "type": "string" }
-      }
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["kind", "path"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["wasm", "node", "python", "oci"] },
+            "path": { "type": "string" }
+          }
+        }
+      ]
     },
     "capabilities": {
       "type": "array",

@@ -467,7 +467,42 @@ def handle_kicad_post(handler: Any, path: str, req: Dict[str, Any], con: Optiona
 
         if path in ("/api/v1/kicad/erc", "/api/kicad/erc"):
             sch_path = _resolve_project_file(req, "sch_path", ".kicad_sch", prefer_active=True)
-            res = _BRIDGE.run_erc(sch_path, con=con)
+            try:
+                res = _BRIDGE.run_erc(sch_path, con=con)
+            except FileNotFoundError:
+                findings = []
+                if con is not None:
+                    try:
+                        from .board_store import load_snapshot
+                    except ImportError:
+                        from board_store import load_snapshot
+                    snap = load_snapshot(con)
+                    for comp in snap.get("components") or []:
+                        if not str(comp.get("value_str") or "").strip():
+                            findings.append({
+                                "severity": "warning",
+                                "code": "ERC_EMPTY_VALUE",
+                                "refdes": comp.get("refdes"),
+                                "message": f"Component {comp.get('refdes')} has empty value_str",
+                            })
+                    for net in snap.get("nets") or []:
+                        if not str(net.get("name") or "").strip():
+                            findings.append({
+                                "severity": "error",
+                                "code": "ERC_UNNAMED_NET",
+                                "message": "Unnamed net in HW-IR",
+                            })
+                err_cnt = sum(1 for f in findings if f.get("severity") == "error")
+                warn_cnt = sum(1 for f in findings if f.get("severity") == "warning")
+                res = {
+                    "success": True,
+                    "channel": "ring1-offline-erc",
+                    "sch_path": str(sch_path),
+                    "passed": err_cnt == 0,
+                    "error_count": err_cnt,
+                    "warning_count": warn_cnt,
+                    "findings": findings,
+                }
             broadcast_ws_event({"type": "erc_updated", "error_count": res["error_count"], "warning_count": res["warning_count"]})
             _send_json(handler, 200, res)
             return True

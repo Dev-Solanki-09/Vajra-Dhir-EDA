@@ -1,6 +1,10 @@
 {
   "id": "trace-impedance-helper",
+  "plugin_id": "trace-impedance-helper",
+  "name": "Trace Impedance Helper",
   "version": "1.0.0",
+  "license_spdx": "AGPL-3.0-only",
+  "target_ring": "ring-3",
   "runtime": "python-worker",
   "entrypoint": "worker.py",
   "capabilities": ["calc.pure", "ui.panel", "net.external"],

@@ -82,8 +82,19 @@ def handle_spice_post(handler: Any, path: str, req: Dict[str, Any], con: Optiona
         _send_json(handler, 200, {**synth, "cir_file": rel_path})
         return True
 
-    if path == "/api/v1/sim/run":
-        mode = str(req.get("mode", "tran"))
+    if path in (
+        "/api/v1/sim/run",
+        "/api/v1/sim/tran",
+        "/api/v1/sim/op",
+        "/api/v1/sim/ac",
+        "/api/sim/run",
+        "/api/sim/tran",
+        "/api/sim/op",
+        "/api/sim/ac",
+    ):
+        inferred_mode = path.rsplit("/", 1)[-1]
+        default_mode = inferred_mode if inferred_mode in ("tran", "op", "ac") else "tran"
+        mode = str(req.get("mode") or default_mode)
         fault_type = str(req.get("fault_type", "none"))
         custom_netlist = req.get("netlist") if isinstance(req.get("netlist"), str) and req.get("netlist", "").strip() else None
         c_out_uf = float(req["c_out_uf"]) if req.get("c_out_uf") is not None else None

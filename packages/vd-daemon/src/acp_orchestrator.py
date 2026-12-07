@@ -99,6 +99,13 @@ AGENT_ROLE_CAPABILITIES: Dict[str, Dict[str, Any]] = {
         "can_unlock_human_locks": False,
         "can_authorize_gate8": False,
     },
+    "firmware_agent": {
+        "allowed_verbs": frozenset({"hw_discover", "hw_inspect", "hw_firmware", "hw_verify", "hw_diff"}),
+        "allowed_patch_ops": frozenset(),
+        "can_write_hwir": False,
+        "can_unlock_human_locks": False,
+        "can_authorize_gate8": False,
+    },
 }
 
 

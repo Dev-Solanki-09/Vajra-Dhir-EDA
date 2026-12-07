@@ -54,11 +54,35 @@ def handle_acp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
 
     if method == "session/prompt":
         sid = str(params.get("sessionId") or "")
+        prompt_text = str(params.get("prompt") or params.get("text") or "").strip()
         with _SESSION_LOCK:
             sess = _SESSIONS.get(sid)
             if sess is None:
                 return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32001, "message": f"Unknown session {sid}"}}
-        return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "ACP live prompt execution is not wired; use /api/v1/agent/chat."}}
+            if sess.get("cancelled"):
+                return {"jsonrpc": "2.0", "id": rid, "result": {"sessionId": sid, "stopReason": "cancelled"}}
+            sess["history"].append({"role": "user", "text": prompt_text})
+        try:
+            from .mcp_live_server import dispatch_mcp_tool
+        except ImportError:
+            from mcp_live_server import dispatch_mcp_tool
+        low = prompt_text.lower()
+        verb = "hw_verify" if "verify" in low or "drc" in low else ("hw_simulate" if "sim" in low else "hw_inspect")
+        role = "verification_agent" if verb in ("hw_verify", "hw_simulate") else "datasheet_researcher"
+        tool_res = dispatch_mcp_tool(verb, {"agent_role": role}, con=con, principal="agent")
+        with _SESSION_LOCK:
+            if sid in _SESSIONS:
+                _SESSIONS[sid]["history"].append({"role": "assistant", "verb": verb, "result": tool_res})
+        return {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "result": {
+                "sessionId": sid,
+                "stopReason": "end_turn",
+                "verb": verb,
+                "toolResult": tool_res,
+            },
+        }
 
     if rid is None:
         return None
