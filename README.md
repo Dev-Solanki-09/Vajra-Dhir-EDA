@@ -110,7 +110,7 @@ vajra-dhir-eda/
 │   ├── component-kg/                       # MLCC DC-Bias Derating, Inductor Saturation & Datasheet KG
 │   ├── open-cubo/                          # Parametric Block Synthesizer (Buck, LDO, USB-PD, ESD)
 │   ├── symbolic-verifier/                  # 25 EE Footguns (FG-01..25) & Symbolic Pinmux Constraint Solver
-│   ├── narad-core/                         # Narad Agent v0.0.1 (Memory, Skills, ICM, Subagents, Worktrees)
+│   ├── narad-core/                         # Narad Agent 0.0.1 (Memory, Skills, ICM, Subagents, Worktrees)
 │   ├── vd-board-packs/                     # 7-Layer .vd-board/ SBC Digital Twins & Bare-Pad Validator
 │   ├── nine-gates/                         # Fail-Closed 9-Gate Hardware Signoff State Machine
 │   ├── eco-engine/                         # Geographical RefDes Re-Annotation & Staging Tray ECO
