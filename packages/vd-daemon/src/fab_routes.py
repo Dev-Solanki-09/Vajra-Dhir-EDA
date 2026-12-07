@@ -176,7 +176,8 @@ def handle_fab_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[
         return True
 
     if path == "/api/v1/fab/signoff":
-        status, body = authorize_gate8_signoff(req, con=con)
+        principal = str(getattr(handler, "_auth_principal", "agent") or "agent")
+        status, body = authorize_gate8_signoff(req, con=con, principal=principal)
         _send_json(handler, status, body)
         return True
 

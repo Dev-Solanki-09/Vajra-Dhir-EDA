@@ -619,6 +619,10 @@ def handle_core_post(
         return True
 
     if path in ("/api/v1/undo", "/api/undo"):
+        denial = lazy_fn("auth_middleware", "require_human_principal")(handler)
+        if denial is not None:
+            _send_json_raw(handler, denial[0], denial[1])
+            return True
         cur = handler.con.cursor()
         last_p = cur.execute("SELECT seq_id, inverse_ops_json FROM hardware_patches WHERE undone = 0 ORDER BY seq_id DESC LIMIT 1").fetchone()
         if not last_p:
@@ -661,6 +665,10 @@ def handle_core_post(
         return True
 
     if path in ("/api/v1/redo", "/api/redo"):
+        denial = lazy_fn("auth_middleware", "require_human_principal")(handler)
+        if denial is not None:
+            _send_json_raw(handler, denial[0], denial[1])
+            return True
         cur = handler.con.cursor()
         first_undone = cur.execute("SELECT seq_id, forward_ops_json FROM hardware_patches WHERE undone = 1 ORDER BY seq_id ASC LIMIT 1").fetchone()
         if not first_undone:
@@ -705,6 +713,10 @@ def handle_core_post(
         return True
 
     if path in ("/api/v1/system/shutdown", "/api/system/shutdown"):
+        denial = lazy_fn("auth_middleware", "require_human_principal")(handler)
+        if denial is not None:
+            _send_json_raw(handler, denial[0], denial[1])
+            return True
         shutdown_event.set()
         httpd = getattr(handler, "server", None)
         _send_json_raw(handler, 200, {"stopping": True})

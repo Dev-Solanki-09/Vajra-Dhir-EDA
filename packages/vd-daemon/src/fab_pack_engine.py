@@ -641,6 +641,8 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
 def authorize_gate8_signoff(
     req: Dict[str, Any],
     con: Optional[sqlite3.Connection] = None,
+    *,
+    principal: Optional[str] = None,
 ) -> Tuple[int, Dict[str, Any]]:
     """
     Fail-closed Gate 8 Human Cryptographic Signoff.
@@ -650,8 +652,14 @@ def authorize_gate8_signoff(
     actor = str(req.get("actor") or "").strip()
     role = str(req.get("actor_role") or "").strip().lower()
     human_confirmed = bool(req.get("human_confirmed", False))
+    server_principal = str(principal or "").strip().lower()
 
-    if role in ("agent", "ai", "autonomous", "bot") or not human_confirmed or not actor:
+    if (
+        (principal is not None and server_principal != "human")
+        or role in ("agent", "ai", "autonomous", "bot")
+        or not human_confirmed
+        or not actor
+    ):
         return 403, {
             "success": False,
             "error_code": "GATE8_HUMAN_SIGNOFF_REQUIRED",

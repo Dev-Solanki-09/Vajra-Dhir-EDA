@@ -292,7 +292,7 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
     pcb_path = pathlib.Path(pcb_path_str) if pcb_path_str else None
 
     origin_pane_id = str(req.get("origin_pane_id") or "workstation")
-    principal = str(req.get("_auth_principal") or "human").strip().lower()
+    principal = str(req.get("_auth_principal") or "agent").strip().lower()
     raw_actor_kind = req.get("actor_kind")
     if principal == "agent" and str(raw_actor_kind or "").strip().lower() == "human":
         return 403, {"applied": False, "error_code": "ACTOR_SPOOF_REJECTED", "message": "Agent principal cannot claim actor_kind='human'"}
@@ -794,15 +794,31 @@ def handle_tx_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
         return True
     if path == "/api/v1/tx/commit":
         tx_req = dict(req)
-        tx_req["_auth_principal"] = str(getattr(handler, "_auth_principal", "human") or "human")
+        tx_req["_auth_principal"] = str(getattr(handler, "_auth_principal", "agent") or "agent")
         code, body = commit_tx(con, tx_req)
         _send_json(handler, code, body)
         return True
     if path == "/api/v1/tx/undo":
+        try:
+            from .auth_middleware import require_human_principal
+        except ImportError:
+            from auth_middleware import require_human_principal
+        denial = require_human_principal(handler)
+        if denial is not None:
+            _send_json(handler, denial[0], denial[1])
+            return True
         code, body = undo_or_redo_tx(con, redo=False, origin_pane_id=str(req.get("origin_pane_id") or "global"))
         _send_json(handler, code, body)
         return True
     if path == "/api/v1/tx/redo":
+        try:
+            from .auth_middleware import require_human_principal
+        except ImportError:
+            from auth_middleware import require_human_principal
+        denial = require_human_principal(handler)
+        if denial is not None:
+            _send_json(handler, denial[0], denial[1])
+            return True
         code, body = undo_or_redo_tx(con, redo=True, origin_pane_id=str(req.get("origin_pane_id") or "global"))
         _send_json(handler, code, body)
         return True

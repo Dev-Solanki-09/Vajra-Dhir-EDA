@@ -225,11 +225,27 @@ def handle_agent_post(
     wal_checkpointer: Callable[[sqlite3.Connection, int, bool], None],
 ) -> bool:
     if path in ("/api/v1/agent/policy", "/api/agent/policy"):
+        try:
+            from .auth_middleware import require_human_principal
+        except ImportError:
+            from auth_middleware import require_human_principal
+        denial = require_human_principal(handler)
+        if denial is not None:
+            _send_json(handler, denial[0], denial[1])
+            return True
         pol = set_dlp_policy(tier=req.get("tier"), mode=req.get("mode"))
         _send_json(handler, 200, pol)
         return True
 
     if path == "/api/v1/agent/settings":
+        try:
+            from .auth_middleware import require_human_principal
+        except ImportError:
+            from auth_middleware import require_human_principal
+        denial = require_human_principal(handler)
+        if denial is not None:
+            _send_json(handler, denial[0], denial[1])
+            return True
         for k in ("provider", "model", "base_url"):
             if k in req and req[k] is not None:
                 _HERMES_RUNTIME.agent_settings[k] = str(req[k]).strip()
@@ -240,6 +256,14 @@ def handle_agent_post(
         return True
 
     if path == "/api/v1/agent/vault":
+        try:
+            from .auth_middleware import require_human_principal
+        except ImportError:
+            from auth_middleware import require_human_principal
+        denial = require_human_principal(handler)
+        if denial is not None:
+            _send_json(handler, denial[0], denial[1])
+            return True
         prov = str(req.get("provider") or "").strip().lower()
         if not prov:
             _send_json(handler, 400, {"error": "Missing provider"})

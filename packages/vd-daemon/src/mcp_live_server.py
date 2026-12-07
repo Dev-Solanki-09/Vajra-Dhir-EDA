@@ -202,7 +202,13 @@ def _list_all_tools() -> List[Dict[str, Any]]:
     return tools
 
 
-def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Connection]) -> Dict[str, Any]:
+def dispatch_mcp_tool(
+    name: str,
+    args: Dict[str, Any],
+    con: Optional[sqlite3.Connection],
+    *,
+    principal: str = "agent",
+) -> Dict[str, Any]:
     try:
         from .acp_orchestrator import check_agent_role_capability
     except ImportError:
@@ -269,10 +275,13 @@ def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Con
     if name == "hw_patch":
         if con is None:
             return {"ok": False, "error": "HW-IR connection unavailable"}
-        actor = str(args.get("actor_kind") or "agent")
+        eff_principal = str(principal or "agent").strip().lower()
+        actor = "agent" if eff_principal == "agent" and args.get("actor_kind") is None else str(args.get("actor_kind") or "agent")
         code, body = commit_tx(con, {
+            "_auth_principal": eff_principal,
             "origin_pane_id": "mcp-v2",
             "actor_kind": actor,
+            "agent_role": args.get("agent_role") or args.get("_agent_role"),
             "summary": str(args.get("summary") or "MCP hw_patch"),
             "ops": list(args.get("ops") or []),
         })
@@ -316,7 +325,7 @@ def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Con
         return {"ok": code == 200, "rev_id": body.get("rev_id"), "evidence_source": "sqlite:hw_ir", "diff": body}
 
     if name == "hw_signoff":
-        code, body = authorize_gate8_signoff(args, con=con)
+        code, body = authorize_gate8_signoff(args, con=con, principal=principal)
         return {"ok": code == 200, "evidence_source": "gate8_human_signoff", **body}
 
     if name == "hw_export":
@@ -345,7 +354,12 @@ def dispatch_mcp_tool(name: str, args: Dict[str, Any], con: Optional[sqlite3.Con
     return {"ok": False, "error": f"Unknown MCP tool '{name}'"}
 
 
-def handle_mcp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> Optional[Dict[str, Any]]:
+def handle_mcp_jsonrpc(
+    req: Dict[str, Any],
+    con: Optional[sqlite3.Connection] = None,
+    *,
+    principal: str = "agent",
+) -> Optional[Dict[str, Any]]:
     method = str(req.get("method") or "")
     rid = req.get("id")
     params = dict(req.get("params") or {})
@@ -384,7 +398,7 @@ def handle_mcp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
     if method == "tools/call":
         tname = str(params.get("name") or "")
         targs = dict(params.get("arguments") or {})
-        out = dispatch_mcp_tool(tname, targs, con=con)
+        out = dispatch_mcp_tool(tname, targs, con=con, principal=principal)
         return {
             "jsonrpc": "2.0",
             "id": rid,
@@ -401,16 +415,17 @@ def handle_mcp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
 
 def handle_mcp_http_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> bool:
     if path in ("/mcp", "/api/v1/mcp"):
+        principal = str(getattr(handler, "_auth_principal", "agent") or "agent").strip().lower()
         headers = getattr(handler, "headers", None)
         header_role = headers.get("X-VD-Agent-Role") if headers is not None else None
-        if header_role and str(req.get("method") or "") == "tools/call":
+        if principal == "human" and header_role and str(req.get("method") or "") == "tools/call":
             req = dict(req)
             params = dict(req.get("params") or {})
             args = dict(params.get("arguments") or {})
             args.setdefault("agent_role", header_role)
             params["arguments"] = args
             req["params"] = params
-        resp = handle_mcp_jsonrpc(req, con=con)
+        resp = handle_mcp_jsonrpc(req, con=con, principal=principal)
         if resp is None:
             handler.send_response(202)
             handler._send_cors()

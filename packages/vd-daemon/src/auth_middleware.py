@@ -29,6 +29,17 @@ def get_agent_token() -> str:
     return os.environ.get("VD_AGENT_TOKEN", "").strip()
 
 
+def require_human_principal(handler: Any) -> Optional[tuple[int, dict[str, Any]]]:
+    principal = str(getattr(handler, "_auth_principal", "") or "").strip().lower()
+    if principal != "human":
+        return 403, {
+            "success": False,
+            "error_code": "HUMAN_PRINCIPAL_REQUIRED",
+            "error": "Human session principal required for this operation.",
+        }
+    return None
+
+
 def resolve_effective_actor_kind(handler: Any, requested_actor_kind: Any) -> tuple[bool, str]:
     principal = str(getattr(handler, "_auth_principal", "human") or "human").strip().lower()
     req_kind = str(requested_actor_kind).strip().lower() if requested_actor_kind is not None else ""
