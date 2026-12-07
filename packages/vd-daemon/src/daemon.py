@@ -250,6 +250,13 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
     def _send_cors(self) -> None:
         send_cors(self, PORT)
 
+    def end_headers(self) -> None:
+        if not getattr(self, "_vd_req_id", None):
+            import uuid as _uuid
+            self._vd_req_id = _uuid.uuid4().hex[:12]
+        self.send_header("X-Request-Id", self._vd_req_id)
+        super().end_headers()
+
     def _send_security_error(self, status: int, error: str, detail: str, *, include_cors: bool = False) -> None:
         send_security_error(self, status, error, detail, include_cors=include_cors)
 
@@ -472,7 +479,24 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, format, *args) -> None:
-        pass
+        try:
+            raw_path = str(getattr(self, "path", "") or "")
+            clean_path = raw_path.split("?", 1)[0]
+            status_code = str(args[1]) if len(args) > 1 else ""
+            req_id = getattr(self, "_vd_req_id", "") or ""
+            entry = {
+                "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "method": str(getattr(self, "command", "") or ""),
+                "path": clean_path,
+                "status": status_code,
+                "request_id": req_id,
+            }
+            if status_code in ("401", "403"):
+                entry["security_event"] = "AUTH_OR_POLICY_DENIED"
+                sys.stderr.write(json.dumps(entry) + "\n")
+                sys.stderr.flush()
+        except Exception:
+            pass
 
 
 def _ensure_utf8_console() -> None:

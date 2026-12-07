@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { globalKiCadSyncStore } from './kicadSyncClient';
+import { useDesignStore } from './store/useDesignStore';
 
 export interface WorkspaceFileEntry {
   path: string;
@@ -233,7 +234,7 @@ class IdeWorkspaceStore {
         statusNote: status,
       });
       await globalKiCadSyncStore.pollEvents();
-      void import('./store/useDesignStore').then((m) => m.useDesignStore.getState().hydrateFromDaemon());
+      void useDesignStore.getState().hydrateFromDaemon();
       return ok;
     } catch {
       this.update({ atoStatus: 'atopile offline' });

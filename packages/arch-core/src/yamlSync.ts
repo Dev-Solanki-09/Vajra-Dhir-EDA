@@ -1,5 +1,4 @@
 import type { ArchBlock, ArchBus, BlockKind, BusProtocol, PinTolerance, SystemArchitecture } from './types.ts';
-import { createGoldenBuckArchitecture } from './templates.ts';
 
 function q(val: string): string {
   return JSON.stringify(val ?? '');
@@ -65,13 +64,11 @@ export function parseSystemYaml(yamlText: string): SystemArchitecture {
   if (!yamlText || !yamlText.trim()) {
     throw new Error('INVALID_SYSTEM_YAML: empty input');
   }
-  const base = createGoldenBuckArchitecture();
-
   const lines = yamlText.split(/\r?\n/);
   let section: 'root' | 'requirements' | 'blocks' | 'buses' = 'root';
-  let project = base.project;
-  let version = base.version;
-  let purpose = base.purpose;
+  let project = '';
+  let version = '0.0.8';
+  let purpose = '';
   const requirements: string[] = [];
   const blocks: ArchBlock[] = [];
   const buses: ArchBus[] = [];
@@ -116,7 +113,9 @@ export function parseSystemYaml(yamlText: string): SystemArchitecture {
 
     if (section === 'root') {
       const m = /^([A-Za-z0-9_]+):\s*(.*)$/.exec(line);
-      if (!m) continue;
+      if (!m) {
+        throw new Error(`INVALID_SYSTEM_YAML: malformed root entry '${line}'`);
+      }
       if (m[1] === 'project') project = unq(m[2]) || project;
       else if (m[1] === 'version') version = unq(m[2]) || version;
       else if (m[1] === 'purpose') purpose = unq(m[2]) || purpose;
@@ -202,13 +201,16 @@ export function parseSystemYaml(yamlText: string): SystemArchitecture {
   flushBlock();
   flushBus();
 
+  if (!project.trim() || blocks.length === 0) {
+    throw new Error('INVALID_SYSTEM_YAML: missing required project or blocks');
+  }
   return {
     project,
     version,
     purpose,
-    requirements: requirements.length ? requirements : base.requirements,
-    blocks: blocks.length ? blocks : base.blocks,
-    buses: buses.length ? buses : (blocks.length ? [] : base.buses),
+    requirements,
+    blocks,
+    buses,
   };
 }
 
