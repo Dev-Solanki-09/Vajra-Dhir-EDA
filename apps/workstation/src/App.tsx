@@ -1,6 +1,6 @@
 import React from 'react';
 import { BootstrapSplash } from './components/BootstrapSplash';
-import { WorkstationShell } from './components/WorkstationShell';
+import { StudioWorkspace } from './studio/StudioWorkspace';
 
 interface RootErrorState {
   error: Error | null;
@@ -35,7 +35,7 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, R
                 className="vd-btn vd-btn-primary"
                 onClick={() => {
                   try {
-                    window.localStorage.removeItem('vd.layout.v6');
+                    window.localStorage.removeItem('vd.layout.v7');
                   } catch {
                     /* ignore */
                   }
@@ -67,7 +67,7 @@ export function App() {
   return (
     <RootErrorBoundary>
       <BootstrapSplash />
-      <WorkstationShell />
+      <StudioWorkspace />
     </RootErrorBoundary>
   );
 }
