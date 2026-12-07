@@ -1,0 +1,20 @@
+tests:
+  - id: HT-01
+    name: Main 12V VBUS rail exists
+    kind: net_exists
+    target: VBUS_12V
+  - id: HT-02
+    name: Regulated 3.3V output rail exists
+    kind: net_exists
+    target: +3V3_OUT
+  - id: HT-03
+    name: Reference GND net exists
+    kind: net_exists
+    target: GND
+  - id: HT-04
+    name: Minimum populated component count
+    kind: min_components
+    min: 10
+  - id: HT-05
+    name: Human lock guard active on anchor component
+    kind: human_lock_present

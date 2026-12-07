@@ -1,0 +1,20 @@
+tests:
+  - id: HT-01
+    name: Primary GND return rail present
+    kind: net_exists
+    target: GND
+  - id: HT-02
+    name: Power rail present
+    kind: net_exists
+    target: VBUS_12V
+  - id: HT-03
+    name: Output 3V3 rail present
+    kind: net_exists
+    target: +3V3_OUT
+  - id: HT-04
+    name: Shield has minimum populated components
+    kind: min_components
+    min: 4
+  - id: HT-05
+    name: Human lock guard active
+    kind: human_lock_present

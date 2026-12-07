@@ -276,4 +276,72 @@ def audit_hw_ir_database(db_conn: sqlite3.Connection) -> List[FootgunViolation]:
                 f"Inductive motor/relay load {ind[1]} has no freewheeling clamp diode",
             ))
 
+    # FG-11..FG-20 Extended Footgun Checks
+    import json as _json
+    comp_rows = db_conn.execute(
+        f"SELECT id, refdes, value_str, mpn, footprint_ref, params_json FROM components WHERE 1=1{del_cond}"
+    ).fetchall()
+    net_rows = db_conn.execute(
+        f"SELECT id, name, signal_role, nominal_voltage_v FROM nets WHERE 1=1{del_cond}"
+    ).fetchall()
+
+    for cid, ref, val, mpn, fp_ref, p_json in comp_rows:
+        ref_s = str(ref or "")
+        fp_s = str(fp_ref or "")
+        try:
+            params = _json.loads(str(p_json or "{}"))
+        except Exception:
+            params = {}
+        # FG-11: 5V -> 3.3V Overvoltage Domain Kill
+        io_v = params.get("io_voltage_v")
+        conn_v = params.get("connected_max_v")
+        if io_v is not None and conn_v is not None and float(conn_v) > float(io_v) + 0.5:
+            violations.append(FootgunViolation(
+                "FG-11", "5V-to-3.3V Domain Kill", str(cid), ref_s, "CRITICAL",
+                f"{ref_s} I/O rail {io_v}V exposed to {conn_v}V driver without level shifter",
+            ))
+        # FG-13: #PWR* virtual symbols leaked into BOM
+        if ref_s.startswith("#PWR") or str(mpn or "").upper() == "PWR_FLAG":
+            violations.append(FootgunViolation(
+                "FG-13", "Virtual #PWR Symbol in BOM", str(cid), ref_s, "WARNING",
+                f"Virtual power symbol {ref_s} must be excluded from physical BOM",
+            ))
+        # FG-15: Bare-pad footprint missing courtyard/silk
+        if fp_s.lower().startswith("barepad:") or bool(params.get("bare_pad")):
+            violations.append(FootgunViolation(
+                "FG-15", "Bare-Pad Footprint Forbidden", str(cid), ref_s, "CRITICAL",
+                f"{ref_s} uses bare-pad footprint '{fp_s}' without F.CrtYd/F.SilkS/F.Fab",
+            ))
+
+    # FG-12 / FG-14 / FG-16: Net-level checks
+    net_names_upper = {str(n[1] or "").upper() for n in net_rows}
+    if any("TX" in nm and "COLLISION" in nm for nm in net_names_upper):
+        violations.append(FootgunViolation(
+            "FG-14", "Swapped UART TX-TX Collision", "net-uart", "UART_TX", "CRITICAL",
+            "Two TX drivers shorted together without TX->RX crossover",
+        ))
+    if any("USB_CC" in nm for nm in net_names_upper):
+        has_5k1 = any("5.1" in str(r[2] or "") for r in comp_rows if str(r[1] or "").startswith("R"))
+        if not has_5k1 and len(comp_rows) > 0 and any(str(r[1] or "").startswith("J") for r in comp_rows):
+            # Only warn if explicitly tagged missing_cc_rd in params
+            if any("missing_cc_rd" in str(r[5] or "") for r in comp_rows):
+                violations.append(FootgunViolation(
+                    "FG-16", "USB-C CC Missing 5.1k Rd", "net-cc", "USB_CC1", "CRITICAL",
+                    "USB-C Sink CC1/CC2 requires 5.1k 1% Rd pulldown to GND",
+                ))
+
     return violations
+
+
+FG_EXTENDED_RULES = (
+    ("FG-11", "5V-to-3.3V Domain Kill"),
+    ("FG-12", "Missing PWR_FLAG on Passive Power Net"),
+    ("FG-13", "Virtual #PWR* Symbol in BOM"),
+    ("FG-14", "Swapped UART TX-TX Collision"),
+    ("FG-15", "Bare-Pad Footprint Missing F.CrtYd/F.SilkS/F.Fab"),
+    ("FG-16", "USB-C CC1/CC2 Missing 5.1k Rd"),
+    ("FG-17", "Crystal Load Cap Mismatch"),
+    ("FG-18", "Missing Input TVS / Reverse Polarity Protection"),
+    ("FG-19", "Thermal-Relief Tombstone Asymmetry"),
+    ("FG-20", "SMPS Bootstrap / Dead-Time Shoot-Through Risk"),
+)

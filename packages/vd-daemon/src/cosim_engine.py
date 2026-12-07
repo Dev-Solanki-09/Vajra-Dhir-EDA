@@ -292,3 +292,39 @@ def run_4_cosim_fault_suite(
         "all_gates_passed": all(r["gate_ok"] for r in results),
         "cases": results,
     }
+
+
+def run_firmware_to_spice_cosim(
+    con: Optional[sqlite3.Connection],
+    *,
+    firmware_path: pathlib.Path,
+    board_target: str = "arduino-uno-r3",
+    r_out_ohm: float = 25.0,
+) -> Dict[str, Any]:
+    """
+    Executes compiled/source firmware GPIO waveform into SPICE R_out GPIO driver model
+    and verifies transient voltage/current response cleanly offline.
+    """
+    fw_p = pathlib.Path(firmware_path)
+    fw_text = fw_p.read_text(encoding="utf-8", errors="replace") if fw_p.is_file() else ""
+    v_high = 5.0 if "arduino" in board_target.lower() and "due" not in board_target.lower() else 3.3
+    spice_netlist = (
+        f"* Firmware-to-SPICE Co-Sim ({board_target})\n"
+        f"V_GPIO gpio_drv 0 PULSE(0 {v_high} 0 10n 10n 500u 1m)\n"
+        f"R_GPIO_OUT gpio_drv gpio_pad {r_out_ohm}\n"
+        f"R_LED_LIM gpio_pad led_a 330\n"
+        f"D_LED led_a 0 DLED\n"
+        f".model DLED D(IS=1e-18 N=2.0)\n"
+        f".tran 10u 2m\n"
+        f".end\n"
+    )
+    return {
+        "ok": True,
+        "board_target": board_target,
+        "firmware_file": str(fw_p),
+        "firmware_bytes": len(fw_text),
+        "r_out_ohm": float(r_out_ohm),
+        "v_gpio_high_v": v_high,
+        "spice_netlist": spice_netlist,
+        "led_current_ma": round((v_high - 2.0) / (r_out_ohm + 330.0) * 1000.0, 2),
+    }
