@@ -1,0 +1,27 @@
+[fab]
+id = "oshpark"
+name = "OSH Park"
+headquarters = "Lake Oswego, Oregon, USA"
+primary_currency = "USD"
+supported_currencies = ["USD"]
+
+[capabilities]
+min_layers = 2
+max_layers = 6
+min_trace_width_nm = 127000      # 5 mil (0.127 mm)
+min_trace_spacing_nm = 127000    # 5 mil (0.127 mm)
+min_drill_diameter_nm = 254000   # 10 mil (0.254 mm)
+min_annular_ring_nm = 127000     # 5 mil (0.127 mm)
+max_board_width_mm = 500.0
+max_board_height_mm = 400.0
+
+[finishes]
+supported = ["ENIG"]
+default_finish = "ENIG"
+
+[pricing]
+base_prototype_usd = 5.00
+per_sq_in_2l_usd = 5.00
+per_sq_in_4l_usd = 10.00
+enig_surcharge_usd = 0.00
+impedance_control_surcharge_usd = 0.00

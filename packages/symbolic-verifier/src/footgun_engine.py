@@ -330,6 +330,39 @@ def audit_hw_ir_database(db_conn: sqlite3.Connection) -> List[FootgunViolation]:
                     "USB-C Sink CC1/CC2 requires 5.1k 1% Rd pulldown to GND",
                 ))
 
+    # FG-21..FG-25 checks
+    for cid, ref, _val, _mpn, _fp_ref, p_json in comp_rows:
+        ref_s = str(ref or "")
+        try:
+            params = _json.loads(str(p_json or "{}"))
+        except Exception:
+            params = {}
+        if params.get("silk_on_pad"):
+            violations.append(FootgunViolation(
+                "FG-21", "Silkscreen Over Exposed Pad", str(cid), ref_s, "WARNING",
+                f"{ref_s} silkscreen intersects solderable pad opening",
+            ))
+        if params.get("acid_trap_angle_deg") is not None and float(params["acid_trap_angle_deg"]) < 90.0:
+            violations.append(FootgunViolation(
+                "FG-22", "Acute Copper Acid-Trap", str(cid), ref_s, "CRITICAL",
+                f"{ref_s} trace junction angle {params['acid_trap_angle_deg']} deg < 90 deg",
+            ))
+        if params.get("missing_esd_tvs"):
+            violations.append(FootgunViolation(
+                "FG-23", "External Connector Missing ESD TVS", str(cid), ref_s, "CRITICAL",
+                f"External connector {ref_s} lacks IEC 61000-4-2 TVS array",
+            ))
+        if params.get("split_plane_crossing"):
+            violations.append(FootgunViolation(
+                "FG-24", "High-Speed Diff Pair Split Plane", str(cid), ref_s, "CRITICAL",
+                f"{ref_s} high-speed pair crosses reference plane void",
+            ))
+        if params.get("missing_nrst_pullup"):
+            violations.append(FootgunViolation(
+                "FG-25", "Floating NRST / SWD Reset Line", str(cid), ref_s, "CRITICAL",
+                f"{ref_s} reset line lacks 10k pull-up + 100nF debounce capacitor",
+            ))
+
     return violations
 
 
@@ -344,4 +377,9 @@ FG_EXTENDED_RULES = (
     ("FG-18", "Missing Input TVS / Reverse Polarity Protection"),
     ("FG-19", "Thermal-Relief Tombstone Asymmetry"),
     ("FG-20", "SMPS Bootstrap / Dead-Time Shoot-Through Risk"),
+    ("FG-21", "Silkscreen Over Exposed Pad"),
+    ("FG-22", "Acute Copper Acid-Trap (<90 deg)"),
+    ("FG-23", "External Connector Missing IEC 61000-4-2 ESD TVS"),
+    ("FG-24", "High-Speed Diff Pair Split Reference Plane"),
+    ("FG-25", "Floating NRST / SWD Reset Line"),
 )

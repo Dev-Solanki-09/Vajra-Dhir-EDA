@@ -27,6 +27,7 @@ import drc_geometry  # noqa: E402
 import fab_pack_engine  # noqa: E402
 import footgun_engine  # noqa: E402
 import sync_propagator  # noqa: E402
+import vdz_bundle  # noqa: E402
 from vd_board_packs.validator import validate_board_pack  # noqa: E402
 
 
@@ -179,3 +180,49 @@ def test_adversarial_trace_and_courtyard_fuzz_cases(idx: int) -> None:
         {"id": f"b_{idx}", "refdes": "U_B", "side": "top", "x_nm": 10_000_000 + dx, "y_nm": 10_000_000, "rot_mdeg": 45_000, "courtyard_w_nm": 3_000_000, "courtyard_h_nm": 3_000_000},
     ]
     assert len(drc_geometry.check_courtyard_obb_overlaps(comps)) >= 1
+
+
+@pytest.mark.parametrize(
+    "case_id,param_key,param_val,expected_fg",
+    [
+        ("P33_silk_on_pad", "silk_on_pad", True, "FG-21"),
+        ("P34_acid_trap", "acid_trap_angle_deg", 45.0, "FG-22"),
+        ("P35_missing_esd_tvs", "missing_esd_tvs", True, "FG-23"),
+        ("P36_split_plane_diff", "split_plane_crossing", True, "FG-24"),
+        ("P37_floating_nrst", "missing_nrst_pullup", True, "FG-25"),
+    ],
+)
+def test_fg21_to_fg25_poison_boards_caught(
+    tmp_path: pathlib.Path, case_id: str, param_key: str, param_val: object, expected_fg: str
+) -> None:
+    """Cases P33..P37: M-ACT-23 extended DFM/ESD/SI/Reset footguns."""
+    con = _make_board(tmp_path, case_id)
+    try:
+        con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
+        con.execute(
+            "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, params_json, provenance, locked, rev_lamport) "
+            "SELECT 'c_fg', id, 'J_EXT', 'CONN', 'MPN', 'SMD', 'Conn:EXT', 'Connector:Generic', 'conn', 1000000, 1000000, 0, 'top', 4000000, 4000000, ?, 'human', 0, 1 FROM boards LIMIT 1",
+            (json.dumps({param_key: param_val}),),
+        )
+        con.commit()
+        codes = {v.fg_code for v in footgun_engine.audit_hw_ir_database(con)}
+        assert expected_fg in codes
+    finally:
+        con.close()
+
+
+def test_vdz_roundtrip_preserves_zones_vias_rules(tmp_path: pathlib.Path) -> None:
+    """Lossless .vdz share bundle round-trip + KiCad 10 zone/via/rule preservation check."""
+    src_dir = tmp_path / "src_proj"
+    src_dir.mkdir()
+    board_sexp = "(kicad_pcb (version 20260101) (via (at 10 20) (size 0.6) (drill 0.3) (layers F.Cu B.Cu) (net 1)) (zone (net 1) (layer F.Cu)))"
+    (src_dir / "board.kicad_pcb").write_text(board_sexp, encoding="utf-8")
+    (src_dir / "rules.kicad_dru").write_text("(version 1)\n(rule min_clearance (constraint clearance (min 0.15mm)))", encoding="utf-8")
+    out_vdz = tmp_path / "share.vdz"
+    packed = vdz_bundle.pack_vdz_bundle(src_dir, out_vdz)
+    assert packed["ok"] and packed["file_count"] == 2
+    dst_dir = tmp_path / "dst_proj"
+    unpacked = vdz_bundle.unpack_vdz_bundle(out_vdz, dst_dir)
+    assert unpacked["ok"] and unpacked["file_count"] == 2
+    assert (dst_dir / "board.kicad_pcb").read_text(encoding="utf-8") == board_sexp
+    assert "(rule min_clearance" in (dst_dir / "rules.kicad_dru").read_text(encoding="utf-8")
