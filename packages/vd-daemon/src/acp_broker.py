@@ -11,10 +11,12 @@ import sqlite3
 import sys
 import threading
 import time
+from collections import OrderedDict
 from typing import Any, Dict, Optional
 
+MAX_SESSIONS = 128
 _SESSION_LOCK = threading.RLock()
-_SESSIONS: Dict[str, Dict[str, Any]] = {}
+_SESSIONS: OrderedDict[str, Dict[str, Any]] = OrderedDict()
 
 
 def handle_acp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> Optional[Dict[str, Any]]:
@@ -43,6 +45,9 @@ def handle_acp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
         ckpt = create_dual_checkpoint(con, label=f"acp-{sid}") if con is not None else None
         with _SESSION_LOCK:
             _SESSIONS[sid] = {"sessionId": sid, "cancelled": False, "checkpoint": ckpt, "history": []}
+            _SESSIONS.move_to_end(sid)
+            while len(_SESSIONS) > MAX_SESSIONS:
+                _SESSIONS.popitem(last=False)
         return {"jsonrpc": "2.0", "id": rid, "result": {"sessionId": sid, "checkpoint": ckpt}}
 
     if method == "session/cancel":

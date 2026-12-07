@@ -27,6 +27,77 @@ _DOWNSTREAM_BY_UPSTREAM = {
     "enclosure": ("mcad_clash", "gerber", "approval"),
 }
 
+REGISTERED_BACKEND_MODULES: Dict[str, Dict[str, Any]] = {
+    "acp_broker": {"stage": "agent", "depends_on": ("pcb",)},
+    "acp_orchestrator": {"stage": "agent", "depends_on": ("pcb", "schematic")},
+    "agent_routes": {"stage": "agent", "depends_on": ("pcb",)},
+    "approval_ledger": {"stage": "approval", "depends_on": ("pcb", "schematic")},
+    "artifact_graph": {"stage": "core", "depends_on": ()},
+    "atopile_engine": {"stage": "schematic", "depends_on": ("schematic",)},
+    "auth_middleware": {"stage": "core", "depends_on": ()},
+    "autonomous_loop": {"stage": "agent", "depends_on": ("pcb", "schematic")},
+    "board_3d": {"stage": "mcad_clash", "depends_on": ("pcb", "enclosure")},
+    "board_store": {"stage": "core", "depends_on": ()},
+    "bootstrap_routes": {"stage": "core", "depends_on": ()},
+    "calc_routes": {"stage": "impedance", "depends_on": ("stackup",)},
+    "cam_parity": {"stage": "gerber", "depends_on": ("pcb",)},
+    "clash_3d": {"stage": "mcad_clash", "depends_on": ("pcb", "enclosure")},
+    "core_routes": {"stage": "core", "depends_on": ()},
+    "cosim_engine": {"stage": "firmware", "depends_on": ("schematic", "pcb")},
+    "cosim_routes": {"stage": "firmware", "depends_on": ("schematic", "pcb")},
+    "drc_geometry": {"stage": "drc", "depends_on": ("pcb", "stackup")},
+    "dse_pareto": {"stage": "dse", "depends_on": ("schematic",)},
+    "eco_diff": {"stage": "diff", "depends_on": ("pcb", "schematic")},
+    "ee_audit_routes": {"stage": "erc", "depends_on": ("schematic", "pcb")},
+    "evidence": {"stage": "approval", "depends_on": ("schematic", "pcb")},
+    "fab_pack_engine": {"stage": "gerber", "depends_on": ("pcb", "stackup", "enclosure")},
+    "fab_routes": {"stage": "gerber", "depends_on": ("pcb",)},
+    "failure_debugger": {"stage": "drc", "depends_on": ("pcb", "schematic")},
+    "firmware_cosync": {"stage": "firmware", "depends_on": ("schematic",)},
+    "independent_auditor": {"stage": "approval", "depends_on": ("drc", "erc", "spice")},
+    "intelligence_core": {"stage": "agent", "depends_on": ("schematic",)},
+    "job_runner": {"stage": "core", "depends_on": ()},
+    "kicad_bridge": {"stage": "pcb", "depends_on": ("pcb",)},
+    "kicad_sch_compiler": {"stage": "schematic", "depends_on": ("schematic",)},
+    "m1_fab_readiness": {"stage": "gerber", "depends_on": ("pcb",)},
+    "mcad_thermal_worker": {"stage": "mcad_clash", "depends_on": ("pcb", "enclosure")},
+    "ngspice_runner": {"stage": "spice", "depends_on": ("schematic",)},
+    "physics_overlays": {"stage": "pdn", "depends_on": ("pcb", "stackup")},
+    "pi_worker": {"stage": "pdn", "depends_on": ("pcb", "stackup")},
+    "plugin_host": {"stage": "core", "depends_on": ()},
+    "reactive_bus": {"stage": "core", "depends_on": ()},
+    "report_engine": {"stage": "approval", "depends_on": ("drc", "erc", "gerber")},
+    "router_worker": {"stage": "pcb", "depends_on": ("pcb", "stackup")},
+    "spice_compiler": {"stage": "spice", "depends_on": ("schematic",)},
+    "spice_synth": {"stage": "spice", "depends_on": ("schematic",)},
+    "sync_propagator": {"stage": "core", "depends_on": ()},
+}
+
+
+def build_state_delta_event(
+    *,
+    rev_id: int,
+    changed_entities: List[str],
+    invalidated_artifacts: List[str],
+) -> Dict[str, Any]:
+    """Builds a bounded (< 4 KB) STATE_DELTA event for WS /ws/sync broadcast."""
+    payload: Dict[str, Any] = {
+        "type": "STATE_DELTA",
+        "rev_id": int(rev_id),
+        "changed_entities": [str(x) for x in changed_entities[:32]],
+        "invalidated_artifacts": [str(x) for x in invalidated_artifacts[:32]],
+        "truncated": len(changed_entities) > 32 or len(invalidated_artifacts) > 32,
+    }
+    while len(json.dumps(payload).encode("utf-8")) >= 4096 and (
+        payload["changed_entities"] or payload["invalidated_artifacts"]
+    ):
+        if len(payload["changed_entities"]) >= len(payload["invalidated_artifacts"]):
+            payload["changed_entities"].pop()
+        else:
+            payload["invalidated_artifacts"].pop()
+        payload["truncated"] = True
+    return payload
+
 
 def ensure_artifact_table(con: sqlite3.Connection) -> None:
     con.executescript(_DDL)

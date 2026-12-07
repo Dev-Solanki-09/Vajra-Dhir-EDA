@@ -15,6 +15,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from typing import Any, Callable, Optional
@@ -27,6 +28,32 @@ SCHEMA_PEC = pathlib.Path("packages/hw-ir/schema/003_pec_ir.sql")
 SCHEMA_UNIFY = pathlib.Path("packages/hw-ir/schema/0004_unify.sql")
 SCHEMA_DURABLE = pathlib.Path("packages/hw-ir/schema/005_durable_control_plane.sql")
 BUDGET_PATH = pathlib.Path("budget.json")
+
+_RO_TLS = threading.local()
+
+
+def get_ro_connection(db_path: pathlib.Path) -> sqlite3.Connection:
+    """Returns a thread-local read-only SQLite WAL connection that never blocks on DB_LOCK."""
+    cache: dict[str, sqlite3.Connection] = getattr(_RO_TLS, "conns", None)
+    if cache is None:
+        cache = {}
+        _RO_TLS.conns = cache
+    key = str(pathlib.Path(db_path).resolve())
+    con = cache.get(key)
+    if con is not None:
+        try:
+            con.execute("SELECT 1")
+            return con
+        except sqlite3.Error:
+            cache.pop(key, None)
+    uri = pathlib.Path(key).as_uri() + "?mode=ro"
+    con = sqlite3.connect(uri, uri=True, check_same_thread=False)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA query_only = ON;")
+    con.execute("PRAGMA busy_timeout = 500;")
+    con.execute("PRAGMA temp_store = MEMORY;")
+    cache[key] = con
+    return con
 
 
 def board_bbox_nm(outline_polygon_nm: str | list[Any]) -> tuple[int, int]:

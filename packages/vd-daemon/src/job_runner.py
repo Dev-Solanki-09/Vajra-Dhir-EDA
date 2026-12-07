@@ -13,10 +13,12 @@ import sys
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from typing import Any, Dict, List, Optional
 
+MAX_JOBS = 256
 _JOBS_LOCK = threading.RLock()
-_JOBS: Dict[str, Dict[str, Any]] = {}
+_JOBS: OrderedDict[str, Dict[str, Any]] = OrderedDict()
 
 
 def _get_rss_mb() -> float:
@@ -99,6 +101,9 @@ def create_job(kind: str, label: str, con: Any = None) -> Dict[str, Any]:
     }
     with _JOBS_LOCK:
         _JOBS[job_id] = entry
+        _JOBS.move_to_end(job_id)
+        while len(_JOBS) > MAX_JOBS:
+            _JOBS.popitem(last=False)
 
     def _run() -> None:
         diags: List[Dict[str, Any]] = []

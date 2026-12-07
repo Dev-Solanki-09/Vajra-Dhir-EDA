@@ -309,6 +309,16 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+        ro_con = None
+        try:
+            if DB_PATH.is_file():
+                from board_store import get_ro_connection as _get_ro_con
+                ro_con = _get_ro_con(DB_PATH)
+        except Exception:
+            ro_con = None
+        if ro_con is not None:
+            self.con = ro_con
+
         if path in ("/api/v1/events/stream", "/api/events/stream"):
             if handle_core_get(
                 self, path, parsed, host=HOST, default_port=PORT, db_dir=DB_DIR,
@@ -317,13 +327,12 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             ):
                 return
         else:
-            with DB_LOCK:
-                if handle_core_get(
-                    self, path, parsed, host=HOST, default_port=PORT, db_dir=DB_DIR,
-                    mod_cache=_MOD_CACHE, sse_lock=_SSE_LOCK, sse_tab_events=_SSE_TAB_EVENTS,
-                    shutdown_event=_SHUTDOWN_REQUESTED,
-                ):
-                    return
+            if handle_core_get(
+                self, path, parsed, host=HOST, default_port=PORT, db_dir=DB_DIR,
+                mod_cache=_MOD_CACHE, sse_lock=_SSE_LOCK, sse_tab_events=_SSE_TAB_EVENTS,
+                shutdown_event=_SHUTDOWN_REQUESTED,
+            ):
+                return
 
         if path in ("/api/v1/ws", "/api/ws", "/ws/sync"):
             handle_ws_sync_upgrade(
@@ -347,33 +356,32 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             if _lazy_fn("job_runner", "handle_jobs_get")(self, path, full_path=self.path):
                 return
 
-        with DB_LOCK:
-            for prefixes, mod_name, fn_name, pass_con in (
-                (("/api/doctor", "/api/v1/doctor", "/api/bootstrap/", "/api/v1/bootstrap/"), "bootstrap_routes", "handle_bootstrap_get", False),
-                (("/api/v1/kicad/", "/api/kicad/", "/api/v1/3d/", "/api/3d/"), "kicad_routes", "handle_kicad_get", True),
-                (("/api/v1/fs/", "/api/fs/", "/api/v1/pty/", "/api/pty/"), "fs_pty_routes", "handle_fs_pty_get", True),
-                (("/api/v1/ato/", "/api/ato/"), "atopile_engine", "handle_ato_get", True),
-                (("/api/v1/parts/", "/api/parts/", "/api/v1/blocks/", "/api/blocks/", "/api/v1/libraries/", "/api/v1/sbc-modules"), "kg_routes", "handle_kg_get", False),
-                (("/api/v1/ee/", "/api/ee/", "/api/v1/diagnostics"), "ee_audit_routes", "handle_ee_get", True),
-                (("/api/v1/sim/", "/api/sim/"), "spice_routes", "handle_spice_get", True),
-                (("/api/v1/cosim/", "/api/cosim/"), "cosim_routes", "handle_cosim_get", True),
-                (("/api/v1/route/", "/api/route/"), "router_routes", "handle_router_get", True),
-                (("/api/v1/pi/", "/api/pi/"), "pi_routes", "handle_pi_get", True),
-                (("/api/v1/mcad/", "/api/mcad/", "/api/v1/thermal/"), "mcad_thermal_routes", "handle_mcad_get", True),
-                (("/api/v1/fab/", "/api/fab/"), "fab_routes", "handle_fab_get", True),
-                (("/api/v1/report/", "/api/report/"), "report_routes", "handle_report_get", True),
-                (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_get", True),
-                (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_get", True),
-                (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_get", True),
-                (("/api/v1/settings", "/api/settings", "/api/v1/project/", "/api/v1/projects/", "/api/v1/system/diagnostics-bundle"), "settings_store", "handle_settings_get", True),
-            ):
-                if path in prefixes or path.startswith(prefixes):
-                    fn = _lazy_fn(mod_name, fn_name)
-                    if (fn(self, path, full_path=self.path, con=self.con) if pass_con else fn(self, path, full_path=self.path)):
-                        return
-            if path.startswith(("/api/v1/plugins", "/api/plugins")):
-                if _lazy_fn("plugin_host", "handle_plugin_get")(self, path):
+        for prefixes, mod_name, fn_name, pass_con in (
+            (("/api/doctor", "/api/v1/doctor", "/api/bootstrap/", "/api/v1/bootstrap/"), "bootstrap_routes", "handle_bootstrap_get", False),
+            (("/api/v1/kicad/", "/api/kicad/", "/api/v1/3d/", "/api/3d/"), "kicad_routes", "handle_kicad_get", True),
+            (("/api/v1/fs/", "/api/fs/", "/api/v1/pty/", "/api/pty/"), "fs_pty_routes", "handle_fs_pty_get", True),
+            (("/api/v1/ato/", "/api/ato/"), "atopile_engine", "handle_ato_get", True),
+            (("/api/v1/parts/", "/api/parts/", "/api/v1/blocks/", "/api/blocks/", "/api/v1/libraries/", "/api/v1/sbc-modules"), "kg_routes", "handle_kg_get", False),
+            (("/api/v1/ee/", "/api/ee/", "/api/v1/diagnostics"), "ee_audit_routes", "handle_ee_get", True),
+            (("/api/v1/sim/", "/api/sim/"), "spice_routes", "handle_spice_get", True),
+            (("/api/v1/cosim/", "/api/cosim/"), "cosim_routes", "handle_cosim_get", True),
+            (("/api/v1/route/", "/api/route/"), "router_routes", "handle_router_get", True),
+            (("/api/v1/pi/", "/api/pi/"), "pi_routes", "handle_pi_get", True),
+            (("/api/v1/mcad/", "/api/mcad/", "/api/v1/thermal/"), "mcad_thermal_routes", "handle_mcad_get", True),
+            (("/api/v1/fab/", "/api/fab/"), "fab_routes", "handle_fab_get", True),
+            (("/api/v1/report/", "/api/report/"), "report_routes", "handle_report_get", True),
+            (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_get", True),
+            (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_get", True),
+            (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_get", True),
+            (("/api/v1/settings", "/api/settings", "/api/v1/project/", "/api/v1/projects/", "/api/v1/system/diagnostics-bundle"), "settings_store", "handle_settings_get", True),
+        ):
+            if path in prefixes or path.startswith(prefixes):
+                fn = _lazy_fn(mod_name, fn_name)
+                if (fn(self, path, full_path=self.path, con=self.con) if pass_con else fn(self, path, full_path=self.path)):
                     return
+        if path.startswith(("/api/v1/plugins", "/api/plugins")):
+            if _lazy_fn("plugin_host", "handle_plugin_get")(self, path):
+                return
 
         self.send_response(404)
         self._send_cors()
@@ -593,10 +601,29 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
     stop_watch = threading.Event()
 
     def _watch_external_files() -> None:
+        last_stats: dict[str, tuple[int, int]] = {}
         while not stop_watch.wait(1.5) and not _SHUTDOWN_REQUESTED.is_set():
             try:
+                kr = _lazy_fn("kicad_routes", "poll_external_changes")
+                import kicad_routes as _kr_mod
+                active_state = getattr(_kr_mod, "_ACTIVE_STATE", {})
+                changed = False
+                for key in ("pcb_path", "sch_path"):
+                    p_str = active_state.get(key)
+                    if not p_str:
+                        changed = True
+                        break
+                    p_obj = pathlib.Path(p_str)
+                    if p_obj.is_file():
+                        st = p_obj.stat()
+                        sig = (st.st_mtime_ns, st.st_size)
+                        if last_stats.get(p_str) != sig:
+                            last_stats[p_str] = sig
+                            changed = True
+                if not changed:
+                    continue
                 with DB_LOCK:
-                    _lazy_fn("kicad_routes", "poll_external_changes")(con)
+                    kr(con)
             except Exception:
                 pass
 

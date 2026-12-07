@@ -70,6 +70,10 @@ def read_ws_frame(
     elif plen == 127:
         plen = struct.unpack("!Q", _recv_exact(sock, 8))[0]
     if plen > max_payload_bytes:
+        try:
+            sock.sendall(encode_ws_frame(0x8, struct.pack("!H", 1009) + b"Message Too Big"))
+        except Exception:
+            pass
         raise WebSocketProtocolError(f"WebSocket payload {plen} > max {max_payload_bytes}")
     mask_key = _recv_exact(sock, 4) if masked else b""
     payload = bytearray(_recv_exact(sock, plen)) if plen else bytearray()
@@ -123,6 +127,10 @@ def read_ws_message(
 
         total_len += len(payload)
         if total_len > max_payload_bytes:
+            try:
+                sock.sendall(encode_ws_frame(0x8, struct.pack("!H", 1009) + b"Message Too Big"))
+            except Exception:
+                pass
             raise WebSocketProtocolError(f"Fragmented message {total_len} > max {max_payload_bytes}")
         chunks.append(payload)
         if fin:

@@ -472,7 +472,6 @@ def _ws_encode_frame(payload: bytes, opcode: int = 0x1) -> bytes:
 def handle_ws_pty(handler: Any, full_path: str) -> None:
     import base64
     import hashlib
-    import struct
 
     if not _pty_enabled():
         _send_json(handler, 403, {"error": "PTY_DISABLED_BY_DEFAULT"})
@@ -520,35 +519,19 @@ def handle_ws_pty(handler: Any, full_path: str) -> None:
     reader.start()
 
     try:
+        from .ws_framing import MAX_WS_PAYLOAD_BYTES, WebSocketProtocolError, read_ws_message
+    except ImportError:
+        from ws_framing import MAX_WS_PAYLOAD_BYTES, WebSocketProtocolError, read_ws_message
+
+    try:
         sock.settimeout(30.0)
         while not stop_ev.is_set():
             try:
-                hdr = sock.recv(2)
-                if not hdr or len(hdr) < 2:
+                msg = read_ws_message(sock, max_payload_bytes=MAX_WS_PAYLOAD_BYTES, require_masked=False)
+                if msg is None:
                     break
-                opcode = hdr[0] & 0x0F
-                if opcode == 0x8:
-                    break
-                masked = bool(hdr[1] & 0x80)
-                plen = hdr[1] & 0x7F
-                if plen == 126:
-                    plen = struct.unpack("!H", sock.recv(2))[0]
-                elif plen == 127:
-                    plen = struct.unpack("!Q", sock.recv(8))[0]
-                mask_key = sock.recv(4) if masked else b""
-                payload = bytearray()
-                while len(payload) < plen:
-                    chunk = sock.recv(plen - len(payload))
-                    if not chunk:
-                        break
-                    payload.extend(chunk)
-                if masked and len(mask_key) == 4:
-                    payload = bytearray(b ^ mask_key[i % 4] for i, b in enumerate(payload))
-                if opcode == 0x9:
-                    sock.sendall(_ws_encode_frame(bytes(payload), 0xA))
-                    continue
+                opcode, raw_bytes = msg
                 if opcode in (0x1, 0x2):
-                    raw_bytes = bytes(payload)
                     if raw_bytes.startswith(b'{"type":"resize"') or raw_bytes.startswith(b'{"type": "resize"'):
                         try:
                             ctl = json.loads(raw_bytes.decode("utf-8"))
@@ -559,7 +542,7 @@ def handle_ws_pty(handler: Any, full_path: str) -> None:
                     pty_proc.write(raw_bytes)
             except TimeoutError:
                 continue
-    except Exception:
+    except (EOFError, OSError, WebSocketProtocolError, Exception):
         pass
     finally:
         stop_ev.set()

@@ -141,6 +141,11 @@ def handle_ws_ui_control(handler: Any) -> None:
     handler.send_header("Sec-WebSocket-Accept", accept_b64)
     handler.end_headers()
 
+    try:
+        from .ws_framing import MAX_WS_PAYLOAD_BYTES, WebSocketProtocolError, read_ws_message
+    except ImportError:
+        from ws_framing import MAX_WS_PAYLOAD_BYTES, WebSocketProtocolError, read_ws_message
+
     sock = handler.connection
     with _UI_LOCK:
         _UI_CLIENTS.append(sock)
@@ -149,30 +154,10 @@ def handle_ws_ui_control(handler: Any) -> None:
         sock.settimeout(30.0)
         while True:
             try:
-                chunk = sock.recv(2)
-                if not chunk or len(chunk) < 2:
+                ws_msg = read_ws_message(sock, max_payload_bytes=MAX_WS_PAYLOAD_BYTES, require_masked=False)
+                if ws_msg is None:
                     break
-                opcode = chunk[0] & 0x0F
-                if opcode == 0x8:
-                    break
-                masked = bool(chunk[1] & 0x80)
-                plen = chunk[1] & 0x7F
-                if plen == 126:
-                    plen = struct.unpack("!H", sock.recv(2))[0]
-                elif plen == 127:
-                    plen = struct.unpack("!Q", sock.recv(8))[0]
-                mask_key = sock.recv(4) if masked else b""
-                payload = bytearray()
-                while len(payload) < plen:
-                    more = sock.recv(plen - len(payload))
-                    if not more:
-                        break
-                    payload.extend(more)
-                if masked and len(mask_key) == 4:
-                    payload = bytearray(b ^ mask_key[i % 4] for i, b in enumerate(payload))
-                if opcode == 0x9:
-                    sock.sendall(bytes([0x8A, len(payload)]) + bytes(payload))
-                    continue
+                opcode, payload = ws_msg
                 if opcode == 0x1:
                     msg = json.loads(payload.decode("utf-8", errors="replace"))
                     rid = msg.get("id")
@@ -184,7 +169,7 @@ def handle_ws_ui_control(handler: Any) -> None:
                             slot["event"].set()
             except TimeoutError:
                 continue
-    except Exception:
+    except (EOFError, OSError, WebSocketProtocolError, Exception):
         pass
     finally:
         with _UI_LOCK:
