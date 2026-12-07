@@ -22,6 +22,8 @@ export interface EdaCommand<TIn = unknown, TOut = unknown> {
   run: (input: TIn, actor: ActorMode) => Promise<TOut>;
 }
 
+import { BACKEND_38_MODULE_COMMANDS } from './commands/paletteRegistry';
+
 export type WorkspaceId =
   | 'schematic'
   | 'pcb_layout'
@@ -103,4 +105,13 @@ export const CLIENT_EDA_COMMANDS: EdaCommand[] = [
   { id: 'export.firmware_pins', category: 'Export', label: 'Export C header board_pins.h', shortcut: 'Ctrl+Shift+H', mcpVerb: 'hw_export', requiresAi: false, run: async () => fetch('/api/v1/export/firmware-pins').then((r) => r.text()) },
   { id: 'export.panelize', category: 'Export', label: 'Generate 2x2 production panel', shortcut: 'Ctrl+Shift+B', mcpVerb: 'hw_cam', requiresAi: false, run: async () => postJson('/api/v1/panel/generate', { rows: 2, cols: 2 }) },
   { id: 'workspace.diff_eco', category: 'Workspace', label: 'Compare hardware revisions (ECO diff)', shortcut: 'Ctrl+D', mcpVerb: 'hw_diff', requiresAi: false, run: async () => postJson('/api/v1/diff/compare', { rev_old: 1, rev_new: 2 }) },
+  ...BACKEND_38_MODULE_COMMANDS.map((m) => ({
+    id: m.id,
+    category: 'Workspace' as const,
+    label: m.label,
+    mcpVerb: `hw_${m.module}`,
+    requiresAi: false as const,
+    run: async (payload?: unknown) =>
+      m.method === 'GET' ? fetch(m.endpoint).then((r) => r.json()) : postJson(m.endpoint, payload),
+  })),
 ];
