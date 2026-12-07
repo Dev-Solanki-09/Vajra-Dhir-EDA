@@ -588,11 +588,11 @@ def run_deterministic_verify(snap: dict[str, Any]) -> dict[str, Any]:
         })
 
     has_usbc = any("USB" in str(c.get("mpn") or c.get("value_str") or "").upper() for c in comps)
-    has_pd = any(c["functional_group"] == "usb_pd" for c in comps)
+    has_pd = any(c.get("functional_group") == "usb_pd" for c in comps)
     if has_usbc or has_pd:
         checks.append({
             "code": "FG-01", "severity": "info" if has_pd else "error", "passed": has_pd,
-            "entity_ids": [c["id"] for c in comps if c["functional_group"] == "usb_pd"],
+            "entity_ids": [c["id"] for c in comps if c.get("functional_group") == "usb_pd"],
             "message": "USB-C CC1/CC2 managed by CH224K PD sink IC" if has_pd else "USB-C CC pins lack 5.1k pulldown or PD IC",
             "remediation": "Keep CH224K or dual 5.1k 1% pulldowns on CC1/CC2",
         })
@@ -608,24 +608,21 @@ def run_deterministic_verify(snap: dict[str, Any]) -> dict[str, Any]:
                 "message": f"Trace width {w_nm / 1e6:.3f} mm below {min_trace_nm / 1e6:.3f} mm fab floor",
                 "remediation": "Widen trace to >= 0.125 mm or switch to HDI fab preset",
             })
-    for i in range(len(traces)):
-        t1 = traces[i]
-        for j in range(i + 1, len(traces)):
-            t2 = traces[j]
-            if t1.get("layer_name") != t2.get("layer_name") or t1.get("net_id") == t2.get("net_id"):
-                continue
-            mx1 = (int(t1["x1_nm"]) + int(t1["x2_nm"])) / 2.0
-            my1 = (int(t1["y1_nm"]) + int(t1["y2_nm"])) / 2.0
-            mx2 = (int(t2["x1_nm"]) + int(t2["x2_nm"])) / 2.0
-            my2 = (int(t2["y1_nm"]) + int(t2["y2_nm"])) / 2.0
-            edge_gap_nm = math.hypot(mx1 - mx2, my1 - my2) - (int(t1["width_nm"]) + int(t2["width_nm"])) / 2.0
-            if edge_gap_nm < 150_000:
-                checks.append({
-                    "code": "DRC-CLEARANCE", "severity": "error", "passed": False,
-                    "entity_ids": [str(t1.get("id") or "TRACE1"), str(t2.get("id") or "TRACE2")],
-                    "message": f"Different-net trace clearance {max(0.0, edge_gap_nm / 1e6):.3f} mm < 0.150 mm",
-                    "remediation": "Separate traces by >= 0.150 mm clearance",
-                })
+    try:
+        from .drc_geometry import check_courtyard_obb_overlaps, check_trace_clearances, check_unrouted_nets
+    except ImportError:
+        from drc_geometry import check_courtyard_obb_overlaps, check_trace_clearances, check_unrouted_nets
+
+    checks.extend(check_trace_clearances(traces, min_clearance_nm=150_000))
+    checks.extend(check_courtyard_obb_overlaps(comps))
+    checks.extend(
+        check_unrouted_nets(
+            snap.get("pads") or [],
+            traces,
+            snap.get("vias") or [],
+            snap.get("zones") or [],
+        )
+    )
 
     vin, vout, iout, fsw, l_uh, c_eff_uf, esr_ohm = 12.0, 3.3, 3.0, 400000.0, 10.0, 24.0, 0.010
     duty = vout / vin

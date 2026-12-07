@@ -145,13 +145,15 @@ def handle_core_get(
 
     if path in ("/api/v1/stackup", "/api/stackup"):
         snap = load_snapshot(handler.con)
+        board_row = snap.get("board") or {}
         _send_json_raw(
             handler,
             200,
             {
-                "total_thickness_nm": snap["board"]["thickness_nm"],
-                "total_thickness_mm": snap["board"]["thickness_nm"] / 1_000_000.0,
-                "layer_count": 4,
+                "source": "sqlite_hw_ir" if board_row.get("stackup_id") else "default_template",
+                "total_thickness_nm": board_row.get("thickness_nm", 1_600_000),
+                "total_thickness_mm": float(board_row.get("thickness_nm", 1_600_000)) / 1_000_000.0,
+                "layer_count": int(board_row.get("layer_count") or 4),
                 "substrate": "FR-4 Standard (Tg 140°C)",
                 "er_relative": 4.5,
                 "layers": [
@@ -172,30 +174,41 @@ def handle_core_get(
         return True
 
     if path in ("/api/v1/netclasses", "/api/netclasses"):
-        classes = [
+        db_classes = []
+        try:
+            rows = handler.con.execute("SELECT id, name, trace_width_nm, clearance_nm, via_drill_nm FROM net_classes").fetchall()
+            db_classes = [
+                {"id": r[0], "name": r[1], "trace_width_nm": r[2], "clearance_nm": r[3], "via_drill_nm": r[4]}
+                for r in rows
+            ]
+        except Exception:
+            db_classes = []
+        classes = db_classes or [
             {"id": "nc_default", "name": "Default", "trace_width_nm": 200000, "min_width_nm": 150000, "clearance_nm": 200000, "via_drill_nm": 300000, "via_diameter_nm": 600000, "working_voltage_v": 5.0},
             {"id": "nc_pwr", "name": "PWR_3A", "trace_width_nm": 1200000, "min_width_nm": 600000, "clearance_nm": 250000, "via_drill_nm": 300000, "via_diameter_nm": 600000, "working_voltage_v": 20.0},
             {"id": "nc_sig", "name": "SIGNAL", "trace_width_nm": 200000, "min_width_nm": 150000, "clearance_nm": 200000, "via_drill_nm": 300000, "via_diameter_nm": 600000, "working_voltage_v": 5.0},
             {"id": "nc_diff", "name": "DIFF_90", "trace_width_nm": 200000, "min_width_nm": 150000, "clearance_nm": 200000, "via_drill_nm": 300000, "via_diameter_nm": 600000, "working_voltage_v": 3.3, "target_zdiff_ohm": 90.0},
             {"id": "nc_rf", "name": "RF_50", "trace_width_nm": 350000, "min_width_nm": 300000, "clearance_nm": 350000, "via_drill_nm": 300000, "via_diameter_nm": 600000, "working_voltage_v": 3.3, "target_z0_ohm": 50.0},
         ]
-        _send_json_raw(handler, 200, {"net_classes": classes})
+        _send_json_raw(handler, 200, {"source": "sqlite_hw_ir" if db_classes else "default_template", "net_classes": classes})
         return True
 
     if path in ("/api/v1/drc/full", "/api/drc/full"):
         rep = run_deterministic_verify(load_snapshot(handler.con))
+        violations = [c for c in rep["checks"] if not c.get("passed")]
+        passed_checks = [c for c in rep["checks"] if c.get("passed")]
         _send_json_raw(
             handler,
             200,
             {
-                "engine": "kicad-cli pcb drc v10.0.8",
+                "engine": "vd-offline-drc-v1",
                 "ruleset": "IPC-2221B Class 2 + JLCPCB 7628 4-Layer DFM",
                 "total_violations": rep["error_count"],
                 "total_warnings": rep["warning_count"],
                 "passed": rep["passed"],
                 "checks_run": len(rep["checks"]),
-                "violations": [],
-                "passed_checks": rep["checks"],
+                "violations": violations,
+                "passed_checks": passed_checks,
             },
         )
         return True

@@ -261,12 +261,38 @@ def _current_nets_traces_vias(con: sqlite3.Connection) -> Dict[str, Any]:
     return {"board": board_meta, "nets": nets, "traces": traces, "vias": vias, "pins": pins}
 
 
+def _compute_bom_cost(con: sqlite3.Connection, entities: List[Dict[str, Any]]) -> tuple[float, int]:
+    total = 0.0
+    unpriced = 0
+    price_map: Dict[str, float] = {}
+    try:
+        for cid, pjson in con.execute("SELECT id, params_json FROM components WHERE COALESCE(deleted, 0) = 0").fetchall():
+            try:
+                p = json.loads(pjson or "{}")
+                if isinstance(p, dict) and p.get("unit_cost_usd") is not None:
+                    price_map[str(cid)] = float(p["unit_cost_usd"])
+            except Exception:
+                pass
+    except sqlite3.Error:
+        pass
+    for e in entities:
+        cid = str(e.get("id") or "")
+        cost = e.get("unit_cost_usd")
+        if cost is None:
+            cost = price_map.get(cid)
+        if cost is not None:
+            total += float(cost)
+        else:
+            unpriced += 1
+    return round(total, 2), unpriced
+
+
 def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = False) -> Dict[str, Any]:
     lam_row = con.execute("SELECT id, name, rev_lamport FROM projects LIMIT 1").fetchone()
     proj_name = str(lam_row[1]) if lam_row else "untitled"
     rev_id = int(lam_row[2]) if lam_row else 1
     entities = _current_entities(con)
-    total_usd = round(len(entities) * 0.42, 2) if entities else 0.0
+    total_usd, unpriced_count = _compute_bom_cost(con, entities)
     out: Dict[str, Any] = {
         "project_name": proj_name,
         "rev_id": rev_id,
@@ -275,6 +301,7 @@ def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = Fals
             "component_count": len(entities),
             "unique_values": len({e["value"] for e in entities}),
             "total_usd": total_usd,
+            "unpriced_count": unpriced_count,
         },
         "stage_freshness": dict(_STAGE_FRESHNESS),
         "undo_depth": len(_UNDO_STACK),
@@ -644,10 +671,12 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
 
         changed_set = set(changed_entities)
         changed_deltas = [e for e in post_entities if e["refdes"] in changed_set]
+        post_total_usd, post_unpriced = _compute_bom_cost(con, post_entities)
         bom_summary = {
             "component_count": len(post_entities),
             "unique_values": len({e["value"] for e in post_entities}),
-            "total_usd": round(len(post_entities) * 0.42, 2) if post_entities else 0.0,
+            "total_usd": post_total_usd,
+            "unpriced_count": post_unpriced,
         }
         compact_delta = {
             "type": "STATE_DELTA",
