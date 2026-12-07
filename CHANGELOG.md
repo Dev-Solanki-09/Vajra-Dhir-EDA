@@ -3,6 +3,18 @@
 All notable changes to Vajra-Dhīr EDA will be documented in this file.
 The format is based on Keep a Changelog.
 
+## [0.0.8] - 2026-12-07
+
+### Added
+- **Narad Agent `v0.0.1` (`packages/narad-core`, `narad_routes.py`):** Implemented `NaradLoop`, 3-layer `MemoryManager` (FTS5 + `/compress` + `MEMORY.md` approval gating), `SkillRegistry`, ICM 5-form context orchestration (`icm.py` + `walk_test()`), 6 specialized EE subagents (`ee_subagents.py` including ADR-005 isolated `Narad-Auditor`), parallel `.vd-worktrees/<thread_id>/` snapshots, `hw_merge` Violet Ghost lock preservation, and `ArtifactStore` inline comments.
+- **Dual-Mode Workstation & 38-Module Command Palette (`apps/workstation`):** Unified `StudioWorkspace` (`vd.layout.v7`), shared `AppShell` (`TopBar`/`StatusBar`), Mode B `NaradMissionControl` (`MissionSidebar`, `ThreadFeed`, `ReviewWorkbench`, `WorktreeMergeBar`), `SpecialistModals.tsx`, Okabe-Ito tokens (`tokens.css`), and all 38 backend modules wired into `Ctrl+K` (`paletteRegistry.ts`, `commandBus.ts`).
+- **7-Layer `.vd-board/` Digital Twins & Marketplace (`packages/vd-board-packs`, `board_pack_routes.py`, `BoardMarketplaceModal.tsx`):** Added bare-pad validator (`F.CrtYd`/`F.SilkS`/`F.Fab` + 1:1 pin-pad bijection), 20 SBC/MCU board packs (`Arduino UNO R3/Nano/Mega/Due`, `RPi 1/2/3/4/5 & HAT+`, `RPi Pico/W/2`, `ESP32/S3`, `STM32 Nucleo-64/BluePill`, `Teensy 4.1`, `BeagleBone Black`, `Jetson Orin Nano`), and lossless `.vdz` share bundles (`vdz_bundle.py`).
+- **Extended Physics & Adversarial CI (`footgun_engine.py`, `cosim_engine.py`, `hardware_test_runner.py`, `test_poison_boards_ci.py`, `registry/fabs/oshpark.toml`):** Implemented `FG-11..25` rules, firmware-to-SPICE co-simulation, declarative `hardware_tests.yaml`, OSH Park fab profile, 38-case adversarial poison-board & `.vdz` CI suite, 16-gate Playwright + daemon signoff (`scripts/test-dual-mode-narad-complete.py`), and `scripts/verify-truth.py`.
+- **Rust `vd kernel` Bridge, Tauri v2 Bootstrap & Portable Docker (`packages/cli`, `apps/tauri-shell`, `vd_kernel_bridge.py`, `docker/Dockerfile.portable`):** Added `vd kernel <op>` JSON stdin/stdout bridge with Python fallback and `get_daemon_bootstrap` (`HttpOnly` cookie exchange + Windows process-tree teardown).
+
+### Changed & Fixed
+- **Unified Schema, MCP Proxy & Read Concurrency (`001_init.sql`, `005_durable_control_plane.sql`, `packages/mcp-gateway/src/server.ts`, `daemon.py`, `yamlSync.ts`):** Consolidated migrations, replaced MCP gateway mock with stdio->HTTP proxy, added thread-local RO SQLite WAL connections (`get_ro_connection`), bounded WebSocket framing (`1 MiB`), strict fail-closed `yamlSync.ts`, scrubbed `X-Request-Id` logs, and removed `apps/prototype-gui/`, `apps/desktop/`, and `shims/zustand.ts`.
+
 ## [0.0.7] - 2026-12-04
 
 ### Added

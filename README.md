@@ -109,7 +109,9 @@ vajra-dhir-eda/
 │   ├── mcp-gateway/                        # Harness MCP v2 Gateway (12 Typed EDA Verbs)
 │   ├── component-kg/                       # MLCC DC-Bias Derating, Inductor Saturation & Datasheet KG
 │   ├── open-cubo/                          # Parametric Block Synthesizer (Buck, LDO, USB-PD, ESD)
-│   ├── symbolic-verifier/                  # 10 EE Footguns & Symbolic Pinmux Constraint Solver
+│   ├── symbolic-verifier/                  # 25 EE Footguns (FG-01..25) & Symbolic Pinmux Constraint Solver
+│   ├── narad-core/                         # Narad Agent v0.0.1 (Memory, Skills, ICM, Subagents, Worktrees)
+│   ├── vd-board-packs/                     # 7-Layer .vd-board/ SBC Digital Twins & Bare-Pad Validator
 │   ├── nine-gates/                         # Fail-Closed 9-Gate Hardware Signoff State Machine
 │   ├── eco-engine/                         # Geographical RefDes Re-Annotation & Staging Tray ECO
 │   ├── sim-compat/                         # Vendor SPICE Compat, AST Transpiler & Encrypted Model Shield
@@ -129,9 +131,10 @@ vajra-dhir-eda/
 │   ├── cli/                                # Unified `vd` Developer Command Line Tool
 │   └── ui-apps/                            # Portable MCP UI (Waveform & Interactive Lenses)
 ├── apps/
-│   ├── workstation/                        # Canonical Silicon Darkroom Studio (`vd studio`, React 19, Dockview MIT, WebGL2/Canvas2D, tracespace, elkjs, uPlot, Pure-MIT VCD)
-│   ├── tauri-shell/                        # Partial Tauri v2 Desktop Wrapper (builds in CI/online environments)
-│   └── desktop/                            # Compatibility Desktop Package Target (React 19, Dockview)
+│   ├── workstation/                        # Canonical Silicon Darkroom Studio & Narad Mode B (React 19, Dockview MIT, WebGL2/Canvas2D)
+│   ├── tauri-shell/                        # Tauri v2 Desktop Wrapper (HttpOnly bootstrap + process-tree teardown)
+│   ├── mcp-apps-ui/                        # MCP Apps Interactive UI Shell
+│   └── vscode-extension/                   # VS Code Companion Extension
 ├── scripts/                                # 83-Gate Classified Verification & Playwright E2E Harnesses
 └── .github/workflows/                      # Automated DDL, Schema, DCO & License Firewall CI
 ```
@@ -143,9 +146,9 @@ vajra-dhir-eda/
 node scripts/check-spdx-firewall.mjs
 cargo metadata --locked --format-version 1 > /dev/null
 
-# 2. Full 83-gate verification harness & headless Chromium Golden E2E journeys
-node scripts/verify-all.mjs
-python scripts/test-g6d-e2e-golden-journeys.py
+# 2. Full 7-suite Truth Gate & 16-gate Playwright + daemon signoff
+python scripts/verify-truth.py
+python scripts/test-dual-mode-narad-complete.py
 
 # 3. Quick start after cloning or downloading ZIP (installs deps, builds workstation UI, starts loopback daemon on 127.0.0.1:41900)
 pnpm studio
