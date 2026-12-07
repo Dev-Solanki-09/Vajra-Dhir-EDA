@@ -173,7 +173,7 @@ def _env_int(name: str, default: int, min_val: int, max_val: int) -> int:
         val = int(raw)
     except ValueError:
         sys.stderr.write(f"[ERROR] Invalid integer for {name}={raw!r}\n")
-        raise SystemExit(2)
+        raise SystemExit(2) from None
     if val < min_val or val > max_val:
         sys.stderr.write(f"[ERROR] Out-of-range {name}={val} (expected {min_val}..{max_val})\n")
         raise SystemExit(2)

@@ -42,7 +42,6 @@ try:
         set_provider_secret,
         test_provider_connection,
     )
-    from .kicad_routes import _ACTIVE_STATE
 except ImportError:
     from acp_orchestrator import (
         CANONICAL_12_VERBS,
@@ -63,7 +62,6 @@ except ImportError:
         set_provider_secret,
         test_provider_connection,
     )
-    from kicad_routes import _ACTIVE_STATE
 
 _HERMES_RUNTIME = HermesRuntime(pathlib.Path(__file__).resolve().parents[3])
 APPROVAL_PATH_RE = re.compile(r"^/api(?:/v1)?/agent/approvals/([0-9a-zA-Z_-]{6,64})/(accept|reject)$")

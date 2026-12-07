@@ -181,6 +181,49 @@ def check_courtyard_obb_overlaps(components: Iterable[Dict[str, Any]]) -> List[D
     return findings
 
 
+def _uf_find(parent: List[int], x: int) -> int:
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    return x
+
+
+def _uf_union(parent: List[int], a: int, b: int) -> None:
+    ra, rb = _uf_find(parent, a), _uf_find(parent, b)
+    if ra != rb:
+        parent[rb] = ra
+
+
+def _nodes_connected(n1: Tuple[str, Dict[str, Any]], n2: Tuple[str, Dict[str, Any]], tol_nm: int = 50_000) -> bool:
+    k1, d1 = n1
+    k2, d2 = n2
+    if k1 == "zone" or k2 == "zone":
+        return False
+    if k1 == "pad" and k2 == "trace":
+        p = (int(d1["x_nm"]), int(d1["y_nm"]))
+        a = (int(d2["x1_nm"]), int(d2["y1_nm"]))
+        b = (int(d2["x2_nm"]), int(d2["y2_nm"]))
+        return _point_to_segment_distance_nm(p, a, b) <= tol_nm + int(d2.get("width_nm") or 0) / 2.0
+    if k1 == "trace" and k2 == "pad":
+        return _nodes_connected(n2, n1, tol_nm)
+    if k1 == "trace" and k2 == "trace":
+        if d1.get("layer_name") != d2.get("layer_name"):
+            return False
+        a1, a2 = (int(d1["x1_nm"]), int(d1["y1_nm"])), (int(d1["x2_nm"]), int(d1["y2_nm"]))
+        b1, b2 = (int(d2["x1_nm"]), int(d2["y1_nm"])), (int(d2["x2_nm"]), int(d2["y2_nm"]))
+        return segment_to_segment_distance_nm(a1, a2, b1, b2) <= tol_nm
+    if k1 == "via" and k2 in ("pad", "trace"):
+        vx, vy = int(d1["x_nm"]), int(d1["y_nm"])
+        if k2 == "pad":
+            return math.hypot(vx - int(d2["x_nm"]), vy - int(d2["y_nm"])) <= tol_nm
+        a = (int(d2["x1_nm"]), int(d2["y1_nm"]))
+        b = (int(d2["x2_nm"]), int(d2["y2_nm"]))
+        return _point_to_segment_distance_nm((vx, vy), a, b) <= tol_nm + int(d2.get("width_nm") or 0) / 2.0
+    if k2 == "via" and k1 in ("pad", "trace"):
+        return _nodes_connected(n2, n1, tol_nm)
+    return False
+
+
 def check_unrouted_nets(
     pads: Iterable[Dict[str, Any]],
     traces: Iterable[Dict[str, Any]],
@@ -217,52 +260,12 @@ def check_unrouted_nets(
         nodes.extend(("zone", z) for z in elems["zones"])
         parent = list(range(len(nodes)))
 
-        def find(x: int) -> int:
-            while parent[x] != x:
-                parent[x] = parent[parent[x]]
-                x = parent[x]
-            return x
-
-        def union(a: int, b: int) -> None:
-            ra, rb = find(a), find(b)
-            if ra != rb:
-                parent[rb] = ra
-
-        def _connected(n1: Tuple[str, Dict[str, Any]], n2: Tuple[str, Dict[str, Any]]) -> bool:
-            k1, d1 = n1
-            k2, d2 = n2
-            if k1 == "zone" or k2 == "zone":
-                return False  # Explicit zone polygon connectivity can be added when polygons are present
-            if k1 == "pad" and k2 == "trace":
-                p = (int(d1["x_nm"]), int(d1["y_nm"]))
-                a = (int(d2["x1_nm"]), int(d2["y1_nm"]))
-                b = (int(d2["x2_nm"]), int(d2["y2_nm"]))
-                return _point_to_segment_distance_nm(p, a, b) <= tol_nm + int(d2.get("width_nm") or 0) / 2.0
-            if k1 == "trace" and k2 == "pad":
-                return _connected(n2, n1)
-            if k1 == "trace" and k2 == "trace":
-                if d1.get("layer_name") != d2.get("layer_name"):
-                    return False
-                a1, a2 = (int(d1["x1_nm"]), int(d1["y1_nm"])), (int(d1["x2_nm"]), int(d1["y2_nm"]))
-                b1, b2 = (int(d2["x1_nm"]), int(d2["y1_nm"])), (int(d2["x2_nm"]), int(d2["y2_nm"]))
-                return segment_to_segment_distance_nm(a1, a2, b1, b2) <= tol_nm
-            if k1 == "via" and k2 in ("pad", "trace"):
-                vx, vy = int(d1["x_nm"]), int(d1["y_nm"])
-                if k2 == "pad":
-                    return math.hypot(vx - int(d2["x_nm"]), vy - int(d2["y_nm"])) <= tol_nm
-                a = (int(d2["x1_nm"]), int(d2["y1_nm"]))
-                b = (int(d2["x2_nm"]), int(d2["y2_nm"]))
-                return _point_to_segment_distance_nm((vx, vy), a, b) <= tol_nm + int(d2.get("width_nm") or 0) / 2.0
-            if k2 == "via" and k1 in ("pad", "trace"):
-                return _connected(n2, n1)
-            return False
-
         for i in range(len(nodes)):
             for j in range(i + 1, len(nodes)):
-                if _connected(nodes[i], nodes[j]):
-                    union(i, j)
+                if _nodes_connected(nodes[i], nodes[j], tol_nm):
+                    _uf_union(parent, i, j)
 
-        pad_roots = {find(idx) for idx in range(len(pad_list))}
+        pad_roots = {_uf_find(parent, idx) for idx in range(len(pad_list))}
         if len(pad_roots) > 1:
             findings.append({
                 "code": "VD-DRC-UNROUTED_NET",
