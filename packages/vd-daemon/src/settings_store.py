@@ -290,24 +290,25 @@ def _reset_hwir_for_project(
     nc_pwr = new_uuidv7()
     cur.execute(
         """
-        INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc)
-        VALUES (?, ?, 'pcb', ?, 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', ?, 25.0, 40.0, 1, ?, ?)
+        INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
+        VALUES (?, ?, 'pcb', ?, 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', ?, 25.0, 40.0, '{}', 1, ?, ?)
         """,
         (pid, name, dlp_class if dlp_class in ("PUBLIC_OPEN", "PRIVATE_CLOUD_OK", "NDA_AIRGAPPED") else "NDA_AIRGAPPED", fab_preset, now_ts, now_ts),
     )
+    outline_json = json.dumps([[0, 0], [int(width_nm), 0], [int(width_nm), int(height_nm)], [0, int(height_nm)]])
     cur.execute(
         """
-        INSERT INTO boards (id, project_id, name, board_kind, width_nm, height_nm, thickness_nm, layer_count, provenance, locked, rev_lamport)
-        VALUES (?, ?, 'main_pcb', 'rigid_pcb', ?, ?, 1600000, ?, 'human', 0, 1)
+        INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, layer_count, provenance, locked, rev_lamport)
+        VALUES (?, ?, 'main_pcb', 'rigid_pcb', ?, 1600000, ?, 'human', 0, 1)
         """,
-        (bid, pid, width_nm, height_nm, layers),
+        (bid, pid, outline_json, layers),
     )
     cur.execute(
-        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)",
+        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance) VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0, 'human')",
         (nc_sig, bid),
     )
     cur.execute(
-        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) VALUES (?, ?, 'PWR', 800000, 400000, 250000, 300000, 600000, 20.0)",
+        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance) VALUES (?, ?, 'PWR', 800000, 400000, 250000, 300000, 600000, 20.0, 'human')",
         (nc_pwr, bid),
     )
     cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")

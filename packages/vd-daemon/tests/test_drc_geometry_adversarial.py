@@ -117,12 +117,12 @@ def test_drc_full_endpoint_honest_engine_and_real_bom_cost(tmp_path: pathlib.Pat
     con = board_store.init_db(tmp_path / "honest.vd.db")
     try:
         con.execute(
-            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.execute(
-            "INSERT INTO boards (id, project_id, name, width_nm, height_nm, thickness_nm, provenance) "
-            "VALUES ('b1', 'p1', 'main', 50000000, 50000000, 1600000, 'human')"
+            "INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, provenance) "
+            "VALUES ('b1', 'p1', 'main', 'rigid_pcb', '[[0,0],[50000000,0],[50000000,50000000],[0,50000000]]', 1600000, 'human')"
         )
         for cid, ref, cost in (
             ("c1", "U1", 1.20),
@@ -132,8 +132,8 @@ def test_drc_full_endpoint_honest_engine_and_real_bom_cost(tmp_path: pathlib.Pat
         ):
             params = json.dumps({"unit_cost_usd": cost}) if cost is not None else "{}"
             con.execute(
-                "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, locked, params_json, provenance, rev_lamport) "
-                "VALUES (?, 'b1', ?, 'val', 'mpn', '0603', '0603', 'generic', 1000000, 1000000, 0, 'top', 2200000, 1300000, 0, ?, 'human', 1)",
+                "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, locked, params_json, provenance, rev_lamport) "
+                "VALUES (?, 'b1', ?, 'val', 'mpn', '0603', '0603', 'Device:Generic', 'generic', 1000000, 1000000, 0, 'top', 2200000, 1300000, 0, ?, 'human', 1)",
                 (cid, ref, params),
             )
         con.commit()

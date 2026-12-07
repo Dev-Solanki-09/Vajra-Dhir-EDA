@@ -41,7 +41,24 @@ def assert_core_schema(con: sqlite3.Connection) -> None:
             raise InternalSchemaError(f"VD_INTERNAL_SCHEMA_ERROR: '{tbl}' missing columns {missing}")
 
 
-_MIGRATION_FILE_RE = re.compile(r"^(\d{3})_.*\.sql$")
+_MIGRATION_FILE_RE = re.compile(r"^(\d{3,4})_.*\.sql$")
+
+
+def _ensure_canonical_schema_migrations(con: sqlite3.Connection) -> None:
+    cols = {str(r[1]) for r in con.execute("PRAGMA table_info(schema_migrations)").fetchall()}
+    if cols and ("filename" not in cols or "sha256" not in cols):
+        con.execute("DROP TABLE schema_migrations")
+    con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version         TEXT PRIMARY KEY,
+            filename        TEXT NOT NULL,
+            sha256          TEXT NOT NULL,
+            applied_at_utc  TEXT NOT NULL
+        )
+        """
+    )
+    con.commit()
 
 
 def apply_hwir_migrations(
@@ -60,21 +77,11 @@ def apply_hwir_migrations(
     if not resolved_dir.is_dir():
         raise InternalSchemaError(f"VD_INTERNAL_SCHEMA_ERROR: schema dir missing: {resolved_dir}")
 
-    con.execute(
-        """
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-            version         TEXT PRIMARY KEY,
-            filename        TEXT NOT NULL,
-            sha256          TEXT NOT NULL,
-            applied_at_utc  TEXT NOT NULL
-        )
-        """
-    )
-    con.commit()
+    _ensure_canonical_schema_migrations(con)
 
     candidates: List[Tuple[str, pathlib.Path]] = []
     for entry in sorted(resolved_dir.iterdir(), key=lambda p: p.name):
-        if not entry.is_file() or entry.name == "001_v001_init.sql":
+        if not entry.is_file() or entry.name == "001_init.sql":
             continue
         match = _MIGRATION_FILE_RE.match(entry.name)
         if match:

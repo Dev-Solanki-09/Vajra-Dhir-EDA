@@ -159,16 +159,76 @@ def _maybe_query_loopback_ollama(endpoint: str, prompt: str) -> str | None:
         return None
 
 
-def _store_proposal(proposal: dict) -> None:
+def _persist_proposal_db(con: sqlite3.Connection | None, proposal: dict) -> None:
+    if con is None or not proposal.get("proposal_id"):
+        return
+    try:
+        prow = con.execute("SELECT id, rev_lamport FROM projects LIMIT 1").fetchone()
+        proj_id = str(prow[0]) if prow else None
+        rev_lam = int(prow[1]) if prow else 1
+        con.execute(
+            "INSERT OR REPLACE INTO agent_proposals (proposal_id, project_id, rev_lamport, payload_json, status, created_at_utc) "
+            "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+            (
+                str(proposal["proposal_id"]),
+                proj_id,
+                rev_lam,
+                json.dumps(proposal),
+                str(proposal.get("status") or "pending"),
+            ),
+        )
+        con.commit()
+    except sqlite3.Error:
+        pass
+
+
+def _load_proposal_db(con: sqlite3.Connection | None, proposal_id: str) -> dict | None:
+    if con is None:
+        return None
+    try:
+        row = con.execute(
+            "SELECT payload_json, status FROM agent_proposals WHERE proposal_id = ?",
+            (proposal_id,),
+        ).fetchone()
+        if not row:
+            return None
+        loaded = json.loads(str(row[0]))
+        if isinstance(loaded, dict):
+            loaded["status"] = str(row[1])
+            return loaded
+    except (sqlite3.Error, json.JSONDecodeError):
+        pass
+    return None
+
+
+def _update_proposal_status_db(con: sqlite3.Connection | None, proposal_id: str, status: str) -> None:
+    if con is None:
+        return
+    try:
+        con.execute(
+            "UPDATE agent_proposals SET status = ? WHERE proposal_id = ?",
+            (status, proposal_id),
+        )
+        con.commit()
+    except sqlite3.Error:
+        pass
+
+
+def _store_proposal(proposal: dict, con: sqlite3.Connection | None = None) -> None:
     with _PROPOSAL_LOCK:
         _PROPOSAL_STORE[proposal["proposal_id"]] = proposal
         while len(_PROPOSAL_STORE) > MAX_PROPOSALS:
             _PROPOSAL_STORE.popitem(last=False)
+    _persist_proposal_db(con, proposal)
+
+
+def _get_dlp_policy_safe(con: sqlite3.Connection | None) -> dict:
+    return get_dlp_policy(con=con) if con is not None else get_dlp_policy()
 
 
 def handle_agent_get(handler, path: str, full_path: str = "", con: sqlite3.Connection | None = None) -> bool:
     if path in ("/api/v1/agent/policy", "/api/agent/policy"):
-        pol = get_dlp_policy()
+        pol = _get_dlp_policy_safe(con or getattr(handler, "con", None))
         pol["canonical_verbs"] = list(CANONICAL_12_VERBS)
         pol["role_capabilities"] = serialize_role_capabilities()
         pol["agent_settings"] = dict(_HERMES_RUNTIME.agent_settings)
@@ -180,7 +240,7 @@ def handle_agent_get(handler, path: str, full_path: str = "", con: sqlite3.Conne
             "providers": PROVIDER_CATALOG,
             "vault_status": get_provider_secret_status(ids),
             "settings": dict(_HERMES_RUNTIME.agent_settings),
-            "dlp": get_dlp_policy(),
+            "dlp": _get_dlp_policy_safe(con or getattr(handler, "con", None)),
             "budget": get_session_budget_status(),
         })
         return True
@@ -231,7 +291,8 @@ def handle_agent_post(
         if denial is not None:
             _send_json(handler, denial[0], denial[1])
             return True
-        pol = set_dlp_policy(tier=req.get("tier"), mode=req.get("mode"))
+        c = getattr(handler, "con", None)
+        pol = set_dlp_policy(tier=req.get("tier"), mode=req.get("mode"), con=c) if c is not None else set_dlp_policy(tier=req.get("tier"), mode=req.get("mode"))
         _send_json(handler, 200, pol)
         return True
 
@@ -285,7 +346,7 @@ def handle_agent_post(
         return True
 
     if path == "/api/v1/agent/test-connection":
-        pol = get_dlp_policy()
+        pol = _get_dlp_policy_safe(getattr(handler, "con", None))
         dlp_tier = str(req.get("dlp_tier") or pol.get("tier") or "NDA_AIRGAPPED")
         res = test_provider_connection(
             provider=str(req.get("provider") or _HERMES_RUNTIME.agent_settings.get("provider") or "deterministic_offline"),
@@ -357,6 +418,10 @@ def handle_agent_post(
             _send_json(handler, 403, denial)
             return True
         res = run_autonomous_ee_loop(handler.con, req, _PROPOSAL_STORE)
+        with _PROPOSAL_LOCK:
+            for p_item in _PROPOSAL_STORE.values():
+                if isinstance(p_item, dict) and p_item.get("proposal_id"):
+                    _persist_proposal_db(getattr(handler, "con", None), p_item)
         code = int(res.pop("_http_status", 200 if res.get("success") else 400))
         _send_json(handler, code, res)
         return True
@@ -416,7 +481,7 @@ def handle_agent_post(
         return True
 
     if path in ("/api/v1/agent/chat", "/api/agent/chat"):
-        pol = get_dlp_policy()
+        pol = _get_dlp_policy_safe(getattr(handler, "con", None))
         if pol.get("mode") == "OFF" and not req.get("allow_in_off_mode"):
             _send_json(handler, 409, {"error_code": "AGENT_MODE_OFF", "error": "Agent dock is set to manual OFF mode."})
             return True
@@ -452,6 +517,10 @@ def handle_agent_post(
         with _PROPOSAL_LOCK:
             proposal = _PROPOSAL_STORE.get(proposal_id)
             if proposal is None:
+                proposal = _load_proposal_db(getattr(handler, "con", None), proposal_id)
+                if proposal is not None:
+                    _PROPOSAL_STORE[proposal_id] = proposal
+            if proposal is None:
                 _send_json(handler, 404, {"error": f"Unknown proposal {proposal_id}"})
                 return True
 
@@ -472,6 +541,7 @@ def handle_agent_post(
 
             if action == "reject":
                 proposal["status"] = "rejected"
+                _update_proposal_status_db(getattr(handler, "con", None), proposal_id, "rejected")
                 _send_json(handler, 200, {"proposal_id": proposal_id, "status": "rejected", "accepted": False})
                 return True
 
@@ -550,6 +620,7 @@ def handle_agent_post(
             with _PROPOSAL_LOCK:
                 if proposal_id in _PROPOSAL_STORE:
                     _PROPOSAL_STORE[proposal_id]["status"] = "accepted"
+            _update_proposal_status_db(getattr(handler, "con", None), proposal_id, "accepted")
             _send_json(
                 handler,
                 200,
@@ -571,6 +642,7 @@ def handle_agent_post(
                 if proposal_id in _PROPOSAL_STORE:
                     # Keep rejected/conflict finality on lock violations or revert non-lock error to pending
                     _PROPOSAL_STORE[proposal_id]["status"] = "conflict" if err_code == "KERNEL_LOCK_VIOLATION" else "pending"
+            _update_proposal_status_db(getattr(handler, "con", None), proposal_id, "conflict" if err_code == "KERNEL_LOCK_VIOLATION" else "pending")
             _send_json(
                 handler,
                 err_status,
@@ -587,6 +659,7 @@ def handle_agent_post(
             with _PROPOSAL_LOCK:
                 if proposal_id in _PROPOSAL_STORE:
                     _PROPOSAL_STORE[proposal_id]["status"] = "pending"
+            _update_proposal_status_db(getattr(handler, "con", None), proposal_id, "pending")
             _send_json(handler, 500, {"accepted": False, "error_code": "PROPOSAL_EXEC_ERROR", "message": str(e)})
             return True
         finally:

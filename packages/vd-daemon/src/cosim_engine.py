@@ -59,7 +59,13 @@ def generate_firmware_and_digital_twin(
                     mcu_target = "RP2040"
                 safe_r = "".join(ch if ch.isalnum() else "_" for ch in str(r_ref).upper())
                 live_comp_defs += f'#define VD_HW_{safe_r}_VALUE "{r_val}"\n'
-            pm_rows = con.execute("SELECT mcu_refdes, pin_number, peripheral_instance, signal_alias, gpio_mode FROM firmware_pinmux ORDER BY signal_alias").fetchall()
+            pm_rows = con.execute(
+                "SELECT c.refdes AS mcu_refdes, cp.pin_number AS pin_number, fp.peripheral_instance, fp.signal_alias, fp.gpio_mode "
+                "FROM firmware_pinmux fp "
+                "JOIN components c ON fp.mcu_component_id = c.id "
+                "JOIN component_pins cp ON fp.pin_id = cp.id "
+                "ORDER BY fp.signal_alias"
+            ).fetchall()
             for mcu, pnum, periph, alias, mode in pm_rows:
                 safe_a = "".join(ch if ch.isalnum() else "_" for ch in str(alias).upper())
                 live_pinmux_defs += f'#define VD_HWIR_{safe_a} "{pnum}" /* {mcu} {periph} ({mode}) */\n'

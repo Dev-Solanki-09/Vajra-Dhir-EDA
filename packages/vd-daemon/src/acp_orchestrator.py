@@ -210,10 +210,24 @@ _DLP_TIER: str = "NDA_AIRGAPPED"
 _AGENT_MODE: str = "COPILOT"
 
 
-def get_dlp_policy() -> Dict[str, Any]:
+def get_dlp_policy(con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
+    tier = _DLP_TIER
+    mode = _AGENT_MODE
+    if con is not None:
+        try:
+            row = con.execute(
+                "SELECT dlp_tier, agent_mode FROM project_runtime_state ORDER BY updated_at_utc DESC LIMIT 1"
+            ).fetchone()
+            if row:
+                if row[0] in DLP_TIERS:
+                    tier = str(row[0])
+                if row[1] in AGENT_MODES:
+                    mode = str(row[1])
+        except sqlite3.Error:
+            pass
     return {
-        "tier": _DLP_TIER,
-        "mode": _AGENT_MODE,
+        "tier": tier,
+        "mode": mode,
         "wasmtime_version": "51",
         "code_mode_limits": {"memory_mib": 256, "stdout_bytes": 16384},
         "acp_spec_present": _ACP_REF_DIR.is_dir(),
@@ -221,13 +235,35 @@ def get_dlp_policy() -> Dict[str, Any]:
     }
 
 
-def set_dlp_policy(tier: Optional[str] = None, mode: Optional[str] = None) -> Dict[str, Any]:
+def set_dlp_policy(
+    tier: Optional[str] = None,
+    mode: Optional[str] = None,
+    con: Optional[sqlite3.Connection] = None,
+) -> Dict[str, Any]:
     global _DLP_TIER, _AGENT_MODE
     if tier and tier in DLP_TIERS:
         _DLP_TIER = tier
     if mode and mode in AGENT_MODES:
         _AGENT_MODE = mode
-    return get_dlp_policy()
+    if con is not None:
+        try:
+            prow = con.execute("SELECT id, current_gate FROM projects LIMIT 1").fetchone()
+            proj_id = str(prow[0]) if prow else "default"
+            cur_gate = str(prow[1]) if prow else "G1_SPEC_LOCK"
+            existing = con.execute(
+                "SELECT gate_verdicts_json FROM project_runtime_state WHERE project_id = ?",
+                (proj_id,),
+            ).fetchone()
+            verdicts_json = str(existing[0]) if existing else "{}"
+            con.execute(
+                "INSERT OR REPLACE INTO project_runtime_state (project_id, dlp_tier, agent_mode, current_gate, gate_verdicts_json, updated_at_utc) "
+                "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+                (proj_id, _DLP_TIER, _AGENT_MODE, cur_gate, verdicts_json),
+            )
+            con.commit()
+        except sqlite3.Error:
+            pass
+    return get_dlp_policy(con=con)
 
 
 def validate_acp_backend_airgap(backend: str, endpoint: Optional[str] = None, tier: Optional[str] = None) -> None:

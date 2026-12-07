@@ -69,8 +69,6 @@ STAGE_IDS = (
 
 _TX_LOCK = threading.RLock()
 _TX_LOG: Deque[Dict[str, Any]] = deque(maxlen=256)
-_REDO_STACK: List[Dict[str, Any]] = []
-_UNDO_STACK: List[Dict[str, Any]] = []
 _STAGE_FRESHNESS: Dict[str, str] = {s: "FRESH" for s in STAGE_IDS}
 
 _TIER2_LOCK = threading.Lock()
@@ -79,31 +77,50 @@ _TIER2_PENDING_OPS: List[Dict[str, Any]] = []
 _TIER2_PENDING_REV: int = 0
 
 
-def _flush_tier2_sync(con: sqlite3.Connection) -> None:
+def _flush_tier2_sync(db_path: str) -> None:
     global _TIER2_TIMER
     with _TIER2_LOCK:
         _TIER2_TIMER = None
         ops_batch = list(_TIER2_PENDING_OPS)
         rev = _TIER2_PENDING_REV
         _TIER2_PENDING_OPS.clear()
-    if not ops_batch:
+    if not ops_batch or not db_path:
         return
+    bg_con: Optional[sqlite3.Connection] = None
     try:
-        sync_after_patch(con, ops=ops_batch, patch_id=f"tx:{rev}")
+        bg_con = sqlite3.connect(db_path, check_same_thread=False)
+        bg_con.row_factory = sqlite3.Row
+        sync_after_patch(bg_con, ops=ops_batch, patch_id=f"tx:{rev}")
     except Exception:
         pass
+    finally:
+        if bg_con is not None:
+            try:
+                bg_con.close()
+            except Exception:
+                pass
 
 
 def _schedule_tier2_sync(con: sqlite3.Connection, sync_ops: List[Dict[str, Any]], rev_id: int, delay_sec: float = 0.4) -> None:
     global _TIER2_TIMER, _TIER2_PENDING_REV
     if not sync_ops:
         return
+    db_path = ""
+    try:
+        for row in con.execute("PRAGMA database_list").fetchall():
+            if len(row) >= 3 and row[1] == "main" and row[2]:
+                db_path = str(row[2])
+                break
+    except Exception:
+        db_path = ""
+    if not db_path:
+        return
     with _TIER2_LOCK:
         _TIER2_PENDING_OPS.extend(sync_ops)
         _TIER2_PENDING_REV = rev_id
         if _TIER2_TIMER is not None:
             _TIER2_TIMER.cancel()
-        _TIER2_TIMER = threading.Timer(delay_sec, _flush_tier2_sync, args=(con,))
+        _TIER2_TIMER = threading.Timer(delay_sec, _flush_tier2_sync, args=(db_path,))
         _TIER2_TIMER.daemon = True
         _TIER2_TIMER.start()
 
@@ -245,9 +262,14 @@ def _current_nets_traces_vias(con: sqlite3.Connection) -> Dict[str, Any]:
     pins = []
     board_meta = {"width_nm": 80_000_000, "height_nm": 50_000_000, "thickness_nm": 1_600_000, "layer_count": 4}
     try:
-        brow = con.execute("SELECT width_nm, height_nm, thickness_nm, layer_count FROM boards LIMIT 1").fetchone()
+        try:
+            from .board_store import board_bbox_nm
+        except ImportError:
+            from board_store import board_bbox_nm
+        brow = con.execute("SELECT outline_polygon_nm, thickness_nm, layer_count FROM boards WHERE COALESCE(deleted, 0) = 0 LIMIT 1").fetchone()
         if brow:
-            board_meta = {"width_nm": int(brow[0]), "height_nm": int(brow[1]), "thickness_nm": int(brow[2]), "layer_count": int(brow[3])}
+            bw, bh = board_bbox_nm(brow[0])
+            board_meta = {"width_nm": bw, "height_nm": bh, "thickness_nm": int(brow[1]), "layer_count": int(brow[2])}
         for r in con.execute("SELECT id, name, signal_role, nominal_voltage_v, locked FROM nets ORDER BY name").fetchall():
             nets.append({"id": str(r[0]), "name": str(r[1]), "role": str(r[2]), "voltage_v": float(r[3] or 0.0), "locked": bool(r[4])})
         for r in con.execute("SELECT t.id, n.name, t.layer_name, t.x1_nm, t.y1_nm, t.x2_nm, t.y2_nm, t.width_nm, t.locked FROM traces t LEFT JOIN nets n ON n.id = t.net_id WHERE COALESCE(t.deleted, 0) = 0").fetchall():
@@ -293,6 +315,11 @@ def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = Fals
     rev_id = int(lam_row[2]) if lam_row else 1
     entities = _current_entities(con)
     total_usd, unpriced_count = _compute_bom_cost(con, entities)
+    try:
+        undo_depth = int(con.execute("SELECT COUNT(*) FROM hardware_patches WHERE undone = 0").fetchone()[0])
+        redo_depth = int(con.execute("SELECT COUNT(*) FROM hardware_patches WHERE undone = 1").fetchone()[0])
+    except sqlite3.Error:
+        undo_depth, redo_depth = 0, 0
     out: Dict[str, Any] = {
         "project_name": proj_name,
         "rev_id": rev_id,
@@ -304,8 +331,8 @@ def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = Fals
             "unpriced_count": unpriced_count,
         },
         "stage_freshness": dict(_STAGE_FRESHNESS),
-        "undo_depth": len(_UNDO_STACK),
-        "redo_depth": len(_REDO_STACK),
+        "undo_depth": undo_depth,
+        "redo_depth": redo_depth,
     }
     if include_geometry:
         out.update(_current_nets_traces_vias(con))
@@ -374,7 +401,7 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                 nc_id = str(nc[0]) if nc else new_uuidv7()
                 if not nc:
                     cur.execute(
-                        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)",
+                        "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance) VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0, 'human')",
                         (nc_id, board_id),
                     )
                 nid = new_uuidv7()
@@ -412,8 +439,8 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                     prov = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "human"
                     cur.execute(
                         """
-                        INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, '{}', ?, 0, 1)
+                        INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 'Device:Generic', ?, ?, ?, ?, ?, ?, ?, 0.0, ?, '{}', ?, 0, 1)
                         """,
                         (cid, board_id, ref, val, mpn, pkg, fp, grp, nx, ny, nrot, nside, cw, ch, cost, prov),
                     )
@@ -569,7 +596,7 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
                                 pkg = str(blk.get("mountingFootprint") or "Module")
                                 fp = pkg if ":" in pkg else f"Package_TO_SOT_SMD:{pkg}"
                                 cur.execute(
-                                    "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'top', 2400000, 1600000, ?, 0.50, ?, ?, 0, 1)",
+                                    "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport) VALUES (?, ?, ?, ?, ?, ?, ?, 'Device:Generic', ?, ?, ?, 0, 'top', 2400000, 1600000, ?, 0.50, ?, ?, 0, 1)",
                                     (new_id, board_id, ref, blk_name, blk_name, pkg, fp, str(blk.get("role") or "architecture")[:32], bx + r_idx * 4_000_000, by, float(blk.get("expectedMa") or 0) * float(blk.get("railVoltageV") or 3.3), json.dumps({"block_id": blk.get("id")}), prov),
                                 )
                                 changed_entities.append(ref)
@@ -655,19 +682,21 @@ def commit_tx(con: sqlite3.Connection, req: Dict[str, Any]) -> tuple[int, Dict[s
 
         post_files = _snapshot_touched_files(proj_dir, touched_paths)
         post_entities = _current_entities(con)
-        _UNDO_STACK.append({
-            "actor": actor_kind,
-            "summary": summary,
-            "proj_dir": str(proj_dir),
-            "pre_files": pre_files,
-            "post_files": post_files,
-            "pre_entities": pre_entities,
-            "post_entities": post_entities,
-            "pre_freshness": dict(_STAGE_FRESHNESS),
-        })
-        if len(_UNDO_STACK) > 50:
-            del _UNDO_STACK[:-50]
-        _REDO_STACK.clear()
+        try:
+            proj_row = con.execute("SELECT id FROM projects LIMIT 1").fetchone()
+            proj_id = str(proj_row[0]) if proj_row else new_uuidv7()
+            fwd_payload = json.dumps({"proj_dir": str(proj_dir), "ops": ops, "post_files": post_files, "post_entities": post_entities})
+            inv_payload = json.dumps({"proj_dir": str(proj_dir), "pre_files": pre_files, "pre_entities": pre_entities})
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
+            con.execute(
+                "INSERT INTO hardware_patches (patch_id, project_id, actor_kind, actor_id, lamport_ts, forward_ops_json, inverse_ops_json, undone, applied_at_utc, summary) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 0, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), ?)",
+                (new_uuidv7(), proj_id, actor_kind if actor_kind in ("human", "agent", "compiler", "import") else "human", origin_pane_id, new_rev, fwd_payload, inv_payload, summary),
+            )
+            con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+            con.commit()
+        except sqlite3.Error:
+            pass
 
         changed_set = set(changed_entities)
         changed_deltas = [e for e in post_entities if e["refdes"] in changed_set]
@@ -734,7 +763,7 @@ def _apply_file_and_entity_snapshot(
             )
         else:
             cur.execute(
-                "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport) VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, ?, 2400000, 1600000, 0.0, 0.05, '{}', 'human', ?, 1)",
+                "INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, rev_lamport) VALUES (?, ?, ?, ?, ?, ?, ?, 'Device:Generic', 'general', ?, ?, ?, ?, 2400000, 1600000, 0.0, 0.05, '{}', 'human', ?, 1)",
                 (e["id"], board_id, e["refdes"], e["value"], e["mpn"], e.get("package", "0603"), "Resistor_SMD:R_0603_1608Metric", e["x_nm"], e["y_nm"], e["rot_mdeg"], e["side"], 1 if e["locked"] else 0),
             )
     cur.execute("UPDATE projects SET rev_lamport = rev_lamport + 1")
@@ -744,16 +773,21 @@ def _apply_file_and_entity_snapshot(
 
 def undo_or_redo_tx(con: sqlite3.Connection, redo: bool = False, origin_pane_id: str = "global-hotkey") -> tuple[int, Dict[str, Any]]:
     with _TX_LOCK:
-        src = _REDO_STACK if redo else _UNDO_STACK
-        dst = _UNDO_STACK if redo else _REDO_STACK
-        if not src:
+        row = con.execute(
+            f"SELECT seq_id, forward_ops_json, inverse_ops_json FROM hardware_patches WHERE undone = {1 if redo else 0} ORDER BY seq_id {'ASC' if redo else 'DESC'} LIMIT 1"
+        ).fetchone()
+        if not row:
             return 400, {"applied": False, "error": f"Nothing to {'redo' if redo else 'undo'}"}
-        entry = src.pop()
-        proj_dir = pathlib.Path(entry["proj_dir"])
-        files_target = entry["post_files"] if redo else entry["pre_files"]
-        entities_target = entry["post_entities"] if redo else entry["pre_entities"]
+        seq_id, fwd_raw, inv_raw = int(row[0]), str(row[1]), str(row[2])
+        payload = json.loads(fwd_raw if redo else inv_raw)
+        if not isinstance(payload, dict):
+            return 400, {"applied": False, "error": "Legacy patch format cannot be replayed via tx/undo"}
+        proj_dir = pathlib.Path(str(payload.get("proj_dir") or "."))
+        files_target = dict(payload.get("post_files" if redo else "pre_files") or {})
+        entities_target = list(payload.get("post_entities" if redo else "pre_entities") or [])
         _apply_file_and_entity_snapshot(con, proj_dir, files_target, entities_target)
-        dst.append(entry)
+        con.execute("UPDATE hardware_patches SET undone = ? WHERE seq_id = ?", (0 if redo else 1, seq_id))
+        con.commit()
 
         canonical = build_canonical_state(con)
         delta = {

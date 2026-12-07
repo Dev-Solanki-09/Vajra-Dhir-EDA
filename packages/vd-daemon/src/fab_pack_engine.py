@@ -621,6 +621,19 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
         "release_dir": str(release_dir),
         "preflight_technical_pass": all(g["passed"] for g in preflight if g["id"] != "gate8_human"),
     })
+    if con is not None:
+        try:
+            proj_row = con.execute("SELECT id, rev_lamport FROM projects LIMIT 1").fetchone()
+            proj_id = str(proj_row[0]) if proj_row else None
+            rev_lam = int(proj_row[1]) if proj_row else 1
+            con.execute(
+                "INSERT OR REPLACE INTO fab_bundles (bundle_id, project_id, rev_lamport, pcb_sha256, manifest_sha256, manifest_json, status, created_at_utc) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'ready', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+                (manifest_sha[:16], proj_id, rev_lam, pcb_sha, manifest_sha, manifest_text),
+            )
+            con.commit()
+        except sqlite3.Error:
+            pass
 
     if con is not None:
         proj_id = "default"
@@ -685,7 +698,34 @@ def authorize_gate8_signoff(
             "error": "Gate 8 fails closed: explicit human confirmation and human actor ID required.",
         }
 
-    if not _LAST_BUNDLE_LOCK_STATE.get("manifest_sha256"):
+    bundle_state = dict(_LAST_BUNDLE_LOCK_STATE)
+    if not bundle_state.get("manifest_sha256") and con is not None:
+        try:
+            brow = con.execute(
+                "SELECT manifest_sha256, pcb_sha256, status FROM fab_bundles ORDER BY created_at_utc DESC LIMIT 1"
+            ).fetchone()
+            if brow and str(brow[2]) != "stale":
+                bundle_state = {"manifest_sha256": str(brow[0]), "pcb_sha256": str(brow[1])}
+        except sqlite3.Error:
+            pass
+
+    if con is not None:
+        try:
+            rrow = con.execute("SELECT gate_verdicts_json FROM project_runtime_state LIMIT 1").fetchone()
+            if rrow:
+                verdicts = json.loads(rrow[0] or "{}")
+                failed_gates = [g for g, v in verdicts.items() if str(v).upper() == "FAIL"]
+                if failed_gates:
+                    return 409, {
+                        "success": False,
+                        "error_code": "GATE_PRECONDITION_FAILED",
+                        "release_authorized": False,
+                        "error": f"Upstream gate precondition failed: {', '.join(failed_gates)}",
+                    }
+        except Exception:
+            pass
+
+    if not bundle_state.get("manifest_sha256"):
         return 400, {
             "success": False,
             "error_code": "NO_FAB_BUNDLE_BUILT",
@@ -693,7 +733,7 @@ def authorize_gate8_signoff(
             "error": "Build manufacturing bundle before Gate 8 signoff.",
         }
 
-    expected_pcb_sha = str(_LAST_BUNDLE_LOCK_STATE.get("pcb_sha256") or "")
+    expected_pcb_sha = str(bundle_state.get("pcb_sha256") or "")
     req_pcb_sha = str(req.get("expected_pcb_sha256") or req.get("expected_upstream_sha256") or "").strip()
     if req_pcb_sha and expected_pcb_sha and req_pcb_sha != expected_pcb_sha:
         return 403, {
@@ -706,7 +746,7 @@ def authorize_gate8_signoff(
             "actual_pcb_sha256": req_pcb_sha,
         }
 
-    pcb_path_str = _LAST_BUNDLE_LOCK_STATE.get("pcb_path")
+    pcb_path_str = bundle_state.get("pcb_path")
     if pcb_path_str:
         pcb_path = pathlib.Path(str(pcb_path_str))
         if pcb_path.is_file():
@@ -764,8 +804,8 @@ def authorize_gate8_signoff(
 
     signoff_payload = {
         "actor": actor,
-        "manifest_sha256": _LAST_BUNDLE_LOCK_STATE["manifest_sha256"],
-        "pcb_sha256": _LAST_BUNDLE_LOCK_STATE["pcb_sha256"],
+        "manifest_sha256": bundle_state["manifest_sha256"],
+        "pcb_sha256": bundle_state["pcb_sha256"],
         "signed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "fabrication_status": "NOT_FABRICATED_0_OF_3",
     }

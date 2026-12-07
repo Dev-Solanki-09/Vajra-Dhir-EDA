@@ -21,11 +21,25 @@ from typing import Any, Callable, Optional
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _VERSION_FILE = _REPO_ROOT / "VERSION"
-SCHEMA_V001 = pathlib.Path("packages/hw-ir/schema/001_v001_init.sql")
+SCHEMA_V001 = pathlib.Path("packages/hw-ir/schema/001_init.sql")
 SCHEMA_PERFECTION = pathlib.Path("packages/hw-ir/schema/002_manual_perfection.sql")
 SCHEMA_PEC = pathlib.Path("packages/hw-ir/schema/003_pec_ir.sql")
 SCHEMA_UNIFY = pathlib.Path("packages/hw-ir/schema/0004_unify.sql")
+SCHEMA_DURABLE = pathlib.Path("packages/hw-ir/schema/005_durable_control_plane.sql")
 BUDGET_PATH = pathlib.Path("budget.json")
+
+
+def board_bbox_nm(outline_polygon_nm: str | list[Any]) -> tuple[int, int]:
+    try:
+        pts = json.loads(outline_polygon_nm) if isinstance(outline_polygon_nm, str) else outline_polygon_nm
+        if isinstance(pts, list) and pts:
+            xs = [int(p[0]) for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+            ys = [int(p[1]) for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+            if xs and ys:
+                return max(1_000_000, max(xs) - min(xs)), max(1_000_000, max(ys) - min(ys))
+    except Exception:
+        pass
+    return 60_000_000, 40_000_000
 
 
 def get_app_version() -> str:
@@ -256,14 +270,40 @@ def init_db(
     con.execute("PRAGMA wal_autocheckpoint = 1000;")
 
     has_tables = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='projects'").fetchone()
-    if not has_tables and schema_v001.exists():
-        con.executescript(schema_v001.read_text(encoding="utf-8"))
-    if SCHEMA_PERFECTION.exists():
-        con.executescript(SCHEMA_PERFECTION.read_text(encoding="utf-8"))
-    if schema_pec.exists():
-        con.executescript(schema_pec.read_text(encoding="utf-8"))
-    if SCHEMA_UNIFY.exists():
-        con.executescript(SCHEMA_UNIFY.read_text(encoding="utf-8"))
+    if not has_tables:
+        if schema_v001.exists():
+            con.executescript(schema_v001.read_text(encoding="utf-8"))
+        try:
+            from .db_queries import apply_hwir_migrations
+        except ImportError:
+            from db_queries import apply_hwir_migrations
+        apply_hwir_migrations(con, schema_dir=schema_v001.parent if schema_v001.is_absolute() else None)
+    else:
+        for extra_sql in (SCHEMA_UNIFY, SCHEMA_DURABLE):
+            if extra_sql.exists():
+                con.executescript(extra_sql.read_text(encoding="utf-8"))
+        # Upgrade legacy pre-unification dev DBs idempotently
+        proj_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()}
+        if proj_cols and "spec_contract_json" not in proj_cols:
+            con.execute("ALTER TABLE projects ADD COLUMN spec_contract_json TEXT NOT NULL DEFAULT '{}'")
+        board_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(boards)").fetchall()}
+        if board_cols and "outline_polygon_nm" not in board_cols:
+            con.execute(
+                "ALTER TABLE boards ADD COLUMN outline_polygon_nm TEXT NOT NULL DEFAULT '[[0,0],[60000000,0],[60000000,40000000],[0,40000000]]'"
+            )
+        if board_cols and "deleted" not in board_cols:
+            con.execute("ALTER TABLE boards ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0 CHECK(deleted IN (0,1))")
+        comp_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(components)").fetchall()}
+        if comp_cols and "symbol_ref" not in comp_cols:
+            con.execute("ALTER TABLE components ADD COLUMN symbol_ref TEXT NOT NULL DEFAULT 'Device:Generic'")
+        nc_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(net_classes)").fetchall()}
+        if nc_cols and "provenance" not in nc_cols:
+            con.execute("ALTER TABLE net_classes ADD COLUMN provenance TEXT NOT NULL DEFAULT 'cubo'")
+
+    # Ensure summary column exists on hardware_patches for UI patch summaries
+    patch_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(hardware_patches)").fetchall()}
+    if patch_cols and "summary" not in patch_cols:
+        con.execute("ALTER TABLE hardware_patches ADD COLUMN summary TEXT NOT NULL DEFAULT ''")
 
     for idx_sql in (
         "CREATE INDEX IF NOT EXISTS idx_components_board_id ON components(board_id);",
@@ -305,29 +345,30 @@ def seed_reference_board(con: sqlite3.Connection) -> str:
     cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
     cur.execute(
         """
-        INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc)
-        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, 1, ?, ?)
+        INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
+        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, ?, ?)
         """,
         (pid, now_ts, now_ts),
     )
+    outline_json = json.dumps([[0, 0], [60000000, 0], [60000000, 40000000], [0, 40000000]])
     cur.execute(
         """
-        INSERT INTO boards (id, project_id, name, board_kind, width_nm, height_nm, thickness_nm, layer_count, provenance, locked, rev_lamport)
-        VALUES (?, ?, 'main_pcb', 'rigid_pcb', 60000000, 40000000, 1600000, 4, 'cubo', 0, 1)
+        INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, layer_count, provenance, locked, rev_lamport)
+        VALUES (?, ?, 'main_pcb', 'rigid_pcb', ?, 1600000, 4, 'cubo', 0, 1)
         """,
-        (bid, pid),
+        (bid, pid, outline_json),
     )
     cur.execute(
         """
-        INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v)
-        VALUES (?, ?, 'PWR_3A', 1200000, 600000, 250000, 300000, 600000, 20.0)
+        INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance)
+        VALUES (?, ?, 'PWR_3A', 1200000, 600000, 250000, 300000, 600000, 20.0, 'cubo')
         """,
         (nc_pwr, bid),
     )
     cur.execute(
         """
-        INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v)
-        VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0)
+        INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance)
+        VALUES (?, ?, 'SIGNAL', 200000, 150000, 200000, 300000, 600000, 5.0, 'cubo')
         """,
         (nc_sig, bid),
     )
@@ -363,13 +404,16 @@ def seed_reference_board(con: sqlite3.Connection) -> str:
         ("C4", "22uF 16V X7R", "CL21A226MAYNNNE", "0805", "Capacitor_SMD:C_0805", "power", 48000000, 23000000, 2600000, 1800000, 0.0, 0.06, "cubo", 0, None),
         ("J2", "3.3V Output Term", "WJ128V-5.08-2P", "TERM_2P", "TerminalBlock:TB_1x02_P5.08", "connector", 55000000, 20000000, 6500000, 10500000, 0.0, 0.24, "cubo", 0, None),
     ]
+    u_host_cid = ""
     for refdes, val, mpn, pkg, fp, grp, x, y, w, h, p_mw, cost, prov, locked, reason in comps:
         cid = now_v7()
+        if refdes == "U1":
+            u_host_cid = cid
         owner = "engineer" if locked == 1 else None
         cur.execute(
             """
-            INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, lock_owner, lock_reason, rev_lamport)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'top', ?, ?, ?, ?, '{}', ?, ?, ?, ?, 1)
+            INSERT INTO components (id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref, functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm, power_diss_mw, unit_cost_usd, params_json, provenance, locked, lock_owner, lock_reason, rev_lamport)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'Device:Generic', ?, ?, ?, 0, 'top', ?, ?, ?, ?, '{}', ?, ?, ?, ?, 1)
             """,
             (cid, bid, refdes, val, mpn, pkg, fp, grp, x, y, w, h, p_mw, cost, prov, locked, owner, reason),
         )
@@ -406,12 +450,20 @@ def seed_reference_board(con: sqlite3.Connection) -> str:
         ("PB6", "I2C1_SCL", "PIN_PMIC_SCL", "AF4_OD_PU"),
         ("PB7", "I2C1_SDA", "PIN_PMIC_SDA", "AF4_OD_PU"),
     ):
+        cp_id = now_v7()
         cur.execute(
             """
-            INSERT INTO firmware_pinmux (id, board_id, mcu_refdes, pin_number, peripheral_instance, signal_alias, gpio_mode, locked)
-            VALUES (?, ?, 'U_HOST', ?, ?, ?, ?, 1)
+            INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type)
+            VALUES (?, ?, ?, ?, 'bidirectional')
             """,
-            (now_v7(), bid, pin, periph, alias, mode),
+            (cp_id, u_host_cid, pin, alias),
+        )
+        cur.execute(
+            """
+            INSERT INTO firmware_pinmux (id, board_id, mcu_component_id, pin_id, peripheral_instance, signal_alias, gpio_mode, hal_target, locked)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'c_header', 1)
+            """,
+            (now_v7(), bid, u_host_cid, cp_id, periph, alias, mode),
         )
 
     cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
@@ -428,10 +480,13 @@ def load_snapshot(con: sqlite3.Connection) -> dict[str, Any]:
         raise ValueError("No project found in HW-IR database")
     project = dict(p_row)
     b_row = cur.execute(
-        "SELECT id, project_id, name, width_nm, height_nm, thickness_nm, layer_count FROM boards WHERE project_id = ? LIMIT 1",
+        "SELECT id, project_id, name, outline_polygon_nm, thickness_nm, layer_count FROM boards WHERE project_id = ? AND deleted = 0 LIMIT 1",
         (project["id"],),
     ).fetchone()
     board = dict(b_row)
+    w_nm, h_nm = board_bbox_nm(board.get("outline_polygon_nm") or "[]")
+    board["width_nm"] = w_nm
+    board["height_nm"] = h_nm
 
     comps = [
         dict(r)
@@ -476,13 +531,20 @@ def load_snapshot(con: sqlite3.Connection) -> dict[str, Any]:
     for v in vias:
         v["locked"] = bool(v["locked"])
 
-    pinmux = [
-        dict(r)
-        for r in cur.execute(
-            "SELECT id, mcu_refdes, pin_number, peripheral_instance, signal_alias, gpio_mode, locked FROM firmware_pinmux WHERE board_id = ? ORDER BY pin_number",
-            (board["id"],),
-        ).fetchall()
-    ]
+    try:
+        pinmux = [
+            dict(r)
+            for r in cur.execute(
+                "SELECT fp.id, c.refdes AS mcu_refdes, cp.pin_number AS pin_number, fp.peripheral_instance, fp.signal_alias, fp.gpio_mode, fp.locked "
+                "FROM firmware_pinmux fp "
+                "JOIN components c ON c.id = fp.mcu_component_id "
+                "JOIN component_pins cp ON cp.id = fp.pin_id "
+                "WHERE fp.board_id = ? ORDER BY cp.pin_number",
+                (board["id"],),
+            ).fetchall()
+        ]
+    except sqlite3.OperationalError:
+        pinmux = []
     for pm in pinmux:
         pm["locked"] = bool(pm["locked"])
 

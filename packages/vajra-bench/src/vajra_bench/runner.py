@@ -27,9 +27,10 @@ def _require(condition: bool, message: str) -> None:
 def _new_test_con() -> sqlite3.Connection:
     con = sqlite3.connect(":memory:")
     for ddl_name in (
-        "001_v001_init.sql",
+        "001_init.sql",
         "002_manual_perfection.sql",
         "003_pec_ir.sql",
+        "005_durable_control_plane.sql",
     ):
         ddl = _REPO_ROOT / "packages" / "hw-ir" / "schema" / ddl_name
         if ddl.is_file():
@@ -41,19 +42,19 @@ def _new_test_con() -> sqlite3.Connection:
     con.execute(
         "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, "
         "current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, "
-        "rev_lamport, created_at_utc, updated_at_utc) VALUES ('p1', 'bench-board', "
+        "spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) VALUES ('p1', 'bench-board', "
         "'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l', "
-        "25.0, 40.0, 1, '2026-11-28T00:00:00Z', '2026-11-28T00:00:00Z')",
+        "25.0, 40.0, '{}', 1, '2026-11-28T00:00:00Z', '2026-11-28T00:00:00Z')",
     )
     con.execute(
-        "INSERT INTO boards (id, project_id, name, board_kind, width_nm, height_nm, "
+        "INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, "
         "thickness_nm, layer_count, provenance, locked, rev_lamport) VALUES ('b1', "
-        "'p1', 'main', 'rigid_pcb', 50000000, 50000000, 1600000, 4, 'human', 0, 1)",
+        "'p1', 'main', 'rigid_pcb', '[[0,0],[50000000,0],[50000000,50000000],[0,50000000]]', 1600000, 4, 'human', 0, 1)",
     )
     con.execute(
         "INSERT INTO net_classes (id, board_id, name, trace_width_nm, min_width_nm, "
-        "clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v) VALUES "
-        "('nc1', 'b1', 'DEFAULT', 200000, 150000, 200000, 300000, 600000, 5.0)",
+        "clearance_nm, via_drill_nm, via_diameter_nm, working_voltage_v, provenance) VALUES "
+        "('nc1', 'b1', 'DEFAULT', 200000, 150000, 200000, 300000, 600000, 5.0, 'human')",
     )
     con.execute(
         "INSERT INTO nets (id, board_id, name, net_class_id, signal_role, "

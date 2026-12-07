@@ -55,8 +55,8 @@ def test_reset_actor_ctx_rolls_back_dirty_transaction(tmp_path: pathlib.Path) ->
     con = init_db(tmp_path / "dirty.vd.db")
     try:
         con.execute(
-            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.commit()
         con.execute("BEGIN IMMEDIATE")
@@ -73,8 +73,8 @@ def test_independent_auditor_vetoes_stale_accepted_approval(tmp_path: pathlib.Pa
     con = init_db(tmp_path / "auditor.vd.db")
     try:
         con.execute(
-            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, 2, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 2, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.execute(
             """
