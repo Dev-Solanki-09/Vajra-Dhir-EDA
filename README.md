@@ -21,7 +21,7 @@
 
 ---
 
-**Vajra-Dhīr EDA** is an open-source **Hardware + Software Co-Design IDE** combining deterministic physics verification, craftsman-grade manual CAD, a VS Code + Claude Code hybrid coding environment, and fail-closed AI engineering agents—built.
+**Vajra-Dhīr EDA** is an open-source **Hardware + Software Co-Design IDE** combining deterministic physics verification, craftsman-grade manual CAD, a VS Code + Claude Code hybrid coding environment, and fail-closed AI engineering agents.
 
 > **Engineering Principle:** *LLMs author architectural intent and structured repairs; deterministic compilers, formal SMT solvers (`Z3`), symbolic physics (`SymPy`/`Pint`), and isolated simulation/EM/FEM engines own math, geometry, and signoff. Never let a model grade its own circuit.*
 
@@ -81,7 +81,7 @@ node scripts/launch.mjs --offline
 3. **Hardware–Firmware Disconnect:** Swapping a GPIO pin to untangle PCB routing silently breaks embedded firmware.  
    → **Vajra-Dhīr Fix:** Bidirectional pin-to-firmware co-sync (`board_pins.h` / Zephyr `.dts` / Rust `embassy` HAL) compiled and verified inside `Renode` + `ngspice` before fabrication, inside one hybrid Monaco + ACP (`vd-agent` / Claude Code / Codex / Ollama) IDE.
 4. **Heavy GPU / Cloud Lock-In & License Traps:** Proprietary SaaS tools lock up NDA IP.
-   → **Vajra-Dhīr Fix:** **Ring 1** runs locally on CPU-only laptops (WebGPU with automatic WebGL2 fallback, zero Docker required, Apache-2.0 / MIT); `NDA_AIRGAPPED` hard-blocks outbound agent egress; GPLv2/v3 Ring-2 solvers require zero-egress OCI containers (`--network=none`; `gVisor` on Linux when configured, VM-backed OCI on Windows/macOS, failing closed with `ERR_UNSUPPORTED_RING2_ISOLATION` if unavailable).
+   → **Vajra-Dhīr Fix:** **Core Workstation** runs locally on CPU-only laptops (WebGPU with automatic WebGL2 fallback, zero Docker required, unified `AGPL-3.0-only`); `NDA_AIRGAPPED` hard-blocks outbound agent egress; external Ring-2 solvers require zero-egress OCI containers (`--network=none`; `gVisor` on Linux when configured, VM-backed OCI on Windows/macOS, failing closed with `ERR_UNSUPPORTED_RING2_ISOLATION` if unavailable).
 5. **Toy Manual Editors:** Engineers refuse tools that can't handle real layout craft.  
    → **Vajra-Dhīr Fix:** Hardware-accelerated WebGPU/WebGL2 + Rust/WASM geometry engine (`rstar`, `i_overlay`, `iTriangle`, `cavalier_contours`; optional CSG planned via `Apache-2.0` `manifold3d`) + 3-Channel KiCad 10 bridge (`.kicad_sch` S-expr + optional live NNG IPC + headless `kicad-cli`).
 

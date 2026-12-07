@@ -1,7 +1,7 @@
 # Release Notes: Vajra-Dhir EDA v0.0.7
 
 - **Version:** `0.0.7`
-- **License:** Apache License 2.0 (`LICENSE`, with permissive `MIT OR Apache-2.0` per-crate declarations; see `NOTICE` and [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md))
+- **License:** `AGPL-3.0-only` (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`; see `NOTICE` and [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md))
 - **human_signoff:** `PENDING`
 - **release_authorized:** `false`
 - **physical_fabrication_status:** `NOT_FABRICATED_0_OF_3`

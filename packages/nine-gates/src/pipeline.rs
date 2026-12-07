@@ -135,7 +135,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G1SpecLock, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G1SpecLock).unwrap())
+            self.passed_verdicts.get(&GateStage::G1SpecLock).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G1SpecLock,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G1SpecLock,
@@ -197,7 +201,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G2SchematicFormal, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G2SchematicFormal).unwrap())
+            self.passed_verdicts.get(&GateStage::G2SchematicFormal).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G2SchematicFormal,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G2SchematicFormal,
@@ -264,7 +272,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G3PhysicsSanity, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G3PhysicsSanity).unwrap())
+            self.passed_verdicts.get(&GateStage::G3PhysicsSanity).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G3PhysicsSanity,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G3PhysicsSanity,
@@ -328,7 +340,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G4PlacementSolved, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G4PlacementSolved).unwrap())
+            self.passed_verdicts.get(&GateStage::G4PlacementSolved).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G4PlacementSolved,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G4PlacementSolved,
@@ -387,7 +403,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G5RoutingComplete, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G5RoutingComplete).unwrap())
+            self.passed_verdicts.get(&GateStage::G5RoutingComplete).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G5RoutingComplete,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G5RoutingComplete,
@@ -451,7 +471,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G6PhysicalDrc, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G6PhysicalDrc).unwrap())
+            self.passed_verdicts.get(&GateStage::G6PhysicalDrc).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G6PhysicalDrc,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G6PhysicalDrc,
@@ -509,7 +533,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G7SignalPowerIntegrity, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G7SignalPowerIntegrity).unwrap())
+            self.passed_verdicts.get(&GateStage::G7SignalPowerIntegrity).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G7SignalPowerIntegrity,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G7SignalPowerIntegrity,
@@ -567,7 +595,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G8ManufacturingCam, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G8ManufacturingCam).unwrap())
+            self.passed_verdicts.get(&GateStage::G8ManufacturingCam).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G8ManufacturingCam,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G8ManufacturingCam,
@@ -620,7 +652,11 @@ impl NineGatePipeline {
 
         if passed {
             self.passed_verdicts.insert(GateStage::G9BenchHil, verdict);
-            Ok(self.passed_verdicts.get(&GateStage::G9BenchHil).unwrap())
+            self.passed_verdicts.get(&GateStage::G9BenchHil).ok_or_else(|| GatePipelineError::GateFailed {
+                gate: GateStage::G9BenchHil,
+                reason: "verdict missing after insert".into(),
+                recommendations: vec![],
+            })
         } else {
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G9BenchHil,

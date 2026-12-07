@@ -145,6 +145,34 @@ function scanPdf(dir) {
 
 scanPdf(scanRoot);
 
+// 5. Enforce unified AGPL-3.0-only license parity across manifests and core docs
+const EXPECTED_SPDX = "AGPL-3.0-only";
+const rootPkgPath = path.join(scanRoot, "package.json");
+if (fs.existsSync(rootPkgPath)) {
+  const rootPkg = JSON.parse(fs.readFileSync(rootPkgPath, "utf8"));
+  if (String(rootPkg.license || "").trim() !== EXPECTED_SPDX) {
+    console.error(`VIOLATION: package.json license '${rootPkg.license}' != '${EXPECTED_SPDX}'`);
+    hasError = true;
+  }
+}
+for (const [relPath, needle] of [
+  ["LICENSE", "GNU AFFERO GENERAL PUBLIC LICENSE"],
+  ["Cargo.toml", `license = "${EXPECTED_SPDX}"`],
+  ["pyproject.toml", `license = { text = "${EXPECTED_SPDX}" }`],
+  ["README.md", EXPECTED_SPDX],
+  ["docs/ARCHITECTURE.md", EXPECTED_SPDX],
+  ["docs/RELEASE_NOTES.md", EXPECTED_SPDX],
+]) {
+  const full = path.join(scanRoot, relPath);
+  if (fs.existsSync(full)) {
+    const text = fs.readFileSync(full, "utf8");
+    if (!text.includes(needle)) {
+      console.error(`VIOLATION: ${relPath} missing unified license marker '${needle}'`);
+      hasError = true;
+    }
+  }
+}
+
 if (hasError) {
   console.error("\nFAILED: SPDX & Dependency Firewall Violations Detected.");
   process.exit(1);

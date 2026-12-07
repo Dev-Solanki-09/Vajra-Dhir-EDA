@@ -2,7 +2,7 @@
 
 Status: **ACTIVE** · Last Verified: **2026-11-25**
 
-Vajra-Dhīr EDA enforces a strict MIT / Apache-2.0 / BSD license boundary across Ring 1 (`packages/*`, `apps/*`). The following explicit engineering rulings and isolated exceptions apply and are enforced offline by `scripts/check-spdx-firewall.mjs` and `scripts/test-upstream-ledgers.py`:
+Vajra-Dhīr EDA is licensed under `AGPL-3.0-only` across the monorepo (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`). The following explicit engineering rulings and isolated runtime exceptions apply and are enforced offline by `scripts/check-spdx-firewall.mjs` and `scripts/test-upstream-ledgers.py`:
 
 ## 1. Option A — Isolated Permissive/Weak-Copyleft Runtime Exceptions
 

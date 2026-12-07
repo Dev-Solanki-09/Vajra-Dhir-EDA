@@ -112,8 +112,11 @@ def is_loopback_hostname(raw: str, *, expected_port: Optional[int] = None) -> bo
     return True
 
 
-def is_allowed_origin(origin: str) -> bool:
+def is_allowed_origin(origin: str, *, expected_port: Optional[int] = None) -> bool:
     if not origin:
+        return True
+    dev_origin = os.environ.get("VD_DEV_ORIGIN", "").strip()
+    if dev_origin and origin.strip() == dev_origin:
         return True
     try:
         parsed = urllib.parse.urlparse(origin.strip())
@@ -121,7 +124,34 @@ def is_allowed_origin(origin: str) -> bool:
         return False
     if parsed.scheme not in ("http", "https"):
         return False
-    return (parsed.hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
+    if (parsed.hostname or "").lower() not in ("127.0.0.1", "localhost", "::1"):
+        return False
+    if expected_port is not None and parsed.port != expected_port:
+        return False
+    return True
+
+
+_AUTH_RL_LOCK = threading.Lock()
+_AUTH_RL_BUCKETS: dict[tuple[str, str], list[float]] = {}
+
+
+def check_auth_rate_limit(
+    client_ip: str,
+    bucket: str = "auth",
+    *,
+    limit: int = 10,
+    window_sec: float = 60.0,
+) -> bool:
+    now = time.monotonic()
+    key = (str(client_ip or "127.0.0.1"), bucket)
+    with _AUTH_RL_LOCK:
+        stamps = [t for t in _AUTH_RL_BUCKETS.get(key, []) if now - t < window_sec]
+        if len(stamps) >= limit:
+            _AUTH_RL_BUCKETS[key] = stamps
+            return False
+        stamps.append(now)
+        _AUTH_RL_BUCKETS[key] = stamps
+        return True
 
 
 def is_forbidden_fetch_site(sec_fetch_site: str) -> bool:
@@ -132,16 +162,17 @@ def is_forbidden_fetch_site(sec_fetch_site: str) -> bool:
 
 
 def send_cors(handler: Any, default_port: int) -> None:
+    port = handler.server.server_address[1] if getattr(handler, "server", None) else default_port
     origin = (handler.headers.get("Origin") or "").strip()
-    if origin and is_allowed_origin(origin):
+    if origin and is_allowed_origin(origin, expected_port=port):
         handler.send_header("Access-Control-Allow-Origin", origin)
         handler.send_header("Vary", "Origin")
         handler.send_header("Access-Control-Allow-Credentials", "true")
     else:
-        port = handler.server.server_address[1] if getattr(handler, "server", None) else default_port
         handler.send_header("Access-Control-Allow-Origin", f"http://127.0.0.1:{port}")
     handler.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
     handler.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-VD-Token")
+    handler.send_header("X-Content-Type-Options", "nosniff")
     handler.send_header("Cross-Origin-Opener-Policy", "same-origin")
     handler.send_header("Cross-Origin-Embedder-Policy", "credentialless")
 
@@ -157,6 +188,7 @@ def send_security_error(
     payload = json.dumps({"error": error, "detail": detail}).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json")
+    handler.send_header("X-Content-Type-Options", "nosniff")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Connection", "close")
     if include_cors:
@@ -180,7 +212,7 @@ def check_request_security(
         return False, ""
 
     origin_hdr = (handler.headers.get("Origin") or "").strip()
-    if origin_hdr and not is_allowed_origin(origin_hdr):
+    if origin_hdr and not is_allowed_origin(origin_hdr, expected_port=bound_port):
         send_security_error(handler, 403, "FORBIDDEN_ORIGIN", "Cross-origin request rejected")
         return False, ""
 
@@ -252,7 +284,7 @@ def handle_options_preflight(handler: Any) -> None:
     if (
         not host_hdr
         or not is_loopback_hostname(host_hdr, expected_port=bound_port)
-        or (origin_hdr and not is_allowed_origin(origin_hdr))
+        or (origin_hdr and not is_allowed_origin(origin_hdr, expected_port=bound_port))
         or is_forbidden_fetch_site(sec_fetch_site)
     ):
         handler.send_response(403)

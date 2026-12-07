@@ -10,7 +10,7 @@ Vajra-Dhīr EDA is a local-first hardware and firmware co-design workspace combi
    - Emits compact `< 4 KB` `STATE_DELTA` WebSocket patches (`packages/vd-daemon/src/sync_propagator.py`) and clean isolated `.vdproj/` project directories (`settings_store.py`).
    - Supports deterministic CRDT sync projections and canonical `hw.lock` SHA-256 project digests (`packages/collab`, `packages/hw-ir/src/digest.rs`).
 
-2. **Ring 1 Core Engines (`packages/*`, Apache-2.0 / MIT):**
+2. **Core Engines (`packages/*`, `AGPL-3.0-only`):**
    - Geometry, spatial indexing, boolean operations, arc offsets, triangulation, and 3D clearance bounds (`cad-geom`), plus multi-objective SA placement & overlap legalizer (`placement-router`).
    - Manufacturing and CAD translation (`panelizer`, `pcb-diff`, `wire-harness`, `cad-transcoder`, `cam-pnp`, `footprint-synth`).
    - Constraints, BOM variants, thermal/power integrity, and silicon/FPGA bridge contracts (`constraint-mgr`, `bom-analytics`, `pdn-solver`, `control-loop`, `silicon-pack`, `sim-compat`).

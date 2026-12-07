@@ -255,12 +255,16 @@ def handle_agent_post(
 
     if path == "/api/v1/agent/vault":
         try:
-            from .auth_middleware import require_human_principal
+            from .auth_middleware import check_auth_rate_limit, require_human_principal
         except ImportError:
-            from auth_middleware import require_human_principal
+            from auth_middleware import check_auth_rate_limit, require_human_principal
         denial = require_human_principal(handler)
         if denial is not None:
             _send_json(handler, denial[0], denial[1])
+            return True
+        client_ip = str(handler.client_address[0]) if getattr(handler, "client_address", None) else "127.0.0.1"
+        if not check_auth_rate_limit(client_ip, "agent_vault"):
+            _send_json(handler, 429, {"error_code": "RATE_LIMITED", "error": "Too many vault operations"})
             return True
         prov = str(req.get("provider") or "").strip().lower()
         if not prov:

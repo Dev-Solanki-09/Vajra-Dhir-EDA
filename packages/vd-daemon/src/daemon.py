@@ -386,6 +386,10 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             ok_net, _ = self._check_request_security(path, parsed, allow_public_health=True)
             if not ok_net:
                 return
+            client_ip = str(self.client_address[0]) if getattr(self, "client_address", None) else "127.0.0.1"
+            if not _lazy_fn("auth_middleware", "check_auth_rate_limit")(client_ip, "auth_exchange"):
+                self._send_security_error(429, "RATE_LIMITED", "Too many authentication exchange attempts", include_cors=True)
+                return
             req = self._read_bounded_json_body(max_bytes=MAX_JSON_BODY_BYTES)
             if req is None:
                 return

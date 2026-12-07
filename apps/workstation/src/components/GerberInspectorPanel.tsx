@@ -16,6 +16,15 @@ function layerColor(type: string, side: string): string {
   return '#64748B';
 }
 
+const sanitizeSvgFragment = (raw: string): string => {
+  if (!raw) return '';
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|data):[^"]*"|'\s*(?:javascript|data):[^']*')/gi, '');
+};
+
 export const GerberInspectorPanel: React.FC<{ autoLoad?: boolean }> = ({ autoLoad = false }) => {
   const sync = useKiCadSync();
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -316,7 +325,7 @@ export const GerberInspectorPanel: React.FC<{ autoLoad?: boolean }> = ({ autoLoa
                 data-testid={`gerber-svg-layer-${l.type}-${l.side}`}
                 color={layerColor(l.type, l.side)}
                 opacity={opacityMap[l.id] ?? 0.9}
-                dangerouslySetInnerHTML={{ __html: l.svgFragment }}
+                dangerouslySetInnerHTML={{ __html: sanitizeSvgFragment(l.svgFragment) }}
               />
             ))}
             {crossProbeCoord && (

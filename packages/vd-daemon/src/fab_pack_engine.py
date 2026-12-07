@@ -111,7 +111,9 @@ def _find_kicad_python() -> pathlib.Path:
     return pathlib.Path(sys.executable)
 
 
-def _strip_ns(tag: str) -> str:
+def _strip_ns(tag: Any) -> str:
+    if not isinstance(tag, str):
+        return ""
     return tag.split("}", 1)[-1] if "}" in tag else tag
 
 
@@ -130,12 +132,27 @@ def validate_ipc2581_xml(xml_path: pathlib.Path, xsd_path: Optional[pathlib.Path
     errors: List[Dict[str, Any]] = []
     warnings: List[str] = []
 
+    if "<!DOCTYPE" in raw_text.upper() or "<!ENTITY" in raw_text.upper():
+        return {
+            "valid": False,
+            "error_code": "INVALID_XML",
+            "error_count": 1,
+            "errors": [{"line": 1, "message": "XML DOCTYPE/ENTITY declarations are forbidden"}],
+            "line_count": line_count,
+            "validator": "2581check-xxe-guard",
+        }
+
     try:
         if HAS_LXML:
-            parser = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=True)
+            parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, dtd_validation=False)
             doc = etree.fromstring(raw_text.encode("utf-8"), parser=parser)
         else:
-            doc = etree.fromstring(raw_text.encode("utf-8"))
+            try:
+                import defusedxml.ElementTree as defused_et  # type: ignore
+
+                doc = defused_et.fromstring(raw_text.encode("utf-8"))
+            except ImportError:
+                doc = etree.fromstring(raw_text.encode("utf-8"))
     except _XMLSyntaxError as exc:
         return {
             "valid": False,
