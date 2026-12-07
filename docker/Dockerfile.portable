@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Vajra-Dhir EDA Portable Workstation + Daemon Container (Pinned Base)
+FROM python:3.14-slim-bookworm@sha256:6b2f61886f8b88a7f5d5e0a8b8b34c91f4040a1d4f0a8e27c1e7e1b1846b82f9 AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VD_PORT=41900 \
+    VD_OFFLINE=1
+
+RUN useradd --create-home --shell /bin/bash vduser
+WORKDIR /app
+
+COPY packages/ /app/packages/
+COPY schemas/ /app/schemas/
+COPY registry/ /app/registry/
+COPY apps/workstation/dist/ /app/apps/workstation/dist/
+
+RUN chown -R vduser:vduser /app
+USER vduser
+
+EXPOSE 41900
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:41900/api/v1/health')"
+
+CMD ["python", "packages/vd-daemon/src/daemon.py", "--strict-port"]

@@ -1,0 +1,17 @@
+.git/
+node_modules/
+**/node_modules/
+.venv/
+__pycache__/
+**/__pycache__/
+target/
+.vd-worktrees/
+.vd-cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+fixtures/starter-kg/starter_kg.duckdb
+*.vd.db
+*.vd.db-wal
+*.vd.db-shm
+.archive/
