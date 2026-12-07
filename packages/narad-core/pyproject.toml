@@ -1,0 +1,10 @@
+[project]
+name = "narad-core"
+version = "0.0.1"
+description = "Narad Agent v0.0.1 — Hardened Hermes + ICM-Architect Hybrid Core for Vajra-Dhīr EDA"
+license = { text = "AGPL-3.0-only" }
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

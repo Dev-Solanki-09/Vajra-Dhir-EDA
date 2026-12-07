@@ -1,0 +1,17 @@
+Narad Agent v0.0.1 — Third-Party Attribution & License Notice
+=================================================================
+
+This package (`narad-core`, v0.0.1) is licensed under AGPL-3.0-only as part
+of Vajra-Dhīr EDA and incorporates architectural patterns and hardened ideas from:
+
+1. NousResearch/hermes-agent (MIT License)
+   - Bounded tool loop with mid-loop interrupt and oscillation detection
+   - 3-layer memory (/compress compaction, SQLite FTS5 episodic search, curated MEMORY.md)
+   - Progressive agentskills.io SKILL.md loader with write_approval gating
+   - Isolated delegate_task subagent runner and multi-provider router
+
+2. RinDig/icm-architect (MIT License)
+   - Interpretable Context Methodology (ICM) filesystem orchestration
+   - Numbered stage sequencing (01_*/..), nested CONTEXT.md scoping
+   - Five structural forms (pipeline, umbrella, record_library, knowledge_bundle, context_map)
+   - Zero-memory "Walk Test" workspace navigability validator
