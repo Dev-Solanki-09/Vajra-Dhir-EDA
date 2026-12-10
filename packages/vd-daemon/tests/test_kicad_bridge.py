@@ -151,6 +151,8 @@ def test_locked_component_rejects_non_human_sync(tmp_path: pathlib.Path) -> None
 def test_live_kicad_cli_exports_via_daemon_rest_api(tmp_path: pathlib.Path) -> None:
     cli = kb.find_kicad_cli()
     if not cli.get("installed"):
+        if os.environ.get("VD_REQUIRE_LIVE_KICAD") == "1":
+            pytest.fail("TOOL_MISSING_UNVERIFIED: VD_REQUIRE_LIVE_KICAD=1 requires live kicad-cli")
         pytest.skip("kicad-cli not installed on host")
     assert cli["meets_v10_floor"] is True
 
@@ -160,10 +162,11 @@ def test_live_kicad_cli_exports_via_daemon_rest_api(tmp_path: pathlib.Path) -> N
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
 
+    tok = "vd_test_token_local_ci_only"
     proc = subprocess.Popen(
         [sys.executable, str(DAEMON_SRC / "daemon.py"), str(port)],
         cwd=str(ROOT),
-        env={**os.environ, "VD_DB_DIR": str(tmp_path)},
+        env={**os.environ, "VD_DB_DIR": str(tmp_path), "VD_SESSION_TOKEN": tok},
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -171,11 +174,14 @@ def test_live_kicad_cli_exports_via_daemon_rest_api(tmp_path: pathlib.Path) -> N
 
     def _req(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = {"X-VD-Token": tok}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
         r = urllib.request.Request(
             f"{base}{path}",
             data=data,
             method=method,
-            headers={"Content-Type": "application/json"} if data is not None else {},
+            headers=headers,
         )
         with urllib.request.urlopen(r, timeout=120) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
@@ -199,39 +205,45 @@ def test_live_kicad_cli_exports_via_daemon_rest_api(tmp_path: pathlib.Path) -> N
         assert status_res["channel_c"]["installed"] is True
         assert status_res["channel_c"]["meets_v10_floor"] is True
 
-        # Sync golden schematic & PCB into HW-IR
-        st, sch_sync = _req("POST", "/api/v1/kicad/sync", {"direction": "kicad_sch_to_hwir", "sch_path": str(GOLDEN_SCH)})
+        import shutil
+        ws_dir = tmp_path / "golden-copy"
+        shutil.copytree(GOLDEN_PCB.parent, ws_dir)
+        tmp_sch = ws_dir / GOLDEN_SCH.name
+        tmp_pcb = ws_dir / GOLDEN_PCB.name
+
+        # Sync golden schematic & PCB copy into HW-IR without mutating tracked fixtures
+        st, sch_sync = _req("POST", "/api/v1/kicad/sync", {"direction": "kicad_sch_to_hwir", "sch_path": str(tmp_sch)})
         assert st == 200 and sch_sync["symbols_mapped"] >= 10
 
-        st, pcb_sync = _req("POST", "/api/v1/kicad/sync", {"direction": "kicad_pcb_to_hwir", "pcb_path": str(GOLDEN_PCB), "actor_kind": "human"})
+        st, pcb_sync = _req("POST", "/api/v1/kicad/sync", {"direction": "kicad_pcb_to_hwir", "pcb_path": str(tmp_pcb), "actor_kind": "human"})
         assert st == 200
 
         # Real KiCad 10 ERC, DRC, Netlist, Gerbers, Drill, IPC-2581, STEP, PDF
-        st, erc = _req("POST", "/api/v1/kicad/erc", {"sch_path": str(GOLDEN_SCH)})
+        st, erc = _req("POST", "/api/v1/kicad/erc", {"sch_path": str(tmp_sch)})
         assert st == 200 and erc["success"] is True and erc["error_count"] == 0
         assert pathlib.Path(erc["cas_artifact"]["artifact_path"]).stat().st_size > 0
 
-        st, drc = _req("POST", "/api/v1/kicad/drc", {"pcb_path": str(GOLDEN_PCB)})
+        st, drc = _req("POST", "/api/v1/kicad/drc", {"pcb_path": str(tmp_pcb)})
         assert st == 200 and drc["success"] is True and drc["error_count"] == 0
         assert pathlib.Path(drc["cas_artifact"]["artifact_path"]).stat().st_size > 0
 
-        st, netl = _req("POST", "/api/v1/kicad/netlist", {"sch_path": str(GOLDEN_SCH)})
+        st, netl = _req("POST", "/api/v1/kicad/netlist", {"sch_path": str(tmp_sch)})
         assert st == 200 and netl["component_count"] >= 10 and netl["net_count"] >= 5
 
-        st, gerb = _req("POST", "/api/v1/kicad/export/gerbers", {"pcb_path": str(GOLDEN_PCB)})
+        st, gerb = _req("POST", "/api/v1/kicad/export/gerbers", {"pcb_path": str(tmp_pcb)})
         assert st == 200 and gerb["file_count"] >= 5
         for fmeta in gerb["files"]:
             assert pathlib.Path(fmeta["artifact_path"]).stat().st_size > 0
 
-        st, ipc = _req("POST", "/api/v1/kicad/export/ipc2581", {"pcb_path": str(GOLDEN_PCB)})
+        st, ipc = _req("POST", "/api/v1/kicad/export/ipc2581", {"pcb_path": str(tmp_pcb)})
         assert st == 200 and ipc["cas_artifact"]["size_bytes"] > 100
         assert pathlib.Path(ipc["cas_artifact"]["artifact_path"]).stat().st_size > 100
 
-        st, step = _req("POST", "/api/v1/kicad/export/step", {"pcb_path": str(GOLDEN_PCB), "subst_models": True})
+        st, step = _req("POST", "/api/v1/kicad/export/step", {"pcb_path": str(tmp_pcb), "subst_models": True})
         assert st == 200 and step["cas_artifact"]["size_bytes"] > 100
         assert pathlib.Path(step["cas_artifact"]["artifact_path"]).stat().st_size > 100
 
-        st, pdf = _req("POST", "/api/v1/kicad/export/pdf", {"sch_path": str(GOLDEN_SCH)})
+        st, pdf = _req("POST", "/api/v1/kicad/export/pdf", {"sch_path": str(tmp_sch)})
         assert st == 200 and pdf["cas_artifact"]["size_bytes"] > 100
         assert pathlib.Path(pdf["cas_artifact"]["artifact_path"]).stat().st_size > 100
     finally:
@@ -316,7 +328,7 @@ def test_drc_flags_and_kipy_ipc_handshake(tmp_path: pathlib.Path, monkeypatch: p
     bridge = kb.KiCad10Bridge(cas_dir=tmp_path / "cas")
     res = bridge.run_drc(GOLDEN_PCB)
     assert res["passed"] is True
-    assert "--refill-all-zones" in seen_args[0]
+    assert "--refill-zones" in seen_args[0]
     assert "--schematic-parity" in seen_args[0]
     assert "--all-track-errors" in seen_args[0]
 
@@ -484,4 +496,46 @@ def test_settings_store_post_copy_sha256_edge_cuts_and_template_missing(tmp_path
             )
     finally:
         con.close()
+
+
+def test_cross_platform_kicad_discovery_and_pcb_only_ipc(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from kicad import cli_runner
+
+    monkeypatch.setattr(cli_runner, "_KICAD_CLI_CACHE", {})
+    monkeypatch.setattr(cli_runner.shutil, "which", lambda _name: None)
+    monkeypatch.delenv("KICAD10_CLI", raising=False)
+    monkeypatch.delenv("KICAD_CLI", raising=False)
+
+    fake_root = tmp_path / "repo"
+    exe_name = "kicad-cli.exe" if sys.platform == "win32" else "kicad-cli"
+    dev_kicad_bin = fake_root / ".vd-runtime" / "kicad" / "bin" / exe_name
+    dev_kicad_bin.parent.mkdir(parents=True)
+    dev_kicad_bin.write_text("stub", encoding="utf-8")
+
+    override_bin = tmp_path / "override" / exe_name
+    override_bin.parent.mkdir(parents=True)
+    override_bin.write_text("stub", encoding="utf-8")
+
+    class _FakeProc:
+        returncode = 0
+        stdout = "10.0.8"
+        stderr = ""
+
+    monkeypatch.setattr(cli_runner.subprocess, "run", lambda *_a, **_kw: _FakeProc())
+    found_dev = cli_runner.find_kicad_cli(repo_root=fake_root, include_system_paths=False)
+    assert found_dev["installed"] is True
+    assert pathlib.Path(found_dev["path"]) == dev_kicad_bin
+
+    monkeypatch.setenv("KICAD_CLI", str(override_bin))
+    cli_runner._KICAD_CLI_CACHE.clear()
+    found_override = cli_runner.find_kicad_cli(repo_root=fake_root, include_system_paths=False)
+    assert found_override["installed"] is True
+    assert pathlib.Path(found_override["path"]) == override_bin
+
+    monkeypatch.setenv("KICAD_API_SOCKET", r"\\.\pipe\kicad-api-test-1234" if sys.platform == "win32" else "/tmp/kicad/api-1234.sock")
+    monkeypatch.setenv("KICAD_API_TOKEN", "dev-ipc-tok")
+    ipc = cli_runner.probe_kicad_ipc()
+    assert ipc["scope"] == "pcb_editor_only"
+    assert ipc["ipc_endpoint"] == os.environ["KICAD_API_SOCKET"]
+    assert ipc["token_configured"] is True
 

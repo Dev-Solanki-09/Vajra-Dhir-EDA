@@ -173,8 +173,9 @@ def test_run_drc_passes_refill_all_zones_and_publishes_event(monkeypatch: Any) -
             ev = sub.get(timeout=0.5)
 
     assert len(captured_cmds) == 1
-    assert "--refill-all-zones" in captured_cmds[0]
-    assert captured_cmds[0][:3] == ["pcb", "drc", "--refill-all-zones"]
+    assert "--refill-zones" in captured_cmds[0]
+    assert captured_cmds[0][:3] == ["pcb", "drc", "--refill-zones"]
+    assert res["refill_zones"] is True
     assert res["refill_all_zones"] is True
     assert res["passed"] is True
     assert res["warning_count"] == 1

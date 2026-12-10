@@ -37,6 +37,7 @@ members = [
     "packages/bom-analytics",
     "packages/silicon-pack",
     "packages/vd-daemon",
+    "packages/vd-hid",
 ]
 
 [workspace.package]

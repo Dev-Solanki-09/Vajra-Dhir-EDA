@@ -1,0 +1,16 @@
+[package]
+name = "vd-hid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform 6-DOF HID trait, deadzone filter, and optional hidapi SpaceMouse adapter"
+
+[features]
+default = []
+hid = ["dep:hidapi"]
+
+[target.'cfg(windows)'.dependencies]
+hidapi = { version = "2.6", optional = true, features = ["windows-native"] }
+
+[target.'cfg(not(windows))'.dependencies]
+hidapi = { version = "2.6", optional = true }

@@ -1,5 +1,5 @@
-use vd_cad_transcoder::prism_cst::PrismBoardCst;
-use vd_cad_transcoder::sexpr_cst::CstDocument;
+use vd_transcoder::prism_cst::PrismBoardCst;
+use vd_transcoder::sexpr_cst::CstDocument;
 
 #[test]
 fn test_lossless_cst_preserves_comments_and_whitespace() {

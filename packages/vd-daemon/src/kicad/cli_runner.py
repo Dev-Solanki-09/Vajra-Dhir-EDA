@@ -49,7 +49,7 @@ def find_kicad_cli(
     repo_root: pathlib.Path | None = None,
     include_system_paths: bool = True,
 ) -> dict[str, Any]:
-    """Detect KiCad 10+ `kicad-cli` across 3 tiers: kicode -> sidecar -> host PATH."""
+    """Detect KiCad 10+ `kicad-cli` in order: env override -> .vd-runtime/kicad/bin -> kicode/sidecar -> OS paths."""
     use_cache = repo_root is None and include_system_paths
     if use_cache and _KICAD_CLI_CACHE.get("installed"):
         cp = _KICAD_CLI_CACHE.get("path")
@@ -64,21 +64,28 @@ def find_kicad_cli(
     exe_name = "kicad-cli.exe" if sys.platform == "win32" else "kicad-cli"
     candidates: list[tuple[str, str]] = []
 
-    # Tier 1: embedded kicode inside .vd-runtime/py312-cad/
+    # 1. Explicit env override (KICAD_CLI / KICAD10_CLI)
+    env_cli = os.environ.get("KICAD_CLI") or os.environ.get("KICAD10_CLI")
+    if env_cli:
+        candidates.append(("tier3_host", env_cli))
+
+    # 2. Local developer shim .vd-runtime/kicad/bin (used ONLY when present on disk)
+    dev_shim = root / ".vd-runtime" / "kicad" / "bin" / exe_name
+    candidates.append(("tier2_sidecar", str(dev_kicad := dev_shim)))
+    _ = dev_kicad
+
+    # 3. Embedded kicode inside .vd-runtime/py312-cad/
     py312_cad = root / ".vd-runtime" / "py312-cad"
     for sub in ("Scripts", "bin", ""):
         p = py312_cad / sub / exe_name if sub else py312_cad / exe_name
         candidates.append(("tier1_kicode", str(p)))
 
-    # Tier 2: third_party/sidecars/kicad-cli/
+    # 4. third_party/sidecars/kicad-cli/
     sidecar_dir = root / "third_party" / "sidecars" / "kicad-cli"
     for p in (sidecar_dir / exe_name, sidecar_dir / "bin" / exe_name):
         candidates.append(("tier2_sidecar", str(p)))
 
-    # Tier 3: env overrides + host PATH + standard system install dirs
-    env_cli = os.environ.get("KICAD10_CLI") or os.environ.get("KICAD_CLI")
-    if env_cli:
-        candidates.append(("tier3_host", env_cli))
+    # 5. Host PATH + standard OS install directories
     which_cli = shutil.which("kicad-cli")
     if which_cli:
         candidates.append(("tier3_host", which_cli))
@@ -88,28 +95,8 @@ def find_kicad_cli(
             if local_programs:
                 candidates.extend(
                     [
-                        (
-                            "tier3_host",
-                            os.path.join(
-                                local_programs,
-                                "Programs",
-                                "KiCad",
-                                "10.0",
-                                "bin",
-                                "kicad-cli.exe",
-                            ),
-                        ),
-                        (
-                            "tier3_host",
-                            os.path.join(
-                                local_programs,
-                                "Programs",
-                                "KiCad",
-                                "10",
-                                "bin",
-                                "kicad-cli.exe",
-                            ),
-                        ),
+                        ("tier3_host", os.path.join(local_programs, "Programs", "KiCad", "10.0", "bin", "kicad-cli.exe")),
+                        ("tier3_host", os.path.join(local_programs, "Programs", "KiCad", "10", "bin", "kicad-cli.exe")),
                     ]
                 )
             candidates.extend(
@@ -119,11 +106,22 @@ def find_kicad_cli(
                     ("tier3_host", r"C:\Program Files\KiCad\9.0\bin\kicad-cli.exe"),
                 ]
             )
+        elif sys.platform == "darwin":
+            candidates.extend(
+                [
+                    ("tier3_host", "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"),
+                    ("tier3_host", "/Applications/KiCad.app/Contents/MacOS/kicad-cli"),
+                    ("tier3_host", str(pathlib.Path.home() / "Applications" / "KiCad" / "KiCad.app" / "Contents" / "MacOS" / "kicad-cli")),
+                ]
+            )
         else:
             candidates.extend(
                 [
                     ("tier3_host", "/usr/bin/kicad-cli"),
                     ("tier3_host", "/usr/local/bin/kicad-cli"),
+                    ("tier3_host", "/snap/kicad/current/usr/bin/kicad-cli"),
+                    ("tier3_host", "/var/lib/flatpak/exports/bin/org.kicad.KiCad"),
+                    ("tier3_host", str(pathlib.Path.home() / ".local/share/flatpak/exports/bin/org.kicad.KiCad")),
                 ]
             )
 
@@ -261,43 +259,78 @@ def resolve_kicad10_libraries(repo_root: pathlib.Path | None = None) -> dict[str
     }
 
 
-def probe_kicad_ipc() -> dict[str, Any]:
+def _discover_kicad_ipc_endpoint() -> str:
+    """Discover KiCad 10 PCB-Editor-only IPC endpoint without invalid Windows temp-file probes."""
+    override = os.environ.get("KICAD_API_SOCKET")
+    if override:
+        return override
+    if sys.platform == "win32":
+        try:
+            for name in sorted(os.listdir(r"\\.\pipe")):
+                if name.startswith("kicad-api"):
+                    return rf"\\.\pipe\{name}"
+        except OSError:
+            pass
+        return r"\\.\pipe\kicad-api-*"
+    tmp_base = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "kicad"
+    if tmp_base.is_dir():
+        for sock_name in ("api.sock", *sorted(p.name for p in tmp_base.glob("api-*.sock"))):
+            cand = tmp_base / sock_name
+            if cand.exists():
+                return str(cand)
+    return str(tmp_base / "api.sock")
+
+
+def probe_kicad_ipc(timeout_ms: int = 250) -> dict[str, Any]:
     """Channel B: Probe optional live KiCad 10 PCB Editor NNG IPC (`kicad-python`)."""
-    ipc_endpoint = (
-        r"\\.\pipe\kicad-api-*"
-        if sys.platform == "win32"
-        else os.path.join(os.environ.get("TMPDIR", "/tmp"), "kicad", "api.sock")
-    )
+    ipc_endpoint = _discover_kicad_ipc_endpoint()
+    api_token = os.environ.get("KICAD_API_TOKEN") or ""
+    token_configured = bool(api_token)
+    _ = timeout_ms
     try:
         import kipy  # type: ignore
     except ImportError:
         return {
+            "scope": "pcb_editor_only",
             "library_installed": False,
             "gui_connected": False,
             "ipc_endpoint": ipc_endpoint,
+            "token_configured": token_configured,
             "fallback": "channel_a_sexpr_and_channel_c_cli",
             "detail": "kicad-python (kipy) not installed in active Python runtime",
         }
 
     try:
-        client = kipy.KiCad()
+        kwargs: dict[str, Any] = {}
+        if os.environ.get("KICAD_API_SOCKET"):
+            kwargs["socket_path"] = ipc_endpoint
+        if api_token:
+            kwargs["kicad_token"] = api_token
+        try:
+            client = kipy.KiCad(**kwargs) if kwargs else kipy.KiCad()
+        except TypeError:
+            client = kipy.KiCad()
         ver = (
             str(client.get_version()) if hasattr(client, "get_version") else "connected"
         )
         return {
+            "scope": "pcb_editor_only",
             "library_installed": True,
             "gui_connected": True,
             "ipc_endpoint": ipc_endpoint,
+            "token_configured": token_configured,
             "kicad_ipc_version": ver,
             "fallback": None,
         }
     except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
         return {
+            "scope": "pcb_editor_only",
             "library_installed": True,
             "gui_connected": False,
             "ipc_endpoint": ipc_endpoint,
+            "token_configured": token_configured,
             "fallback": "channel_a_sexpr_and_channel_c_cli",
-            "detail": f"KiCad GUI IPC socket unavailable (headless mode): {exc}",
+            "detail": f"KiCad PCB Editor IPC unavailable (non-blocking fail-closed): {exc}",
         }
 
 
@@ -545,7 +578,7 @@ class KiCad10Bridge:
                     [
                         "pcb",
                         "drc",
-                        "--refill-all-zones",
+                        "--refill-zones",
                         "--schematic-parity",
                         "--all-track-errors",
                         "--format",
@@ -560,6 +593,7 @@ class KiCad10Bridge:
                     "success": False,
                     "channel": "C:kicad-cli",
                     "pcb_path": str(pcb_path),
+                    "refill_zones": True,
                     "refill_all_zones": True,
                     "passed": False,
                     "error_code": "TOOL_MISSING_UNVERIFIED",
@@ -591,6 +625,7 @@ class KiCad10Bridge:
             "channel": "C:kicad-cli",
             "kicad_version": proc_res["kicad_version"],
             "pcb_path": str(pcb_path),
+            "refill_zones": True,
             "refill_all_zones": True,
             "passed": errors == 0,
             "error_count": errors,
@@ -605,6 +640,7 @@ class KiCad10Bridge:
                 "passed": errors == 0,
                 "error_count": errors,
                 "warning_count": warnings,
+                "refill_zones": True,
                 "refill_all_zones": True,
             },
             origin="kicad-cli",
