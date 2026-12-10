@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { DockviewReadyEvent } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { globalCrossProbeBus } from '@vajradhir/crossprobe-bus';
-import { CLIENT_EDA_COMMANDS, EdaCommand, WorkspaceId } from '../commandBus';
+import { CLIENT_EDA_COMMANDS, EXTENDED_EDA_COMMANDS, EdaCommand, WorkspaceId } from '../commandBus';
 import { buildWorkstationMenus } from '../studio/buildWorkstationMenus';
 import { WorkstationOverlays } from '../studio/WorkstationOverlays';
 import { WorkstationFrame } from '../studio/WorkstationFrame';
@@ -76,6 +76,7 @@ export const WorkstationShell: React.FC<{
   const [showAbout, setShowAbout] = useState(false);
   const [showUnsavedGuard, setShowUnsavedGuard] = useState(false);
   const [showSaveLayoutPrompt, setShowSaveLayoutPrompt] = useState(false);
+  const [showMigrationModal, setShowMigrationModal] = useState(false);
   const [fileBrowserState, setFileBrowserState] = useState<{
     open: boolean;
     mode: 'folder' | 'file';
@@ -227,6 +228,11 @@ export const WorkstationShell: React.FC<{
   }, [activeWorkspace, revId]);
 
   const executeCommand = async (cmd: EdaCommand) => {
+    if (cmd.id === 'ext.universal_import') {
+      setShowMigrationModal(true);
+      setStatusMessage('Opened Foreign EDA Migration & Repair modal');
+      return;
+    }
     setDirty(true);
     setStatusMessage(`Running ${cmd.label}`);
     const jid = startJob(cmd.label);
@@ -502,8 +508,8 @@ export const WorkstationShell: React.FC<{
 
   const filteredCommands = useMemo(() => {
     const q = paletteQuery.trim().toLowerCase();
-    if (!q) return CLIENT_EDA_COMMANDS;
-    return CLIENT_EDA_COMMANDS.filter(
+    if (!q) return EXTENDED_EDA_COMMANDS;
+    return EXTENDED_EDA_COMMANDS.filter(
       (c) => c.label.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)
     );
   }, [paletteQuery]);
@@ -575,6 +581,7 @@ export const WorkstationShell: React.FC<{
           setEnterpriseDrawer, setActiveWorkspace, contextMenu, setContextMenu, setBottomDrawerTab,
           setBottomDrawerOpen, dockApiRef, pushNotification, showCalculators, setShowCalculators,
           customLayouts, deleteCustomLayout, applyPresetSelection,
+          showMigrationModal, setShowMigrationModal,
         }} />
       </div>
     </ShellContext.Provider>

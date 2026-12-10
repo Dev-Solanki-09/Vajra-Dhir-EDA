@@ -445,7 +445,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                     (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_post", (self, path, req, self.con)),
                     (("/api/bootstrap/", "/api/v1/bootstrap/"), "bootstrap_routes", "handle_bootstrap_post", (self, path, req)),
                     (("/api/v1/jobs",), "job_runner", "handle_jobs_post", (self, path, req, self.con)),
-                    (("/api/v1/kicad/", "/api/kicad/"), "kicad_routes", "handle_kicad_post", (self, path, req, self.con)),
+                    (("/api/v1/kicad/", "/api/kicad/", "/api/v1/import/", "/api/import/"), "kicad_routes", "handle_kicad_post", (self, path, req, self.con)),
                     (("/api/v1/fs/", "/api/fs/", "/api/v1/pty/", "/api/pty/"), "fs_pty_routes", "handle_fs_pty_post", (self, path, req, self.con)),
                     (("/api/v1/ato/", "/api/ato/"), "atopile_engine", "handle_ato_post", (self, path, req, self.con)),
                     (("/api/v1/blocks/", "/api/blocks/", "/api/v1/parts/", "/api/parts/"), "kg_routes", "handle_kg_post", (self, path, req, self.con)),

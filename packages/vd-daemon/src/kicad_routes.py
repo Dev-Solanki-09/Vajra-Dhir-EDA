@@ -396,7 +396,12 @@ def handle_kicad_get(handler: Any, path: str, full_path: str = "", con: Optional
 
 
 def handle_kicad_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[sqlite3.Connection]) -> bool:
-    if not (path.startswith("/api/v1/kicad/") or path.startswith("/api/kicad/")):
+    if not (
+        path.startswith("/api/v1/kicad/")
+        or path.startswith("/api/kicad/")
+        or path.startswith("/api/v1/import/")
+        or path.startswith("/api/import/")
+    ):
         return False
 
     try:
@@ -463,6 +468,30 @@ def handle_kicad_post(handler: Any, path: str, req: Dict[str, Any], con: Optiona
                 _send_json(handler, 200 if res.get("ok") else 409, res)
                 return True
             _send_json(handler, 400, {"error": "INVALID_SYNC_DIRECTION", "direction": direction})
+            return True
+
+        if path in ("/api/v1/import/foreign", "/api/import/foreign"):
+            try:
+                from .kicad import universal_import
+            except ImportError:
+                from kicad import universal_import  # type: ignore
+            src_raw = str(req.get("source_path") or req.get("path") or "").strip()
+            if not src_raw:
+                _send_json(handler, 400, {"error": "MISSING_SOURCE_PATH"})
+                return True
+            out_dir = req.get("out_dir")
+            fmt = req.get("format")
+            try:
+                res = universal_import.import_foreign_eda(
+                    src_raw,
+                    out_dir=out_dir,
+                    explicit_format=str(fmt) if fmt else None,
+                    con=con,
+                    actor_kind=str(req.get("actor_kind") or "human"),
+                )
+                _send_json(handler, 200, res)
+            except (ValueError, PermissionError) as sec_exc:
+                _send_json(handler, 400, {"error": "FOREIGN_IMPORT_SECURITY_BLOCK", "message": str(sec_exc)})
             return True
 
         if path in ("/api/v1/kicad/erc", "/api/kicad/erc"):

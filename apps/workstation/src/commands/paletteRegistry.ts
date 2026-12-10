@@ -51,3 +51,11 @@ export const BACKEND_38_MODULE_COMMANDS: BackendModuleCommand[] = [
   { id: 'mod.report_engine', module: 'report_engine', label: 'Report: Engineering Dossier', endpoint: '/api/v1/report/dossier', method: 'POST' },
   { id: 'mod.spice_synth', module: 'spice_synth', label: 'SPICE: Transient Simulation', endpoint: '/api/v1/sim/tran', method: 'POST' },
 ];
+
+export const FOREIGN_IMPORT_PALETTE_COMMAND: BackendModuleCommand = {
+  id: 'ext.universal_import',
+  module: 'universal_import',
+  label: 'Import Foreign EDA (KiCad / Altium / Eagle / EasyEDA / Horizon / IPC-2581)',
+  endpoint: '/api/v1/import/foreign',
+  method: 'POST',
+};

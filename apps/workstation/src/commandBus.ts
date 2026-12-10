@@ -22,7 +22,7 @@ export interface EdaCommand<TIn = unknown, TOut = unknown> {
   run: (input: TIn, actor: ActorMode) => Promise<TOut>;
 }
 
-import { BACKEND_38_MODULE_COMMANDS } from './commands/paletteRegistry.ts';
+import { BACKEND_38_MODULE_COMMANDS, FOREIGN_IMPORT_PALETTE_COMMAND } from './commands/paletteRegistry.ts';
 
 export type WorkspaceId =
   | 'schematic'
@@ -114,4 +114,16 @@ export const CLIENT_EDA_COMMANDS: EdaCommand[] = [
     run: async (payload?: unknown) =>
       m.method === 'GET' ? fetch(m.endpoint).then((r) => r.json()) : postJson(m.endpoint, payload),
   })),
+];
+
+export const EXTENDED_EDA_COMMANDS: EdaCommand[] = [
+  ...CLIENT_EDA_COMMANDS,
+  {
+    id: FOREIGN_IMPORT_PALETTE_COMMAND.id,
+    category: 'File',
+    label: FOREIGN_IMPORT_PALETTE_COMMAND.label,
+    mcpVerb: 'hw_import_foreign',
+    requiresAi: false,
+    run: async (payload?: unknown) => postJson(FOREIGN_IMPORT_PALETTE_COMMAND.endpoint, payload),
+  },
 ];
