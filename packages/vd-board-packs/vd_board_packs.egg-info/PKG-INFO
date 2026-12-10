@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: vd-board-packs
+Version: 0.0.8
+Summary: 7-Layer .vd-board/ Digital Twin Validator & SBC/MCU Board Templates Catalog for Vajra-Dhīr EDA
+License: AGPL-3.0-only
+Requires-Python: <3.15,>=3.14

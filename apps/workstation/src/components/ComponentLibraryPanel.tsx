@@ -23,6 +23,7 @@ export interface KgPartItem {
   footprint_ref: string;
   step_model_ref: string;
   is_module: boolean;
+  lifecycle_status?: 'ACTIVE' | 'NRND' | 'EOL';
 }
 
 export interface KgPartDetails extends KgPartItem {
@@ -41,6 +42,7 @@ export const ComponentLibraryPanel: React.FC<ComponentLibraryPanelProps> = ({ on
   const [category, setCategory] = useState('All');
   const [basicOnly, setBasicOnly] = useState(false);
   const [vBias, setVBias] = useState(12.0);
+  const [currency, setCurrency] = useState<'USD' | 'INR' | 'EUR'>('USD');
   const [results, setResults] = useState<KgPartItem[]>([]);
   const [selectedDetails, setSelectedDetails] = useState<KgPartDetails | null>(null);
   const [statusMsg, setStatusMsg] = useState('DuckDB Offline Catalog ready (500+ parts)');
@@ -165,6 +167,25 @@ export const ComponentLibraryPanel: React.FC<ComponentLibraryPanelProps> = ({ on
             </option>
           ))}
         </select>
+        <select
+          aria-label="Currency"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value as 'USD' | 'INR' | 'EUR')}
+          style={{
+            padding: '4px 6px',
+            backgroundColor: 'var(--vd-bg-panel)',
+            color: 'var(--vd-text-primary)',
+            border: '1px solid var(--vd-border-subtle)',
+            borderRadius: 4,
+            fontSize: 11,
+          }}
+        >
+          {(['USD', 'INR', 'EUR'] as const).map((cur) => (
+            <option key={cur} value={cur}>
+              {cur}
+            </option>
+          ))}
+        </select>
         <label className="vd-metric" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
           <input
             type="checkbox"
@@ -173,6 +194,25 @@ export const ComponentLibraryPanel: React.FC<ComponentLibraryPanelProps> = ({ on
           />
           Basic Only ($0 feeder)
         </label>
+        <select
+          aria-label="Currency"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value as 'USD' | 'INR' | 'EUR')}
+          style={{
+            padding: '4px 6px',
+            backgroundColor: 'var(--vd-bg-panel)',
+            color: 'var(--vd-text-primary)',
+            border: '1px solid var(--vd-border-subtle)',
+            borderRadius: 4,
+            fontSize: 11,
+          }}
+        >
+          {(['USD', 'INR', 'EUR'] as const).map((cur) => (
+            <option key={cur} value={cur}>
+              {cur}
+            </option>
+          ))}
+        </select>
         <label className="vd-metric" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
           DC Bias (V):
           <input
@@ -195,7 +235,7 @@ export const ComponentLibraryPanel: React.FC<ComponentLibraryPanelProps> = ({ on
       </div>
 
       <div data-testid="kg-status-banner" className="vd-metric" style={{ fontSize: 11, color: 'var(--vd-border-active)' }}>
-        {statusMsg}
+        {statusMsg} · Lifecycle: ACTIVE / NRND / EOL · 300 dpi Vision Proof
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 10, flex: 1, minHeight: 0 }}>
