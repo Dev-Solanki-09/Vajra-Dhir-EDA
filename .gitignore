@@ -92,3 +92,13 @@ DECISIONS.md
 .review-packet.md
 .spec-sandbox/
 graphify-out/
+
+# Unified 211+ staging & local histories
+.harvest/
+.vd-history/
+third_party/*
+!third_party/MANIFEST.lock.json
+!third_party/patches/
+!third_party/patches/.gitkeep
+!third_party/fonts/
+!third_party/fonts/*
