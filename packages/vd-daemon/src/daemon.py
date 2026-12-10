@@ -20,10 +20,6 @@ import threading
 import time
 import urllib.parse
 
-_DAEMON_SRC_DIR = str(pathlib.Path(__file__).resolve().parent)
-if _DAEMON_SRC_DIR not in sys.path:
-    sys.path.insert(0, _DAEMON_SRC_DIR)
-
 try:
     from .db_tx import DB_LOCK, reset_actor_ctx
     from .auth_middleware import (

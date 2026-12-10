@@ -681,12 +681,26 @@ fn run_deterministic_verify(snap: &BoardSnapshot) -> VerifyReport {
     let delta_il = (vout * (1.0 - duty)) / (fsw * l_uh * 1e-6);
     let i_sat_req = (iout + delta_il / 2.0) * 1.25;
     let ripple_mvpp = ((delta_il / (8.0 * fsw * c_eff_uf * 1e-6)) + (delta_il * esr_ohm)) * 1000.0;
-    // IPC-2152 (2009) universal chart still-air baseline for 1 oz (1.378 mil) external trace at ΔT = 10 °C:
-    // anchor points [100 mil² -> 2.70 A, 200 mil² -> 4.10 A], log-log interpolated for iout = 3.0 A.
-    let (a0, a1, i0, i1) = (100.0_f64, 200.0_f64, 2.70_f64, 4.10_f64);
-    let t = (iout.ln() - i0.ln()) / (i1.ln() - i0.ln());
-    let area_mil2 = (a0.ln() + t * (a1.ln() - a0.ln())).exp();
-    let ipc2152_min_trace_mm = (area_mil2 / 1.378) * 0.0254;
+    // IPC-2152 (2009) 2D log-log universal chart binary search for 1 oz (35_000 nm) external trace at ΔT = 10 °C:
+    let mut lo_nm = 50_000_i64;
+    let mut hi_nm = 25_000_000_i64;
+    for _ in 0..40 {
+        let mid_nm = (lo_nm + hi_nm) / 2;
+        let rep = vd_pdn_solver::Ipc2152ThermalEngine::calculate_temp_rise(
+            mid_nm,
+            35_000,
+            iout,
+            25.0,
+            vd_pdn_solver::TraceLayerLocation::External,
+            130.0,
+        );
+        if rep.delta_temp_c > 10.0 {
+            lo_nm = mid_nm;
+        } else {
+            hi_nm = mid_nm;
+        }
+    }
+    let ipc2152_min_trace_mm = ((lo_nm + hi_nm) as f64 / 2.0) / 1_000_000.0;
 
     let error_count = checks.iter().filter(|c| !c.passed && c.severity == "error").count();
     let warning_count = checks.iter().filter(|c| !c.passed && c.severity == "warning").count();
@@ -712,7 +726,7 @@ async fn get_health(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     };
     match load_snapshot(&guard) {
         Ok(snap) => Json(HealthResponse {
-            version: "0.0.6",
+            version: "0.0.8",
             bind_addr: "127.0.0.1:41900",
             rev_lamport: snap.project.rev_lamport,
             dlp_class: snap.project.dlp_class,

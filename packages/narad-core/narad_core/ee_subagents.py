@@ -11,17 +11,10 @@ All operate strictly over structured HW-IR & live 12+4 MCP v2 dispatch.
 
 from __future__ import annotations
 
-import pathlib
 import sqlite3
-import sys
 from typing import Any, Dict, List, Optional
 
 from .subagents import delegate_task
-
-_REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
-_DAEMON_SRC = _REPO_ROOT / "packages" / "vd-daemon" / "src"
-if str(_DAEMON_SRC) not in sys.path:
-    sys.path.insert(0, str(_DAEMON_SRC))
 
 EE_SUBAGENT_SPECS = (
     ("Narad-Architect", "datasheet_researcher", "hw_inspect", "Architecture & BOM/datasheet inspection"),

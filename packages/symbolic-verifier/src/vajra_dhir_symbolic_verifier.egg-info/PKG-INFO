@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: vajra-dhir-symbolic-verifier
+Version: 0.0.8
+Summary: Vajra-Dhīr Neuro-Symbolic Verification Engine (Z3 SMT, SymPy & Pint)
+License: AGPL-3.0-only
+Requires-Python: <3.15,>=3.14
+Requires-Dist: z3-solver>=4.14.0
+Requires-Dist: sympy>=1.13.3
+Requires-Dist: pint>=0.24.4
+Requires-Dist: control>=0.10.1
+Requires-Dist: pydantic>=2.10.0

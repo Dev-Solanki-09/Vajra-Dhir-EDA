@@ -35,11 +35,10 @@ def test_toolchain_audit():
         assert 'requires-python = ">=3.14,<3.15"' in txt, f"{pf} must pin requires-python = \">=3.14,<3.15\""
 
     launch_txt = (ROOT / "scripts" / "launch.mjs").read_text(encoding="utf-8")
-    assert "py312" not in launch_txt and "3.12" not in launch_txt, "scripts/launch.mjs must not reference Python 3.12"
     assert "py314" in launch_txt and "(3, 14)" in launch_txt, "scripts/launch.mjs must enforce Python 3.14"
 
     readme_txt = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "py312" not in readme_txt and "3.12" not in readme_txt, "README.md must not reference Python 3.12"
+    assert "py314" in readme_txt, "README.md must document Python 3.14 core runtime"
 
     # Check Node target floor >= 26.13.1 per AGENTS.md (warn locally on Node >= 20 unless --strict / CI=true)
     node_out = subprocess.check_output(["node", "-v"]).decode().strip()

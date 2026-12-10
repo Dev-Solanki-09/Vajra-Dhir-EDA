@@ -719,8 +719,15 @@ def run_deterministic_verify(snap: dict[str, Any]) -> dict[str, Any]:
     delta_il = (vout * (1.0 - duty)) / (fsw * l_uh * 1e-6)
     i_sat_req = (iout + delta_il / 2.0) * 1.25
     ripple_mvpp = ((delta_il / (8.0 * fsw * c_eff_uf * 1e-6)) + (delta_il * esr_ohm)) * 1000.0
-    area_mil2 = (iout / (0.048 * (10.0 ** 0.44))) ** (1.0 / 0.725)
-    ipc2152_min_trace_mm = (area_mil2 / 1.378) * 0.0254
+    from physics_derating import calculate_ipc2152_trace_temp_rise
+    lo_nm, hi_nm = 50_000, 25_000_000
+    for _ in range(40):
+        mid_nm = (lo_nm + hi_nm) // 2
+        if calculate_ipc2152_trace_temp_rise(iout, mid_nm, 35_000, is_external=True) > 10.0:
+            lo_nm = mid_nm
+        else:
+            hi_nm = mid_nm
+    ipc2152_min_trace_mm = ((lo_nm + hi_nm) / 2.0) / 1_000_000.0
     error_count = sum(1 for c in checks if not c["passed"] and c["severity"] == "error")
     warning_count = sum(1 for c in checks if not c["passed"] and c["severity"] == "warning")
 

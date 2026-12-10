@@ -27,6 +27,9 @@ members = [
     "packages/kg-brain",
     "packages/cubo-engine",
     "packages/ambient-knowledge",
+    "packages/vd-daemon",
+    "packages/vd-board-packs",
+    "packages/narad-core",
 ]
 
 [tool.ruff]

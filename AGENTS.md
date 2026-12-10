@@ -4,7 +4,7 @@ Read [INVARIANTS.md](INVARIANTS.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECT
 
 ## Scope & Directory Map
 - **Detected Scope:** `[MULTI_VIEW_WEB_APP]`, `[LARGE_MULTI_FILE_REFACTOR]`, `[BACKEND_OR_CLI]`
-- `apps/`: `workstation/` (React 19 + Dockview + Monaco + WebGPU), `desktop/`, `mcp-apps-ui/`, `prototype-gui/`, `tauri-shell/`, `vscode-extension/`
+- `apps/`: `workstation/` (React 19 + Dockview + Monaco + WebGPU), `mcp-apps-ui/`, `tauri-shell/`, `vscode-extension/`
 - `packages/`: Rust Ring-1 crates (`hw-ir`, `cad-geom`, `mcp-gateway`, `wasm-sandbox`, `pdn-solver`, `vd-daemon`, etc.), Python neuro-symbolic packages (`symbolic-verifier`, `kg-brain`, `cubo-engine`, `ambient-knowledge`), TS packages (`crossprobe-bus`, `webgpu-cad-engine`, `ide-core`)
 - `designs/`, `schemas/`, `fixtures/`, `workers/`, `scripts/`: hardware blueprints, schemas, tests, and verification scripts
 - `.agents/skills/`: 24 domain skills (`18 ee-*`, `6 vd-*`); use global `hostile-diff-reviewer` agent for fresh-session reviews
