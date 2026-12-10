@@ -30,6 +30,7 @@ members = [
     "packages/vd-daemon",
     "packages/vd-board-packs",
     "packages/narad-core",
+    "packages/part-vault",
 ]
 
 [tool.ruff]
