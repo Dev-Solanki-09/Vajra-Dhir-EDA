@@ -418,6 +418,17 @@ def run_autoroute(
                     "requires_tool": "kicad-cli",
                     "elapsed_sec": round(time.time() - t0, 2),
                 }
+            if cand_drc and cand_drc.get("error_code") == "TOOL_MISSING_UNVERIFIED":
+                if tx_rec is not None:
+                    reconcile_incomplete_transactions(con, pcb_path)
+                _ROUTE_STATE["last_status"] = "drc_unavailable"
+                return {
+                    "ok": False,
+                    "error_code": "DRC_UNAVAILABLE",
+                    "error": cand_drc.get("error", "kicad-cli missing"),
+                    "requires_tool": "kicad-cli",
+                    "elapsed_sec": round(time.time() - t0, 2),
+                }
             if cand_drc and int(cand_drc.get("error_count", 0)) > 0:
                 if tx_rec is not None:
                     reconcile_incomplete_transactions(con, pcb_path)
