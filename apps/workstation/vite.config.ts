@@ -49,7 +49,6 @@ export default defineConfig({
           if (id.includes('node_modules/@xterm')) return 'vendor-xterm';
           if (id.includes('node_modules/three')) return 'vendor-three';
           if (id.includes('packages/kicanvas-core') || id.includes('@vajradhir/kicanvas-core')) return 'vendor-kicanvas';
-          if (id.includes('node_modules/elkjs')) return 'vendor-elk';
           if (id.includes('node_modules/uplot')) return 'vendor-uplot';
           if (id.includes('node_modules/yjs') || id.includes('node_modules/lib0')) return 'vendor-yjs';
           if (id.includes('node_modules/dockview')) return 'vendor-dockview';

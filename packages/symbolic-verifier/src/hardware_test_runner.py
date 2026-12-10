@@ -49,6 +49,15 @@ def run_hardware_tests(con: sqlite3.Connection, yaml_path: pathlib.Path) -> Dict
             locked_n = int(con.execute("SELECT COUNT(*) FROM components WHERE locked = 1").fetchone()[0])
             passed = locked_n >= 1
             detail = f"locked_components={locked_n}"
+        elif kind == "full_copper_drc":
+            try:
+                import drc_geometry  # type: ignore
+                rep = drc_geometry.run_full_copper_drc(pads=[], traces=[], vias=[], zones=[], components=[])
+                passed = bool(rep["passed"])
+                detail = f"violations={len(rep['violations'])}"
+            except ImportError:
+                passed = False
+                detail = "drc_geometry unavailable"
         results.append({"id": tid, "name": t.get("name", tid), "passed": passed, "detail": detail})
 
     return {

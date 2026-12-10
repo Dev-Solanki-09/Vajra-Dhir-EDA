@@ -302,7 +302,7 @@ export const AboutModal: React.FC<{ open: boolean; onClose: () => void }> = ({ o
         ) : (
           <div className="vd-metric" style={{ fontSize: 10.5, display: 'grid', gap: 6, backgroundColor: 'var(--vd-bg-canvas)', padding: 10, border: '1px solid var(--vd-border-subtle)' }}>
             <div>Repository: Apache License 2.0 (NOTICE &amp; docs/LICENSE_EXCEPTIONS.md)</div>
-            <div>Isolated Runtime Exceptions: elkjs (EPL-2.0 unmodified npm), occt-import-js (LGPL-2.1-with-OCCT-exception Web Worker)</div>
+            <div>Isolated Runtime Exceptions: occt-import-js (LGPL-2.1-with-OCCT-exception Web Worker)</div>
             <div>Isolated External Tools: KiCad, KiKit, openEMS, ElmerFEM, CalculiX, LibreLane, Renode (zero-egress isolated)</div>
           </div>
         )}

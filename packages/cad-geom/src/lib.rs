@@ -9,12 +9,14 @@
 pub mod bool2d;
 pub mod diff_pair;
 pub mod drc_waiver_guard;
+pub mod full_copper_drc;
 pub mod interactive_router;
 pub mod length_tuning;
 pub mod mcad_clearance;
 pub mod offset;
 pub mod room_replication;
 pub mod spatial;
+pub mod sugiyama;
 pub mod teardrops;
 pub mod triangulate;
 pub mod windowpaning;
@@ -22,8 +24,16 @@ pub mod windowpaning;
 pub use bool2d::{BoolGeomError, IntPoint2D, PolygonBooleanEngine};
 pub use diff_pair::{CoupledDiffPairTrajectory, DifferentialPairEngine};
 pub use drc_waiver_guard::{DrcWaiverGuard, DrcWaiverRecord, GeometrySnapshotItem};
+pub use full_copper_drc::{
+    BoardOutlineNm, CopperBoardInput, CopperPadNm, CopperTraceNm, CopperViaNm, CopperZoneNm,
+    ComponentBoxNm, DrcViolationNm, FullCopperDrcEngine, FullCopperDrcReport,
+};
 pub use interactive_router::{
     GeomKind, InteractiveSpatialKernel, LiveDrcHit, SnapResult, SpatialItem,
+};
+pub use sugiyama::{
+    LaidOutEdge, LaidOutGraph, LaidOutNode, SugiyamaEdge, SugiyamaGraph, SugiyamaNode,
+    SugiyamaTier, layout_sugiyama,
 };
 pub use length_tuning::{LengthTuningEngine, MeanderParams, MeanderStyle, TunedTraceResult};
 pub use mcad_clearance::{Box3dNm, Mcad3dClearanceEngine, Mcad3dClearanceReport, Mcad3dViolation};

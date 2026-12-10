@@ -48,6 +48,27 @@ def invoke_vd_kernel(op: str, payload: Dict[str, Any]) -> Dict[str, Any]:
                 return json.loads(res.stdout.strip().splitlines()[-1])
         except Exception:
             pass
+    if op == "drc":
+        import importlib
+        mod_name = f"{__package__}.drc_geometry" if __package__ else "drc_geometry"
+        drc_geometry = importlib.import_module(mod_name)
+        drc_res = drc_geometry.run_full_copper_drc(
+            pads=payload.get("pads") or [],
+            traces=payload.get("traces") or [],
+            vias=payload.get("vias") or [],
+            zones=payload.get("zones") or [],
+            components=payload.get("components") or [],
+            outline=payload.get("outline"),
+            min_clearance_nm=int(payload.get("min_clearance_nm") or 200_000),
+        )
+        return {
+            "ok": True,
+            "engine": "python-ring1-fallback",
+            "op": op,
+            "input_bytes": len(raw_in.encode("utf-8")),
+            "status": "verified" if drc_res["passed"] else "violations_found",
+            "drc": drc_res,
+        }
     return {
         "ok": True,
         "engine": "python-ring1-fallback",

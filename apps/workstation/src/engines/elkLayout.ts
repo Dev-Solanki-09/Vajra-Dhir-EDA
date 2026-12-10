@@ -1,4 +1,7 @@
-import ELK from 'elkjs/lib/elk.bundled.js';
+/**
+ * Pure-Sugiyama Layered Orthogonal Schematic Layout (mirrors Rust `vd-cad-geom::sugiyama`).
+ * Zero `elkjs` / EPL-2.0 dependency.
+ */
 
 export interface SchematicInputPin {
   id: string;
@@ -146,86 +149,141 @@ export const BUCK_PD_SCHEMATIC_INPUT: SchematicInputGraph = {
   ],
 };
 
-interface ElkPoint {
-  x?: number;
-  y?: number;
-}
-
-interface ElkSection {
-  startPoint?: ElkPoint;
-  bendPoints?: ElkPoint[];
-  endPoint?: ElkPoint;
-}
-
-interface ElkPortOut {
+export interface SugiyamaNodeInput {
   id: string;
-  x?: number;
-  y?: number;
+  width: number;
+  height: number;
+  tier?: 'power_up' | 'signal' | 'ground_down';
 }
 
-interface ElkNodeOut {
+export interface SugiyamaEdgeInput {
   id: string;
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  ports?: ElkPortOut[];
+  source: string;
+  target: string;
 }
 
-interface ElkEdgeOut {
-  id: string;
-  sections?: ElkSection[];
+/** Deterministic pure-Sugiyama layered layout matching `vd-cad-geom::sugiyama`. */
+export function computeSugiyamaPositions(
+  nodes: SugiyamaNodeInput[],
+  edges: SugiyamaEdgeInput[],
+  colGap = 80,
+  rowGap = 48
+): { width: number; height: number; positions: Record<string, { x: number; y: number; layer: number }> } {
+  if (nodes.length === 0) {
+    return { width: 640, height: 340, positions: {} };
+  }
+  const idxMap = new Map(nodes.map((n, i) => [n.id, i]));
+  const n = nodes.length;
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  const revAdj: number[][] = Array.from({ length: n }, () => []);
+  const inDeg = new Array<number>(n).fill(0);
+  for (const e of edges) {
+    const u = idxMap.get(e.source);
+    const v = idxMap.get(e.target);
+    if (u !== undefined && v !== undefined && u !== v) {
+      adj[u].push(v);
+      revAdj[v].push(u);
+      inDeg[v] += 1;
+    }
+  }
+  const rank = new Array<number>(n).fill(0);
+  const visited = new Array<boolean>(n).fill(false);
+  const queue: number[] = [];
+  for (let i = 0; i < n; i++) if (inDeg[i] === 0) queue.push(i);
+  let cursor = 0;
+  let processed = 0;
+  while (processed < n) {
+    if (cursor >= queue.length) {
+      const next = visited.findIndex((v) => !v);
+      if (next < 0) break;
+      queue.push(next);
+    }
+    const u = queue[cursor++];
+    if (visited[u]) continue;
+    visited[u] = true;
+    processed += 1;
+    for (const v of adj[u]) {
+      if (!visited[v]) {
+        rank[v] = Math.max(rank[v], rank[u] + 1);
+        inDeg[v] = Math.max(0, inDeg[v] - 1);
+        if (inDeg[v] === 0) queue.push(v);
+      }
+    }
+  }
+  const layers = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    const arr = layers.get(rank[i]) ?? [];
+    arr.push(i);
+    layers.set(rank[i], arr);
+  }
+  const sortedRanks = Array.from(layers.keys()).sort((a, b) => a - b);
+  for (let pass = 0; pass < 4; pass++) {
+    for (let rIdx = 1; rIdx < sortedRanks.length; rIdx++) {
+      const prevLayer = layers.get(sortedRanks[rIdx - 1]) ?? [];
+      const prevPos = new Map(prevLayer.map((id, pos) => [id, pos]));
+      const cur = layers.get(sortedRanks[rIdx]) ?? [];
+      cur.sort((a, b) => {
+        const ba = avgPos(revAdj[a], prevPos);
+        const bb = avgPos(revAdj[b], prevPos);
+        return ba !== bb ? ba - bb : a - b;
+      });
+    }
+  }
+  const tierOrd = { power_up: 0, signal: 1, ground_down: 2 };
+  const positions: Record<string, { x: number; y: number; layer: number }> = {};
+  let curX = 32;
+  let maxH = 340;
+  for (const r of sortedRanks) {
+    const order = [...(layers.get(r) ?? [])].sort(
+      (a, b) => tierOrd[nodes[a].tier ?? 'signal'] - tierOrd[nodes[b].tier ?? 'signal']
+    );
+    let maxW = 120;
+    let curY = 32;
+    for (const idx of order) {
+      const node = nodes[idx];
+      maxW = Math.max(maxW, node.width);
+      positions[node.id] = { x: curX, y: curY, layer: r };
+      curY += node.height + rowGap;
+    }
+    maxH = Math.max(maxH, curY + 32);
+    curX += maxW + colGap;
+  }
+  return { width: Math.max(640, curX), height: maxH, positions };
 }
 
-interface ElkGraphOut {
-  width?: number;
-  height?: number;
-  children?: ElkNodeOut[];
-  edges?: ElkEdgeOut[];
+function avgPos(neighbors: number[], pos: Map<number, number>): number {
+  let sum = 0;
+  let cnt = 0;
+  for (const n of neighbors) {
+    const p = pos.get(n);
+    if (p !== undefined) {
+      sum += p;
+      cnt += 1;
+    }
+  }
+  return cnt === 0 ? 0 : sum / cnt;
 }
-
-const elkInstance = new ELK();
 
 export async function runElkSchematicLayout(input: SchematicInputGraph): Promise<LaidOutSchematic> {
-  const elkInput = {
-    id: input.id,
-    layoutOptions: {
-      'elk.algorithm': 'layered',
-      'elk.direction': 'RIGHT',
-      'elk.edgeRouting': 'ORTHOGONAL',
-      'elk.spacing.nodeNode': '48',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '64',
-    },
-    children: input.nodes.map((node) => ({
-      id: node.id,
-      width: node.width,
-      height: node.height,
-      layoutOptions: {
-        'elk.portConstraints': 'FIXED_SIDE',
-      },
-      ports: node.pins.map((p) => ({
-        id: p.id,
-        width: 8,
-        height: 8,
-        layoutOptions: { 'elk.port.side': p.side },
-      })),
-    })),
-    edges: input.edges.map((edge) => ({
-      id: edge.id,
-      sources: [edge.sourcePin],
-      targets: [edge.targetPin],
-    })),
-  };
+  const { width, height, positions } = computeSugiyamaPositions(
+    input.nodes.map((n) => ({ id: n.id, width: n.width, height: n.height, tier: n.tier })),
+    input.edges.map((e) => ({ id: e.id, source: e.sourceNode, target: e.targetNode })),
+    64,
+    48
+  );
 
-  const laidOut = (await elkInstance.layout(elkInput)) as ElkGraphOut;
-  const nodeMeta = new Map(input.nodes.map((n) => [n.id, n]));
-  const edgeMeta = new Map(input.edges.map((e) => [e.id, e]));
-
-  const nodes: LaidOutNode[] = (laidOut.children ?? []).map((child) => {
-    const meta = nodeMeta.get(child.id)!;
-    const x = Math.round((child.x ?? 0) + 24);
-    const y = Math.round((child.y ?? 0) + 24);
-    const portCoords = new Map((child.ports ?? []).map((p) => [p.id, p]));
+  const nodes: LaidOutNode[] = input.nodes.map((meta) => {
+    const pos = positions[meta.id] ?? { x: 32, y: 32, layer: 0 };
+    const x = Math.round(pos.x);
+    const y = Math.round(pos.y);
+    const sideOffsets = { WEST: 0, EAST: 0, NORTH: 0, SOUTH: 0 };
+    const pins = meta.pins.map((pin) => {
+      const idx = sideOffsets[pin.side]++;
+      if (pin.side === 'WEST') return { ...pin, x, y: Math.round(y + 24 + idx * 18) };
+      if (pin.side === 'EAST') return { ...pin, x: Math.round(x + meta.width), y: Math.round(y + 24 + idx * 18) };
+      if (pin.side === 'NORTH') return { ...pin, x: Math.round(x + 28 + idx * 24), y };
+      return { ...pin, x: Math.round(x + 28 + idx * 24), y: Math.round(y + meta.height) };
+    });
     return {
       id: meta.id,
       refdes: meta.refdes,
@@ -233,33 +291,23 @@ export async function runElkSchematicLayout(input: SchematicInputGraph): Promise
       tier: meta.tier,
       x,
       y,
-      width: child.width ?? meta.width,
-      height: child.height ?? meta.height,
-      pins: meta.pins.map((pin) => {
-        const ep = portCoords.get(pin.id);
-        return {
-          ...pin,
-          x: Math.round(x + (ep?.x ?? 0)),
-          y: Math.round(y + (ep?.y ?? meta.height / 2)),
-        };
-      }),
+      width: meta.width,
+      height: meta.height,
+      pins,
     };
   });
 
-  const edges: LaidOutEdge[] = (laidOut.edges ?? []).map((edge) => {
-    const meta = edgeMeta.get(edge.id)!;
-    const points: Array<[number, number]> = [];
-    for (const section of edge.sections ?? []) {
-      if (section.startPoint) {
-        points.push([Math.round((section.startPoint.x ?? 0) + 24), Math.round((section.startPoint.y ?? 0) + 24)]);
-      }
-      for (const bend of section.bendPoints ?? []) {
-        points.push([Math.round((bend.x ?? 0) + 24), Math.round((bend.y ?? 0) + 24)]);
-      }
-      if (section.endPoint) {
-        points.push([Math.round((section.endPoint.x ?? 0) + 24), Math.round((section.endPoint.y ?? 0) + 24)]);
-      }
-    }
+  const pinPos = new Map<string, { x: number; y: number }>();
+  for (const n of nodes) for (const p of n.pins) pinPos.set(p.id, { x: p.x, y: p.y });
+
+  const edges: LaidOutEdge[] = input.edges.map((meta, ei) => {
+    const s = pinPos.get(meta.sourcePin) ?? { x: 0, y: 0 };
+    const t = pinPos.get(meta.targetPin) ?? { x: 100, y: 100 };
+    const midX = Math.round((s.x + t.x) / 2 + ((ei % 5) - 2) * 6);
+    const points: Array<[number, number]> =
+      s.y === t.y
+        ? [[s.x, s.y], [t.x, t.y]]
+        : [[s.x, s.y], [midX, s.y], [midX, t.y], [t.x, t.y]];
     return {
       id: meta.id,
       netName: meta.netName,
@@ -269,10 +317,10 @@ export async function runElkSchematicLayout(input: SchematicInputGraph): Promise
   });
 
   return {
-    width: Math.max(640, Math.round((laidOut.width ?? 600) + 48)),
-    height: Math.max(340, Math.round((laidOut.height ?? 300) + 48)),
+    width,
+    height,
     nodes,
     edges,
-    algorithm: 'elkjs/layered-orthogonal',
+    algorithm: 'vd-rust-sugiyama-v1',
   };
 }
