@@ -89,7 +89,7 @@ def test_real_sqlite_drc_waiver_invalidates_on_1nm_move() -> None:
             """
             INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate,
                 target_fab_or_pdk, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
-            VALUES ('p1', 'CadPerf', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G6_DRC',
+            VALUES ('p1', 'CadPerf', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK',
                 'jlcpcb_4l', '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
             """
         )

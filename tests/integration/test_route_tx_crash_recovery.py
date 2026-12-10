@@ -32,7 +32,7 @@ def _init_db() -> sqlite3.Connection:
     for ddl in sorted((ROOT / "packages" / "hw-ir" / "schema").glob("*.sql")):
         con.executescript(ddl.read_text(encoding="utf-8"))
     con.execute(
-        "INSERT INTO projects VALUES ('p1','tx_test','pcb','NDA_AIRGAPPED','L3_GATE_COPILOT','G1_SPEC_LOCK','jlcpcb_4l_7628',20.0,0,50,'{}',1,'2026-12-02T00:00:00Z','2026-12-02T00:00:00Z')"
+        "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_min_c, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) VALUES ('p1','tx_test','pcb','NDA_AIRGAPPED','L3_GATE_COPILOT','G1_SPEC_LOCK','jlcpcb_4l_7628',20.0,0,50,'{}',1,'2026-12-02T00:00:00Z','2026-12-02T00:00:00Z')"
     )
     con.execute(
         "INSERT INTO boards VALUES ('b1','p1','main','rigid_pcb','[[0,0],[60000000,0],[60000000,40000000],[0,40000000]]',1600000,4,'human',0,NULL,1,0)"

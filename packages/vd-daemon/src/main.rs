@@ -46,7 +46,7 @@ fn seed_reference_board_if_empty(store: &mut HwIrStore) -> Result<(), HwIrError>
     store.with_actor_transaction(model::Provenance::Human, true, |tx| {
         tx.execute(
             "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_min_c, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
-             VALUES (?1, 'Golden Buck MCU', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G2_SCHEMA', 'jlcpcb_4l_7628', 15.0, 0.0, 70.0, '{}', 1, '2026-11-26T00:00:00Z', '2026-11-26T00:00:00Z')",
+             VALUES (?1, 'Golden Buck MCU', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 15.0, 0.0, 70.0, '{}', 1, '2026-11-26T00:00:00Z', '2026-11-26T00:00:00Z')",
             rusqlite::params![DEFAULT_PROJECT_ID],
         )?;
         tx.execute(

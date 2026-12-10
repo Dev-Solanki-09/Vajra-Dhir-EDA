@@ -38,7 +38,7 @@ def test_6_ee_subagents_and_unseen_adversarial_board(tmp_path: pathlib.Path) -> 
         con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
         con.execute(
             "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p_unseen', 'Unseen Sensor Node', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 12.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "VALUES ('p_unseen', 'Unseen Sensor Node', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 12.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.execute(
             "INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, layer_count, provenance, locked, rev_lamport) "

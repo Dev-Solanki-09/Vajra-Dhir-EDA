@@ -27,6 +27,7 @@ SCHEMA_PERFECTION = pathlib.Path("packages/hw-ir/schema/002_manual_perfection.sq
 SCHEMA_PEC = pathlib.Path("packages/hw-ir/schema/003_pec_ir.sql")
 SCHEMA_UNIFY = pathlib.Path("packages/hw-ir/schema/0004_unify.sql")
 SCHEMA_DURABLE = pathlib.Path("packages/hw-ir/schema/005_durable_control_plane.sql")
+SCHEMA_PADS_GATES = pathlib.Path("packages/hw-ir/schema/006_pads_and_gate_receipts.sql")
 BUDGET_PATH = pathlib.Path("budget.json")
 
 _RO_TLS = threading.local()
@@ -306,6 +307,10 @@ def init_db(
             from db_queries import apply_hwir_migrations
         apply_hwir_migrations(con, schema_dir=schema_v001.parent if schema_v001.is_absolute() else None)
     else:
+        try:
+            from .db_queries import apply_hwir_migrations
+        except ImportError:
+            from db_queries import apply_hwir_migrations
         for extra_sql in (SCHEMA_UNIFY, SCHEMA_DURABLE):
             if extra_sql.exists():
                 con.executescript(extra_sql.read_text(encoding="utf-8"))
@@ -313,6 +318,16 @@ def init_db(
         proj_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()}
         if proj_cols and "spec_contract_json" not in proj_cols:
             con.execute("ALTER TABLE projects ADD COLUMN spec_contract_json TEXT NOT NULL DEFAULT '{}'")
+        has_gate_receipts = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='gate_receipts'"
+        ).fetchone()
+        if not has_gate_receipts and SCHEMA_PADS_GATES.exists():
+            con.executescript(SCHEMA_PADS_GATES.read_text(encoding="utf-8"))
+        if proj_cols and "current_artifact_sha256" not in {
+            str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()
+        }:
+            con.execute("ALTER TABLE projects ADD COLUMN current_artifact_sha256 TEXT NOT NULL DEFAULT ''")
+        _ = apply_hwir_migrations  # keep migration helper reachable
         board_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(boards)").fetchall()}
         if board_cols and "outline_polygon_nm" not in board_cols:
             con.execute(
@@ -373,7 +388,7 @@ def seed_reference_board(con: sqlite3.Connection) -> str:
     cur.execute(
         """
         INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
-        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, ?, ?)
+        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, ?, ?)
         """,
         (pid, now_ts, now_ts),
     )
