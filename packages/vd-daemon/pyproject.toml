@@ -21,4 +21,4 @@ py-modules = [
     "_native_bridge",
     "vd_kernel_bridge",
 ]
-packages = ["kicad", "routing"]
+packages = ["kicad", "routing", "security"]
