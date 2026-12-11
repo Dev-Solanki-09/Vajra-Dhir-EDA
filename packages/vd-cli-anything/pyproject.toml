@@ -1,0 +1,18 @@
+[project]
+name = "vd-cli-anything"
+version = "0.0.8"
+description = "Vajra-Dhīr EDA PEP-420 CLI-Anything Converter & Agent-Native Harnesses"
+license = { text = "AGPL-3.0-only" }
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "click>=8.1.8",
+    "prompt_toolkit>=3.0.50",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cli_anything.*"]

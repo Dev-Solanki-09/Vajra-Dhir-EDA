@@ -11,6 +11,7 @@ members = [
     "vajra-dhir-kg-brain",
     "vajra-dhir-symbolic-verifier",
     "vd-board-packs",
+    "vd-cli-anything",
     "vd-daemon",
     "vd-part-vault",
 ]
@@ -2488,6 +2489,21 @@ requires-dist = [
 name = "vd-board-packs"
 version = "0.0.8"
 source = { virtual = "packages/vd-board-packs" }
+
+[[package]]
+name = "vd-cli-anything"
+version = "0.0.8"
+source = { editable = "packages/vd-cli-anything" }
+dependencies = [
+    { name = "click" },
+    { name = "prompt-toolkit" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "click", specifier = ">=8.1.8" },
+    { name = "prompt-toolkit", specifier = ">=3.0.50" },
+]
 
 [[package]]
 name = "vd-daemon"

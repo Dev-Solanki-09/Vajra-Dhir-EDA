@@ -36,6 +36,7 @@ members = [
     "packages/vd-board-packs",
     "packages/narad-core",
     "packages/part-vault",
+    "packages/vd-cli-anything",
 ]
 
 [tool.ruff]
