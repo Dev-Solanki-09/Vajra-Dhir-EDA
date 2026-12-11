@@ -1,50 +1,23 @@
-"""Serialized SQLite transaction & _tx_actor_ctx privilege-reset helpers."""
+"""Temporary strangler-fig seam delegating SQLite tx & _tx_actor_ctx to broker.py (deleted in Task 3.4C)."""
 
 from __future__ import annotations
 
 import contextlib
 import sqlite3
-import threading
-from typing import Iterator, Optional
 
-DB_LOCK = threading.RLock()
-
-
-def reset_actor_ctx(con: Optional[sqlite3.Connection]) -> None:
-    if con is None:
-        return
-    try:
-        if con.in_transaction:
-            con.rollback()
-        con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
-        con.commit()
-    except sqlite3.Error:
-        pass
+try:
+    from .broker import DB_LOCK, broker_tx, reset_actor_ctx
+except ImportError:
+    from broker import DB_LOCK, broker_tx, reset_actor_ctx  # type: ignore[no-redef]
 
 
-@contextlib.contextmanager
 def sqlite_tx(
     con: sqlite3.Connection,
     *,
     actor_kind: str = "readonly_untrusted",
     allow_lock_override: int = 0,
-) -> Iterator[sqlite3.Connection]:
-    with DB_LOCK:
-        if not con.in_transaction:
-            con.execute("BEGIN IMMEDIATE")
-        try:
-            con.execute(
-                "UPDATE _tx_actor_ctx SET actor_kind = ?, allow_lock_override = ? WHERE singleton = 1",
-                (actor_kind, 1 if allow_lock_override else 0),
-            )
-            yield con
-            con.commit()
-        except Exception:
-            try:
-                if con.in_transaction:
-                    con.rollback()
-            except sqlite3.Error:
-                pass
-            raise
-        finally:
-            reset_actor_ctx(con)
+) -> contextlib.AbstractContextManager[sqlite3.Connection]:
+    return broker_tx(con, actor_kind=actor_kind, allow_lock_override=allow_lock_override)
+
+
+__all__ = ["DB_LOCK", "reset_actor_ctx", "sqlite_tx"]

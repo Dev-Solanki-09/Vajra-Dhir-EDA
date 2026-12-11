@@ -1,0 +1,279 @@
+"""Task 3.1A tests: Single-writer broker.py, durable MCP handle schema, ADR, worktrees & magic verifier."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sqlite3
+import sys
+
+import pytest
+
+_ROOT = pathlib.Path(__file__).resolve().parents[3]
+_DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
+if str(_DAEMON_SRC) not in sys.path:
+    sys.path.insert(0, str(_DAEMON_SRC))
+
+from board_store import init_db, seed_reference_board  # noqa: E402
+
+
+def test_broker_tx_pragmas_and_actor_ctx_reset(tmp_path: pathlib.Path) -> None:
+    import broker
+
+    db_path = tmp_path / "broker_pragmas.vd.db"
+    con = init_db(db_path)
+    lock_path = tmp_path / ".vd-cache" / "hwir.lock"
+    try:
+        with broker.broker_tx(con, actor_kind="human", allow_lock_override=1, lock_path=lock_path) as tx_con:
+            row = tx_con.execute("SELECT actor_kind, allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1").fetchone()
+            assert row is not None and row[0] == "human" and int(row[1]) == 1
+            assert lock_path.is_file()
+            cache_sz = int(tx_con.execute("PRAGMA cache_size").fetchone()[0])
+            wal_auto = int(tx_con.execute("PRAGMA wal_autocheckpoint").fetchone()[0])
+            assert cache_sz == -16000
+            assert wal_auto == 1000
+
+        after = con.execute("SELECT actor_kind, allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1").fetchone()
+        assert after is not None and after[0] == "readonly_untrusted" and int(after[1]) == 0
+
+        # Error inside broker_tx must roll back and still reset _tx_actor_ctx
+        with pytest.raises(RuntimeError, match="boom"):
+            with broker.broker_tx(con, actor_kind="human", allow_lock_override=1, lock_path=lock_path):
+                raise RuntimeError("boom")
+
+        after_err = con.execute("SELECT actor_kind, allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1").fetchone()
+        assert after_err is not None and after_err[0] == "readonly_untrusted" and int(after_err[1]) == 0
+    finally:
+        con.close()
+
+
+def test_commit_tx_base_rev_409_locked_423_history_and_undo_redo(tmp_path: pathlib.Path) -> None:
+    import broker
+
+    db_path = tmp_path / "commit_tx.vd.db"
+    history_dir = tmp_path / ".vd-history"
+    con = init_db(db_path)
+    try:
+        seed_reference_board(con)
+        unlocked = con.execute("SELECT id, x_nm, y_nm FROM components WHERE locked = 0 LIMIT 1").fetchone()
+        locked = con.execute("SELECT id, x_nm, y_nm FROM components WHERE locked = 1 LIMIT 1").fetchone()
+        assert unlocked is not None and locked is not None
+        uid, ux, uy = str(unlocked[0]), int(unlocked[1]), int(unlocked[2])
+        lid, lx, ly = str(locked[0]), int(locked[1]), int(locked[2])
+
+        cur_rev = int(con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0])
+
+        # Stale base_rev -> 409 REVISION_CONFLICT
+        st_409, body_409 = broker.commit_tx(
+            con,
+            {
+                "_auth_principal": "human",
+                "actor_kind": "human",
+                "base_rev": cur_rev + 99,
+                "ops": [{"op": "MOVE_COMPONENT", "component_id": uid, "x_nm": ux + 1_000_000, "y_nm": uy}],
+            },
+            history_dir=history_dir,
+        )
+        assert st_409 == 409
+        assert body_409["error_code"] == "REVISION_CONFLICT"
+
+        # Agent touching locked=1 -> 423 KERNEL_LOCK_VIOLATION
+        st_423, body_423 = broker.commit_tx(
+            con,
+            {
+                "_auth_principal": "agent",
+                "actor_kind": "agent",
+                "base_rev": cur_rev,
+                "ops": [{"op": "MOVE_COMPONENT", "component_id": lid, "x_nm": lx + 1_000_000, "y_nm": ly}],
+            },
+            history_dir=history_dir,
+        )
+        assert st_423 == 423
+        assert body_423["error_code"] == "KERNEL_LOCK_VIOLATION"
+
+        # Valid commit writes rolling .vd-history/rev_<N>.patch.json
+        st_ok, body_ok = broker.commit_tx(
+            con,
+            {
+                "_auth_principal": "human",
+                "actor_kind": "human",
+                "base_rev": cur_rev,
+                "ops": [{"op": "MOVE_COMPONENT", "component_id": uid, "x_nm": ux + 3_000_000, "y_nm": uy}],
+            },
+            history_dir=history_dir,
+            proj_dir=tmp_path,
+        )
+        assert st_ok == 200
+        new_rev = int(body_ok["rev_id"])
+        assert new_rev == cur_rev + 1
+        patch_file = history_dir / f"rev_{new_rev}.patch.json"
+        assert patch_file.is_file()
+        patch_data = json.loads(patch_file.read_text(encoding="utf-8"))
+        assert patch_data["rev_id"] == new_rev
+
+        # Undo & Redo
+        st_u, _ = broker.undo_or_redo_tx(con, redo=False, proj_dir=tmp_path)
+        assert st_u == 200
+        assert int(con.execute("SELECT x_nm FROM components WHERE id = ?", (uid,)).fetchone()[0]) == ux
+
+        st_r, _ = broker.undo_or_redo_tx(con, redo=True, proj_dir=tmp_path)
+        assert st_r == 200
+        assert int(con.execute("SELECT x_nm FROM components WHERE id = ?", (uid,)).fetchone()[0]) == ux + 3_000_000
+    finally:
+        con.close()
+
+
+def test_adr_decisions_and_speculative_worktree_lifecycle(tmp_path: pathlib.Path) -> None:
+    import broker
+
+    db_path = tmp_path / "wt.vd.db"
+    wt_root = tmp_path / ".vd-worktrees"
+    con = init_db(db_path)
+    try:
+        seed_reference_board(con)
+        proj_id = str(con.execute("SELECT id FROM projects LIMIT 1").fetchone()[0])
+
+        # ADR add + list
+        adr = broker.decision_add(
+            con,
+            project_id=proj_id,
+            title="Use 4L 7628 stackup",
+            rationale="90-ohm USB diff pair and solid In1.Cu GND plane",
+            constraints={"impedance_ohm": 90},
+        )
+        assert adr["decision_id"]
+        listed = broker.decision_list(con, project_id=proj_id)
+        assert len(listed) == 1 and listed[0]["title"] == "Use 4L 7628 stackup"
+
+        # Worktree create, edit unlocked + attempt locked, compare, merge
+        wt = broker.branch_create(con, branch_id="opt-a", worktrees_root=wt_root, main_db=db_path)
+        assert wt["db_path"].is_file()
+
+        wt_con = sqlite3.connect(str(wt["db_path"]))
+        try:
+            unlocked_id, ux = wt_con.execute("SELECT id, x_nm FROM components WHERE locked = 0 LIMIT 1").fetchone()
+            locked_id, lx = wt_con.execute("SELECT id, x_nm FROM components WHERE locked = 1 LIMIT 1").fetchone()
+            wt_con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'human', allow_lock_override = 1 WHERE singleton = 1")
+            wt_con.execute("UPDATE components SET x_nm = ? WHERE id = ?", (int(ux) + 5_000_000, unlocked_id))
+            wt_con.execute("UPDATE components SET x_nm = ? WHERE id = ?", (int(lx) + 5_000_000, locked_id))
+            wt_con.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
+            wt_con.commit()
+        finally:
+            wt_con.close()
+
+        cmp_res = broker.branch_compare(con, branch_id="opt-a", worktrees_root=wt_root)
+        assert cmp_res["changed_count"] == 2
+        assert len(cmp_res["lock_conflicts"]) == 1
+
+        merge_res = broker.branch_merge(con, branch_id="opt-a", worktrees_root=wt_root)
+        assert merge_res["merged_count"] == 1
+        assert len(merge_res["violet_ghosts"]) == 1
+        # Unlocked entity updated, locked entity preserved!
+        assert int(con.execute("SELECT x_nm FROM components WHERE id = ?", (unlocked_id,)).fetchone()[0]) == int(ux) + 5_000_000
+        assert int(con.execute("SELECT x_nm FROM components WHERE id = ?", (locked_id,)).fetchone()[0]) == int(lx)
+    finally:
+        con.close()
+
+
+def test_verify_artifact_magic_all_eight_formats_and_spoof_rejection(tmp_path: pathlib.Path) -> None:
+    import broker
+
+    valid_samples = {
+        "gerber": b"G04 Vajra Gerber*\n%FSLAX46Y46*%\n%MOMM*%\nM02*\n",
+        "excellon": b"M48\nMETRIC,TZ\nT1C0.300\n%\nM30\n",
+        "step": b"ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n",
+        "kicad_pcb": b'(kicad_pcb (version 20240108) (generator "vajra"))\n',
+        "kicad_sch": b'(kicad_sch (version 20231120) (generator "vajra"))\n',
+        "pdf": b"%PDF-1.7\n%Vajra-Dhir Dossier\n%%EOF\n",
+        "ipc2581": b'<?xml version="1.0"?><IPC-2581 revision="C"></IPC-2581>',
+        "gds": b"\x00\x06\x00\x02\x02\x58\x00\x1c\x01\x02\x00\x00\x00\x00\x00\x00",
+    }
+
+    for kind, payload in valid_samples.items():
+        good = tmp_path / f"good.{kind}"
+        good.write_bytes(payload)
+        ok, msg = broker.verify_artifact_magic(good, kind)
+        assert ok is True, f"Expected valid {kind}, got {msg}"
+
+        tiny = tmp_path / f"tiny.{kind}"
+        tiny.write_bytes(b"short")
+        ok_t, _ = broker.verify_artifact_magic(tiny, kind)
+        assert ok_t is False
+
+        spoof = tmp_path / f"spoof.{kind}"
+        spoof.write_bytes(b"NOT_A_REAL_HEADER_AT_ALL_0123456789")
+        ok_s, _ = broker.verify_artifact_magic(spoof, kind)
+        assert ok_s is False
+
+
+def test_durable_mcp_handles_constraints_and_cross_principal_isolation(tmp_path: pathlib.Path) -> None:
+    import broker
+
+    db_path = tmp_path / "handles.vd.db"
+    con = init_db(db_path)
+    try:
+        broker.ensure_mcp_handle_tables(con)
+
+        # CHECK constraint rejects invalid status
+        with pytest.raises(sqlite3.IntegrityError):
+            con.execute(
+                "INSERT INTO mcp_task_handles (task_id, principal_id, status, ttl_ms, expires_at_utc, rev_id) "
+                "VALUES ('bad-1', 'agent-a', 'bogus_status', 60000, '2026-12-12T00:00:00Z', 1)"
+            )
+
+        t1 = broker.create_task_handle(con, "agent-a", rev_id=7, ttl_ms=30_000, input_requests=[{"kind": "form"}])
+        assert len(t1["task_id"]) >= 32  # >= 128-bit CSPRNG token_urlsafe(24)
+        assert t1["status"] == "working"
+        assert t1["principal_id"] == "agent-a"
+
+        got = broker.get_task_handle(con, t1["task_id"], "agent-a")
+        assert got["task_id"] == t1["task_id"] and got["rev_id"] == 7
+
+        # Unknown ID vs cross-principal lookup MUST raise byte-identical error message
+        with pytest.raises(broker.HandleNotFoundError) as exc_unknown:
+            broker.get_task_handle(con, "nonexistent-task-id-0000", "agent-a")
+        with pytest.raises(broker.HandleNotFoundError) as exc_cross:
+            broker.get_task_handle(con, t1["task_id"], "agent-b")
+        assert str(exc_unknown.value) == str(exc_cross.value) == "Handle not found"
+
+        with pytest.raises(broker.HandleNotFoundError) as exc_upd_cross:
+            broker.update_task_handle(con, t1["task_id"], "agent-b", status="completed")
+        assert str(exc_upd_cross.value) == str(exc_unknown.value)
+
+        with pytest.raises(broker.HandleNotFoundError) as exc_cancel_cross:
+            broker.request_task_cancel(con, t1["task_id"], "agent-b")
+        assert str(exc_cancel_cross.value) == str(exc_unknown.value)
+
+        # Elicitation handle lifecycle & cross-principal isolation
+        e1 = broker.create_elicitation_handle(
+            con,
+            "agent-a",
+            rev_id=7,
+            ttl_ms=60_000,
+            task_id=t1["task_id"],
+            input_requests=[{"prompt": "Approve fab signoff?"}],
+        )
+        assert len(e1["handle_id"]) >= 32
+        assert e1["status"] == "input_required"
+
+        with pytest.raises(broker.HandleNotFoundError) as exc_elicit_unknown:
+            broker.resolve_elicitation_handle(con, "nonexistent-handle", "agent-a")
+        with pytest.raises(broker.HandleNotFoundError) as exc_elicit_cross:
+            broker.resolve_elicitation_handle(con, e1["handle_id"], "agent-b")
+        assert str(exc_elicit_unknown.value) == str(exc_elicit_cross.value) == "Handle not found"
+
+        resolved = broker.resolve_elicitation_handle(
+            con,
+            e1["handle_id"],
+            "agent-a",
+            status="completed",
+            result_or_error={"approved": True},
+        )
+        assert resolved["status"] == "completed"
+        assert resolved["result_or_error"] == {"approved": True}
+
+        cancelled = broker.request_task_cancel(con, t1["task_id"], "agent-a")
+        assert cancelled["cancel_requested"] == 1
+        assert cancelled["status"] == "cancelled"
+    finally:
+        con.close()

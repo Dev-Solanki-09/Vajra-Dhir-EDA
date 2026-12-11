@@ -20,6 +20,7 @@ from collections import deque
 from typing import Any, Deque, Dict, List, Optional
 
 try:
+    from .broker import DB_LOCK as _BROKER_DB_LOCK, verify_artifact_magic
     from .kicad_bridge import (
         new_uuidv7,
         nm_to_mm_str,
@@ -34,6 +35,7 @@ try:
     )
     from .reactive_bus import get_reactive_bus
 except ImportError:
+    from broker import DB_LOCK as _BROKER_DB_LOCK, verify_artifact_magic  # type: ignore[no-redef]  # noqa: F401
     from reactive_bus import get_reactive_bus  # type: ignore[no-redef]
     from kicad_bridge import (
         new_uuidv7,
@@ -67,7 +69,7 @@ STAGE_IDS = (
     "P17_DOSSIER",
 )
 
-_TX_LOCK = threading.RLock()
+_TX_LOCK = _BROKER_DB_LOCK
 _TX_LOG: Deque[Dict[str, Any]] = deque(maxlen=256)
 _STAGE_FRESHNESS: Dict[str, str] = {s: "FRESH" for s in STAGE_IDS}
 
