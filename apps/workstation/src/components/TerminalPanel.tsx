@@ -6,12 +6,19 @@ import { globalCrossProbeBus } from '@vajradhir/crossprobe-bus';
 import { ConPtyStreamCoordinator, extractTerminalLinks } from '@vajradhir/ide-core';
 import { globalIdeWorkspaceStore } from '../ideFileStore';
 import { globalKiCadSyncStore } from '../kicadSyncClient';
+import { acquireWebGLContext, getActiveWebGLPanelIds, MAX_ACTIVE_WEBGL_CONTEXTS, releaseWebGLContext } from '../runtime/webglBudget';
+
+interface TauriInternals {
+  invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+  transformCallback?: (cb: (msg: unknown) => void, once?: boolean) => number;
+}
 
 export const TerminalPanel: React.FC = () => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const tauriSessionRef = useRef<string | null>(null);
   const coordRef = useRef<ConPtyStreamCoordinator>(new ConPtyStreamCoordinator());
   const startedRef = useRef(false);
 
@@ -29,6 +36,35 @@ export const TerminalPanel: React.FC = () => {
     setPtyState('connecting');
 
     try {
+      const tauri = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__;
+      if (tauri?.invoke && tauri?.transformCallback) {
+        fit.fit();
+        const cols = Math.max(term.cols || 80, 40);
+        const rows = Math.max(term.rows || 24, 10);
+        const cbId = tauri.transformCallback((msg: unknown) => {
+          const ev = msg as { session_id?: string; data?: string } | null;
+          if (ev?.data) {
+            coordRef.current.markOutputReceived();
+            term.write(ev.data);
+          }
+        }, false);
+        const sid = String(
+          await tauri.invoke('spawn_pty_channel', {
+            onOutput: `__CHANNEL__:${cbId}`,
+            cols,
+            rows,
+          })
+        );
+        tauriSessionRef.current = sid;
+        coordRef.current.attachSender((payload) => {
+          if (!tauriSessionRef.current || !tauri.invoke) return false;
+          void tauri.invoke('write_pty_channel', { sessionId: tauriSessionRef.current, data: payload });
+          return true;
+        });
+        setPtyState('connected');
+        return;
+      }
+
       const sesRes = await fetch('/api/v1/pty/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -77,6 +113,7 @@ export const TerminalPanel: React.FC = () => {
 
     const term = new Terminal({
       cursorBlink: true,
+      scrollback: 1000,
       fontSize: 12,
       fontFamily: 'JetBrains Mono, Consolas, monospace',
       theme: {
@@ -136,23 +173,26 @@ export const TerminalPanel: React.FC = () => {
     termRef.current = term;
     fitRef.current = fit;
 
-    // Respect WebGL context budget: count existing <canvas> elements; fall back to DOM if > 2 active
+    // Respect WebGL context budget via webglBudget.ts (<= 3 contexts); keep DOM/Canvas safe fallback
     let webglAddon: { dispose: () => void } | null = null;
-    const canvasCount = document.querySelectorAll('canvas').length;
-    if (canvasCount <= 2) {
+    if (getActiveWebGLPanelIds().length < MAX_ACTIVE_WEBGL_CONTEXTS && acquireWebGLContext('terminal-panel')) {
       void import('@xterm/addon-webgl')
         .then(({ WebglAddon }) => {
           if (!termRef.current) return;
           const addon = new WebglAddon();
           addon.onContextLoss(() => {
             addon.dispose();
+            releaseWebGLContext('terminal-panel');
             setRendererKind('DOM');
           });
           term.loadAddon(addon);
           webglAddon = addon;
           setRendererKind('WebGL');
         })
-        .catch(() => setRendererKind('DOM'));
+        .catch(() => {
+          releaseWebGLContext('terminal-panel');
+          setRendererKind('DOM');
+        });
     } else {
       setRendererKind('DOM');
     }
@@ -197,7 +237,9 @@ export const TerminalPanel: React.FC = () => {
       coordRef.current.attachSender(null);
       wsRef.current?.close();
       wsRef.current = null;
+      tauriSessionRef.current = null;
       webglAddon?.dispose();
+      releaseWebGLContext('terminal-panel');
       term.dispose();
       termRef.current = null;
     };
