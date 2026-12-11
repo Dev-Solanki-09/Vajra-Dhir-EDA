@@ -339,6 +339,11 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             ):
                 return
 
+        if path in ("/ws/session", "/api/v1/ws/session"):
+            _lazy_fn("propagator", "handle_ws_session")(
+                self, parsed, shutdown_event=_SHUTDOWN_REQUESTED, host=HOST, default_port=PORT,
+            )
+            return
         if path in ("/api/v1/ws", "/api/ws", "/ws/sync"):
             handle_ws_sync_upgrade(
                 self, parsed,
@@ -376,7 +381,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             (("/api/v1/fab/", "/api/fab/"), "fab_routes", "handle_fab_get", True),
             (("/api/v1/report/", "/api/report/"), "report_routes", "handle_report_get", True),
             (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_get", True),
-            (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_get", True),
+            (("/api/v1/tx/", "/api/tx/"), "propagator", "handle_tx_get", True),
             (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_get", True),
             (("/api/v1/narad/",), "narad_routes", "handle_narad_get", True),
             (("/api/v1/board-packs/",), "board_pack_routes", "handle_board_pack_get", True),
@@ -442,7 +447,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
 
                 for prefixes, mod_name, fn_name, args in (
                     (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_post", (self, path, req, DB_DIR, write_autosave_shadow, maybe_checkpoint_wal)),
-                    (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_post", (self, path, req, self.con)),
+                    (("/api/v1/tx/", "/api/tx/"), "propagator", "handle_tx_post", (self, path, req, self.con)),
                     (("/api/bootstrap/", "/api/v1/bootstrap/"), "bootstrap_routes", "handle_bootstrap_post", (self, path, req)),
                     (("/api/v1/jobs",), "job_runner", "handle_jobs_post", (self, path, req, self.con)),
                     (("/api/v1/kicad/", "/api/kicad/", "/api/v1/import/", "/api/import/"), "kicad_routes", "handle_kicad_post", (self, path, req, self.con)),

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { globalCrossProbeBus } from '@vajradhir/crossprobe-bus';
-import { useDesignStore } from './useDesignStore';
+import { sendSessionWsJson, useDesignStore } from './useDesignStore';
 
 export interface SessionContextSnapshot {
   projectId: string;
@@ -53,6 +53,7 @@ class SessionContextBusImpl {
     this.snapshot = { ...this.snapshot, ...partial };
     for (const cb of this.listeners) cb();
     this.pushHostContextToPlugins();
+    sendSessionWsJson({ type: 'session/context', context: this.snapshot });
   }
 
   pushHostContextToPlugins() {

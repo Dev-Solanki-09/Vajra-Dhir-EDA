@@ -18,6 +18,7 @@ py-modules = [
     "daemon",
     "db_tx",
     "egress_guard",
+    "propagator",
     "runtime_envs",
     "_native_bridge",
     "vd_kernel_bridge",

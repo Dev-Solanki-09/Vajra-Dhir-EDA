@@ -277,3 +277,95 @@ def test_durable_mcp_handles_constraints_and_cross_principal_isolation(tmp_path:
         assert cancelled["status"] == "cancelled"
     finally:
         con.close()
+
+
+def test_propagator_multiplexed_ws_session_rpc_and_kicad_named_pipe_discovery(monkeypatch, tmp_path: pathlib.Path) -> None:
+    import socket as _sock
+    import threading
+    import propagator
+    from kicad import cli_runner
+
+    # 1. KiCad IPC discovery never uses %TEMP%\kicad\api.sock on win32 and honors overrides
+    monkeypatch.delenv("KICAD_API_SOCKET", raising=False)
+    monkeypatch.delenv("KICAD_API_TOKEN", raising=False)
+    monkeypatch.setattr(cli_runner.sys, "platform", "win32")
+    monkeypatch.setattr(cli_runner.os, "listdir", lambda p: ["kicad-api-9999"] if p == r"\\.\pipe" else [])
+    ep = cli_runner._discover_kicad_ipc_endpoint()
+    assert ep == r"\\.\pipe\kicad-api-9999"
+    assert "%TEMP%" not in ep and "api.sock" not in ep
+
+    monkeypatch.setenv("KICAD_API_SOCKET", r"\\.\pipe\kicad-api-custom")
+    monkeypatch.setenv("KICAD_API_TOKEN", "tok-123")
+    probe = cli_runner.probe_kicad_ipc()
+    assert probe["scope"] == "pcb_editor_only"
+    assert probe["ipc_endpoint"] == r"\\.\pipe\kicad-api-custom"
+    assert probe["token_configured"] is True
+
+    # 2. Single /ws/session multiplexed channel carries both Tier-1 STATE_DELTA and ui-control RPC
+    from ws_framing import encode_ws_frame, read_ws_message
+
+    s_srv, s_cli = _sock.socketpair()
+    try:
+        stop_ev = threading.Event()
+
+        class _FakeHeaders:
+            def get(self, k: str, default: str | None = None) -> str | None:
+                return "dGhlIHNhbXBsZSBub25jZQ==" if k.lower() == "sec-websocket-key" else default
+
+        class _FakeHandler:
+            headers = _FakeHeaders()
+            connection = s_srv
+            server = None
+
+            def send_response(self, code: int, msg: str = "") -> None:
+                pass
+
+            def send_header(self, k: str, v: str) -> None:
+                pass
+
+            def end_headers(self) -> None:
+                pass
+
+        import urllib.parse
+        t = threading.Thread(
+            target=propagator.handle_ws_session,
+            args=(_FakeHandler(), urllib.parse.urlparse("/ws/session?tab_id=tab-1")),
+            kwargs={"shutdown_event": stop_ev, "host": "127.0.0.1", "default_port": 41900},
+            daemon=True,
+        )
+        t.start()
+
+        # Drain HTTP upgrade headers if written or initial hello JSON frame
+        s_cli.settimeout(2.0)
+        op, payload = read_ws_message(s_cli, require_masked=False)
+        hello = json.loads(payload.decode("utf-8"))
+        assert hello["type"] == "hello" and hello["tab_id"] == "tab-1"
+
+        # Tier-1 STATE_DELTA push over same /ws/session socket
+        propagator.emit_tier1_delta({"type": "STATE_DELTA", "rev_id": 42, "changed_entities": ["R1"]})
+        op2, p2 = read_ws_message(s_cli, require_masked=False)
+        ev2 = json.loads(p2.decode("utf-8"))
+        assert ev2["type"] == "STATE_DELTA" and ev2["rev_id"] == 42
+
+        # Reverse UI-Control RPC over same /ws/session socket
+        rpc_res_holder: dict = {}
+
+        def _call_rpc() -> None:
+            rpc_res_holder["res"] = propagator.dispatch_session_ui_rpc("ui_get_state", {}, timeout_s=2.0)
+
+        rpc_t = threading.Thread(target=_call_rpc, daemon=True)
+        rpc_t.start()
+        _, rpc_req_bytes = read_ws_message(s_cli, require_masked=False)
+        rpc_req = json.loads(rpc_req_bytes.decode("utf-8"))
+        assert rpc_req["method"] == "ui_get_state"
+        s_cli.sendall(encode_ws_frame(0x1, json.dumps({"jsonrpc": "2.0", "id": rpc_req["id"], "result": {"ok": True, "revId": 42}}).encode("utf-8")))
+        rpc_t.join(timeout=2.0)
+        assert rpc_res_holder["res"]["revId"] == 42
+
+        stop_ev.set()
+        s_cli.sendall(encode_ws_frame(0x8, b""))
+        t.join(timeout=2.0)
+    finally:
+        s_cli.close()
+        s_srv.close()
+

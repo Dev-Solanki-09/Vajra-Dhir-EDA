@@ -322,7 +322,9 @@ def probe_kicad_ipc(timeout_ms: int = 250) -> dict[str, Any]:
             "kicad_ipc_version": ver,
             "fallback": None,
         }
-    except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
+    except Exception as exc:
+        if isinstance(exc, KeyboardInterrupt):
+            raise
         return {
             "scope": "pcb_editor_only",
             "library_installed": True,

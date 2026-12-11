@@ -61,7 +61,24 @@ export interface DesignStoreState {
 const SYNC_BC_NAME = 'vajradhir-design-sync';
 let syncBc: BroadcastChannel | null = null;
 let syncWs: WebSocket | null = null;
+let syncKeepaliveTimer: ReturnType<typeof setInterval> | null = null;
 let channelsConnected = false;
+type SessionUiRpcHandler = (req: { id?: string; method?: string; params?: Record<string, unknown> }) => Promise<Record<string, unknown> | null>;
+let sessionUiRpcHandler: SessionUiRpcHandler | null = null;
+
+export function registerSessionUiRpcHandler(handler: SessionUiRpcHandler): void {
+  sessionUiRpcHandler = handler;
+}
+
+export function sendSessionWsJson(payload: Record<string, unknown>): boolean {
+  if (!syncWs || syncWs.readyState !== 1) return false;
+  try {
+    syncWs.send(JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function indexEntities(list: CanonicalEntity[]): Record<string, CanonicalEntity> {
   const map: Record<string, CanonicalEntity> = {};
@@ -347,10 +364,26 @@ export const useDesignStore = create<DesignStoreState>((set, get) => ({
           /* ignore */
         }
       }
-      syncWs = new WebSocket(`${proto}//${window.location.host}/ws/sync?tab_id=${encodeURIComponent(tabId)}`);
-      syncWs.onopen = () => set({ syncWsConnected: true });
-      syncWs.onclose = () => set({ syncWsConnected: false });
+      syncWs = new WebSocket(`${proto}//${window.location.host}/ws/session?tab_id=${encodeURIComponent(tabId)}`);
+      syncWs.onopen = () => {
+        set({ syncWsConnected: true });
+        if (syncKeepaliveTimer) clearInterval(syncKeepaliveTimer);
+        syncKeepaliveTimer = setInterval(() => {
+          sendSessionWsJson({ type: 'ping', tab_id: tabId });
+        }, 15_000);
+      };
+      syncWs.onclose = () => {
+        if (syncKeepaliveTimer) {
+          clearInterval(syncKeepaliveTimer);
+          syncKeepaliveTimer = null;
+        }
+        set({ syncWsConnected: false });
+      };
       const teardown = () => {
+        if (syncKeepaliveTimer) {
+          clearInterval(syncKeepaliveTimer);
+          syncKeepaliveTimer = null;
+        }
         if (syncWs) {
           try {
             syncWs.close(1000, 'tab-unload');
@@ -371,9 +404,20 @@ export const useDesignStore = create<DesignStoreState>((set, get) => ({
       };
       window.addEventListener('beforeunload', teardown, { once: true });
       window.addEventListener('pagehide', teardown, { once: true });
-      syncWs.onmessage = (ev: MessageEvent) => {
+      syncWs.onmessage = async (ev: MessageEvent) => {
         try {
           const msg = JSON.parse(String(ev.data)) as Record<string, unknown>;
+          if (typeof msg.id === 'string' && typeof msg.method === 'string' && msg.method.startsWith('ui_') && sessionUiRpcHandler) {
+            const rpcRes = await sessionUiRpcHandler({
+              id: msg.id,
+              method: msg.method,
+              params: (msg.params as Record<string, unknown>) ?? {},
+            });
+            if (rpcRes) {
+              sendSessionWsJson({ jsonrpc: '2.0', id: msg.id, result: rpcRes });
+            }
+            return;
+          }
           if (msg.type === 'PROJECT_SWITCHED') {
             set({ revId: 0, entitiesByRefdes: {}, transientPreviews: {}, lockConflict: null });
             void get().hydrateFromDaemon();

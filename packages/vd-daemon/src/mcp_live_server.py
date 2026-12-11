@@ -99,8 +99,15 @@ def _ws_send_frame(sock: socket.socket, text_payload: str) -> None:
 
 def call_ui_control_rpc(method: str, params: Dict[str, Any], timeout_s: float = 5.0) -> Dict[str, Any]:
     global _UI_REQ_SEQ
+    try:
+        from .propagator import dispatch_session_ui_rpc
+    except ImportError:
+        from propagator import dispatch_session_ui_rpc  # type: ignore[no-redef]
     with _UI_LOCK:
         if not _UI_CLIENTS:
+            sess_res = dispatch_session_ui_rpc(method, params, timeout_s=timeout_s)
+            if sess_res.get("error") != "NO_ACTIVE_SESSION_WS":
+                return sess_res
             return {"ok": False, "error": "NO_GUI_CLIENT_CONNECTED_ON_WS_UI_CONTROL"}
         _UI_REQ_SEQ += 1
         req_id = f"ui-rpc-{_UI_REQ_SEQ}"
