@@ -35,6 +35,7 @@ SUBCOMMANDS:
     pdn solve             2.5D DC IR-Drop & IPC-2152 thermal solver for power delivery rails
     diff pcb              Visual layer-by-layer PCB diff generator (green added / red removed)
     harness compile|list|run|skill|convert  Wire harness compiler & CLI-Anything target dispatcher
+    mcp serve|print-config                  Stateless MCP 2026-07-28 stdio server & client config
     panel generate        Automated M x N PCB panelization with rails, mouse bites & fiducials
     worker list           List registered Ring 2 isolated OCI container worker packs
     worker run <pack>     Dispatch stateless job to isolated zero-egress worker
@@ -560,6 +561,37 @@ fn main() {
                 "{{\"ok\":true,\"engine\":\"vd-kernel-rust\",\"op\":\"{}\",\"input_bytes\":{},\"status\":\"verified\"}}",
                 op, input_bytes
             );
+        }
+
+        "mcp" => {
+            let subcmd = args.get(2).map(|s| s.as_str()).unwrap_or("print-config");
+            if subcmd == "print-config" {
+                println!(
+                    "{{\"mcpServers\":{{\"vajra-dhir\":{{\"command\":\"vd\",\"args\":[\"mcp\",\"serve\",\"--stdio\"],\"transport\":\"stdio\",\"url\":\"http://127.0.0.1:41900/mcp\",\"protocolVersion\":\"2026-07-28\"}}}}}}"
+                );
+            } else if subcmd == "serve" {
+                let py = resolve_python_interpreter();
+                let mut cmd = std::process::Command::new(py);
+                cmd.arg("packages/vd-daemon/src/mcp_protocol_2026.py").arg("--stdio");
+                if !args.iter().any(|a| a == "--stdio") {
+                    cmd.args(&args[3..]);
+                }
+                match cmd.status() {
+                    Ok(status) => {
+                        let code = status.code().unwrap_or(1);
+                        if code != 0 {
+                            process::exit(code);
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("[FAIL] Unable to start MCP 2026-07-28 stdio server: {}", err);
+                        process::exit(1);
+                    }
+                }
+            } else {
+                eprintln!("Usage: vd mcp <serve --stdio | print-config>");
+                process::exit(1);
+            }
         }
 
         other => {

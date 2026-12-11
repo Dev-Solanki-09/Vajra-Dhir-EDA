@@ -13,27 +13,23 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import pathlib
 import socket
 import sqlite3
 import struct
 import sys
 import threading
-import time
 from typing import Any, Dict, List, Optional
 
 try:
     from .plugin_host import (
         get_plugin_mcp_tools,
         get_plugin_ui_resources,
-        invoke_plugin_tool,
         scan_plugins,
     )
 except ImportError:
     from plugin_host import (
         get_plugin_mcp_tools,
         get_plugin_ui_resources,
-        invoke_plugin_tool,
         scan_plugins,
     )
 
@@ -201,216 +197,12 @@ def dispatch_mcp_tool(
     *,
     principal: str = "agent",
 ) -> Dict[str, Any]:
+    """Temporary strangler-fig seam delegating to mcp_protocol_2026 (deleted at Task 3.4C)."""
     try:
-        from .acp_orchestrator import check_agent_role_capability
+        from .mcp_protocol_2026 import dispatch_mcp_tool as _dispatch_2026
     except ImportError:
-        from acp_orchestrator import check_agent_role_capability
-
-    role_arg = args.get("agent_role") or args.get("_agent_role")
-    if role_arg is None and name == "hw_discover":
-        role_arg = "datasheet_researcher"
-    denial = check_agent_role_capability(
-        str(role_arg) if role_arg is not None else None,
-        verb=name,
-        ops=list(args.get("ops") or []) if isinstance(args.get("ops"), list) else None,
-    )
-    if denial is not None:
-        return denial
-
-    # 1. Dynamic plugin tool?
-    plug_res = invoke_plugin_tool(name, args)
-    if plug_res is not None:
-        return plug_res
-
-    # 2. Live UI Reverse-RPC verbs
-    if name in UI_VERBS:
-        return call_ui_control_rpc(name, args, timeout_s=5.0)
-
-    # Lazy imports keep stdio handshake < 100ms
-    try:
-        from .agent_routes import _store_proposal
-        from .fab_pack_engine import authorize_gate8_signoff, build_fab_bundle
-        from .kicad_routes import _ACTIVE_STATE
-        from .polish_engine import probe_tool_manager_status
-        from .report_engine import compile_engineering_dossier
-        from .sync_propagator import build_canonical_state, commit_tx
-    except ImportError:
-        from agent_routes import _store_proposal
-        from fab_pack_engine import authorize_gate8_signoff, build_fab_bundle
-        from kicad_routes import _ACTIVE_STATE
-        from polish_engine import probe_tool_manager_status
-        from report_engine import compile_engineering_dossier
-        from sync_propagator import build_canonical_state, commit_tx
-
-    # 3. Core 12 HW verbs
-    if name == "hw_discover":
-        q = str(args.get("query") or "")
-        try:
-            from .hermes_bridge import match_skills_for_prompt
-        except ImportError:
-            from hermes_bridge import match_skills_for_prompt
-        plugin_tools = [{"name": t["name"], "description": t["description"], "defer_loading": True} for t in get_plugin_mcp_tools()]
-        return {
-            "ok": True,
-            "tools": probe_tool_manager_status()["tools"],
-            "plugin_tools": plugin_tools,
-            "matched_skills": [{"id": s["id"], "title": s.get("title")} for s in match_skills_for_prompt(q or "hardware design", top_k=4)],
-            "evidence_source": "vd-daemon:polish_engine+hermes_bridge",
-        }
-
-    if name == "hw_inspect":
-        if con is None:
-            return {"ok": False, "error": "HW-IR connection unavailable"}
-        st = build_canonical_state(con)
-        ref = args.get("refdes")
-        ents = [e for e in st["entities"] if not ref or e["refdes"] == ref]
-        return {"ok": True, "rev_id": st["rev_id"], "entities": ents, "stage_freshness": st["stage_freshness"], "evidence_source": "sqlite:hw_ir"}
-
-    if name == "hw_patch":
-        if con is None:
-            return {"ok": False, "error": "HW-IR connection unavailable"}
-        eff_principal = str(principal or "agent").strip().lower()
-        actor = "agent" if eff_principal == "agent" and args.get("actor_kind") is None else str(args.get("actor_kind") or "agent")
-        code, body = commit_tx(con, {
-            "_auth_principal": eff_principal,
-            "origin_pane_id": "mcp-v2",
-            "actor_kind": actor,
-            "agent_role": args.get("agent_role") or args.get("_agent_role"),
-            "summary": str(args.get("summary") or "MCP hw_patch"),
-            "ops": list(args.get("ops") or []),
-        })
-        if code == 409 and body.get("error_code") == "KERNEL_LOCK_VIOLATION":
-            ops = list(args.get("ops") or [])
-            ref = str((ops[0].get("refdes") or ops[0].get("component_id") or "LOCKED")) if ops else "LOCKED"
-            pid = f"mcp-ghost-{int(time.time() * 1000)}"
-            _store_proposal({
-                "proposal_id": pid,
-                "component_id": ref,
-                "refdes": ref,
-                "locked": True,
-                "summary": f"Violet Ghost from MCP hw_patch on locked {ref}",
-                "dx_nm": 0,
-                "dy_nm": 0,
-                "ops": ops,
-                "status": "pending",
-            })
-            return {"ok": False, "error_code": "KERNEL_LOCK_VIOLATION", "violet_ghost_proposal_id": pid, "message": body.get("message"), "rev_id": body.get("rev_id")}
-        # Readback actual canonical state after TX_COMMIT
-        readback = build_canonical_state(con)
-        return {
-            "ok": bool(body.get("applied")),
-            "rev_id": readback["rev_id"],
-            "changed_entities": body.get("changed_entities", []),
-            "evidence_source": "sqlite:hw_ir_readback",
-            "diff": {"updated_files": body.get("updated_files", [])},
-        }
-
-    if name == "hw_lock":
-        if con is None:
-            return {"ok": False, "error": "HW-IR connection unavailable"}
-        if args.get("human_confirmed"):
-            return {"ok": False, "error_code": "ACTOR_SPOOF_REJECTED", "message": "MCP hw_lock cannot self-attest human_confirmed"}
-        code, body = commit_tx(con, {
-            "origin_pane_id": "mcp-v2",
-            "_auth_principal": "agent",
-            "actor_kind": "agent",
-            "ops": [{"op": "SET_LOCK", "refdes": args.get("refdes"), "locked": bool(args.get("locked", True))}],
-        })
-        return {"ok": code == 200, "rev_id": body.get("rev_id"), "evidence_source": "sqlite:hw_ir", "diff": body}
-
-    if name == "hw_signoff":
-        code, body = authorize_gate8_signoff(args, con=con, principal=principal)
-        return {"ok": code == 200, "evidence_source": "gate8_human_signoff", **body}
-
-    if name == "hw_export":
-        pcb_path = pathlib.Path(str(_ACTIVE_STATE.get("pcb_path") or "fixtures/golden-buck-mcu/golden-buck-mcu.kicad_pcb"))
-        fmt = str(args.get("format") or "dossier_pdf")
-        if fmt == "fab_bundle":
-            res = build_fab_bundle(pcb_path, con=con)
-        else:
-            res = compile_engineering_dossier(pcb_path, con=con)
-        return {"ok": bool(res.get("success", True)), "evidence_source": f"export:{fmt}", **res}
-
-    if name == "hw_diff":
-        if con is None:
-            return {"ok": False, "error": "HW-IR unavailable"}
-        return {"ok": True, "current": build_canonical_state(con), "evidence_source": "sync_propagator"}
-
-    if name == "hw_compile":
-        if con is None:
-            return {"ok": False, "error": "HW-IR unavailable"}
-        try:
-            from .board_store import load_snapshot, run_deterministic_verify
-        except ImportError:
-            from board_store import load_snapshot, run_deterministic_verify
-        st = build_canonical_state(con)
-        ver = run_deterministic_verify(load_snapshot(con))
-        return {
-            "ok": True,
-            "target": str(args.get("target") or "hw_ir"),
-            "rev_id": st.get("rev_id"),
-            "entities_count": len(st.get("entities") or []),
-            "nets_count": len(st.get("nets") or []),
-            "verify": ver,
-            "evidence_source": "hw_ir:compile",
-        }
-
-    if name == "hw_verify":
-        if con is None:
-            return {"ok": False, "error": "HW-IR unavailable"}
-        try:
-            from .board_store import load_snapshot, run_deterministic_verify
-        except ImportError:
-            from board_store import load_snapshot, run_deterministic_verify
-        ver = run_deterministic_verify(load_snapshot(con))
-        return {
-            "ok": True,
-            "suite": str(args.get("suite") or "drc_full"),
-            "verdict": "PASS" if ver.get("passed") else "FAIL",
-            "violations_count": len(ver.get("violations") or []),
-            "violations": ver.get("violations") or [],
-            "evidence_source": ver.get("engine") or "vd-offline-drc-v1",
-        }
-
-    if name == "hw_simulate":
-        try:
-            from .spice_synth import run_spice_simulation_pipeline
-        except ImportError:
-            from spice_synth import run_spice_simulation_pipeline
-        mode = str(args.get("mode") or "tran")
-        res = run_spice_simulation_pipeline(con, mode=mode)
-        return {"ok": bool(res.get("ok")), "evidence_source": "spice:behavioral_wasm", **res}
-
-    if name == "hw_layout":
-        if con is None:
-            return {"ok": False, "error": "HW-IR unavailable"}
-        try:
-            from .board_store import load_snapshot, run_deterministic_verify
-        except ImportError:
-            from board_store import load_snapshot, run_deterministic_verify
-        snap = load_snapshot(con)
-        ver = run_deterministic_verify(snap)
-        return {
-            "ok": True,
-            "mode": str(args.get("mode") or "inspect"),
-            "components_count": len(snap.get("components") or []),
-            "traces_count": len(snap.get("traces") or []),
-            "vias_count": len(snap.get("vias") or []),
-            "drc_passed": bool(ver.get("passed")),
-            "evidence_source": "hw_ir:layout",
-        }
-
-    if name == "hw_firmware":
-        if con is None:
-            return {"ok": False, "error": "HW-IR unavailable"}
-        try:
-            from .cosim_engine import generate_firmware_and_digital_twin
-        except ImportError:
-            from cosim_engine import generate_firmware_and_digital_twin
-        fw = generate_firmware_and_digital_twin(con=con)
-        return {"ok": True, "action": str(args.get("action") or "generate"), "evidence_source": "cosim:board_pins", **fw}
-
-    return {"ok": False, "error": f"Unknown MCP tool '{name}'"}
+        from mcp_protocol_2026 import dispatch_mcp_tool as _dispatch_2026  # type: ignore[no-redef]
+    return _dispatch_2026(name, args, con=con, principal=principal)
 
 
 def handle_mcp_jsonrpc(
