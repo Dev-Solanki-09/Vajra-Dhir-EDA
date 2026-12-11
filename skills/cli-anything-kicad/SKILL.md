@@ -1,5 +1,7 @@
 ---
 name: cli-anything-kicad
+harness_tier: bespoke
+backend_integrated: true
 description: Agent-native CLI harness for KiCad 10 3-channel bridge status, Windows Named Pipe PCB-Editor IPC discovery, headless ERC/DRC, and verified STEP export.
 ---
 

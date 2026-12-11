@@ -71,6 +71,8 @@ def list_harnesses(manifest_path: Optional[pathlib.Path] = None) -> Dict[str, An
             "project": proj,
             "console_script": f"cli-anything-{proj}",
             "installed": True,
+            "harness_tier": "bespoke",
+            "backend_integrated": True,
             "skill_path": str(_REPO_ROOT / "skills" / f"cli-anything-{proj}" / "SKILL.md"),
         }
         for proj in _INSTALLED_HARNESSES
@@ -79,6 +81,10 @@ def list_harnesses(manifest_path: Optional[pathlib.Path] = None) -> Dict[str, An
         "installed": installed,
         "convertible_count": len(targets),
         "convertible_targets": [str(t["name"]) for t in targets],
+        "scaffold_tier_metadata": {
+            "harness_tier": "scaffold",
+            "backend_integrated": False,
+        },
     }
 
 
@@ -187,6 +193,8 @@ def _render_generated_cli(raw_name: str, slug: str, entry: Dict[str, Any]) -> st
         "        payload = {\n"
         f"            'project': {raw_name!r},\n"
         f"            'slug': {slug!r},\n"
+        "            'harness_tier': 'scaffold',\n"
+        "            'backend_integrated': False,\n"
         f"            'domain': {domain!r},\n"
         f"            'tier': {tier!r},\n"
         f"            'integration_mode': {mode!r},\n"
@@ -207,6 +215,8 @@ def _render_generated_cli(raw_name: str, slug: str, entry: Dict[str, Any]) -> st
         f"        sync_state = sync_to_human_workstation(project={slug!r}, action='status')\n"
         "        payload = {\n"
         f"            'project': {raw_name!r},\n"
+        "            'harness_tier': 'scaffold',\n"
+        "            'backend_integrated': False,\n"
         f"            'panel': {panel!r},\n"
         "            'dry_run': dry_run,\n"
         "            'human_sync': sync_state,\n"
@@ -308,15 +318,20 @@ def convert_project_to_harness(
     skill_md = base_dir / "SKILL.md"
     skill_md.write_text(
         f"---\nname: cli-anything-{slug}\n"
-        f"description: Generated PEP-420 Click harness for {raw_name} ({domain}) with human workstation sync.\n---\n\n"
-        f"# `cli-anything-{slug}`\n\n"
-        f"Commands: `info`, `status`, `sync-ui`, `repl` (`{panel}`).\n",
+        "harness_tier: scaffold\n"
+        "backend_integrated: false\n"
+        f"description: Metadata scaffold PEP-420 Click wrapper for {raw_name} ({domain}); not a full backend tool integration.\n---\n\n"
+        f"# `cli-anything-{slug}` (Metadata Scaffold)\n\n"
+        "- **Harness Tier:** `scaffold` (`backend_integrated: false`)\n"
+        f"- **Commands:** `info`, `status`, `sync-ui`, `repl` (`{panel}`).\n",
         encoding="utf-8",
     )
 
     return {
         "project": raw_name,
         "slug": slug,
+        "harness_tier": "scaffold",
+        "backend_integrated": False,
         "domain": domain,
         "workstation_panel": panel,
         "package_dir": str(pkg_dir),

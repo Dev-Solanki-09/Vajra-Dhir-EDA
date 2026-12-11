@@ -64,3 +64,14 @@ def test_vajra_summary_decision_commit_and_undo(tmp_path: pathlib.Path) -> None:
     lock_payload = json.loads(lock_res.output)
     assert lock_payload["http_status"] == 423
     assert "KERNEL_LOCK_VIOLATION" in json.dumps(lock_payload)
+
+    # Regression test (3.2b): unauthenticated --actor human or VD_ACTOR_PRINCIPAL=human MUST clamp to agent -> 423
+    spoof_res = runner.invoke(
+        cli,
+        ["commit", "--db", str(db_path), "--base-rev", str(rev_now), "--actor", "human", "--ops-json", locked_ops, "--json"],
+        env={"VD_ACTOR_PRINCIPAL": "human", "VD_SESSION_TOKEN": "real-daemon-human-secret"},
+    )
+    assert spoof_res.exit_code != 0
+    spoof_payload = json.loads(spoof_res.output)
+    assert spoof_payload["http_status"] == 423
+    assert "KERNEL_LOCK_VIOLATION" in json.dumps(spoof_payload)

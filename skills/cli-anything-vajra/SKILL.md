@@ -1,5 +1,7 @@
 ---
 name: cli-anything-vajra
+harness_tier: bespoke
+backend_integrated: true
 description: Agent-native CLI harness for Vajra-Dhir HW-IR SQLite boards, single-writer broker transactions, undo/redo, design decisions, and artifact magic verification.
 ---
 

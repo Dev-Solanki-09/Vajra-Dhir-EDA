@@ -54,13 +54,15 @@ def summary_cmd(
 @click.option("--db", "db_path", required=True, type=click.Path(dir_okay=False))
 @click.option("--ops-json", default="[]")
 @click.option("--summary", default="cli-anything-vajra patch")
-@click.option("--actor", type=click.Choice(["agent", "human"]), default=None)
+@click.option("--actor", type=click.Choice(["agent", "human"]), default=None, help="Requested actor (clamped to agent unless --human-token verifies).")
+@click.option("--human-token", default=None, help="Daemon-issued human session token (required for human authority).")
 @common_cli_options
 def commit_cmd(
     db_path: str,
     ops_json: str,
     summary: str,
     actor: Optional[str],
+    human_token: Optional[str],
     json_out: bool,
     dry_run: bool,
     base_rev: Optional[int],
@@ -74,6 +76,7 @@ def commit_cmd(
         base_rev=base_rev,
         dry_run=dry_run,
         actor=actor,
+        human_token=human_token,
     )
     emit_preview_sidecar(preview_png, project="vajra", summary=res)
     _emit(res, json_out)

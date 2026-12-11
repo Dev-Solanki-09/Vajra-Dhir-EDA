@@ -1,5 +1,7 @@
 ---
 name: cli-anything-vault
+harness_tier: bespoke
+backend_integrated: true
 description: Agent-native CLI harness for Vajra-Dhir DuckDB Part Vault indexing, read-only part lookup, pin parity verification, and datasheet abs_max_mv electrical bounds.
 ---
 
