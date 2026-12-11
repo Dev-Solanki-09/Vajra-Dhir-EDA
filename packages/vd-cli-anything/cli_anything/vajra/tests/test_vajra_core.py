@@ -41,3 +41,26 @@ def test_vajra_summary_decision_commit_and_undo(tmp_path: pathlib.Path) -> None:
     )
     assert bad_commit.exit_code == 2
     assert json.loads(bad_commit.output)["error_code"] == "REVISION_CONFLICT"
+
+    # Human-locked entity cannot be mutated when agent commits (default actor=agent -> KERNEL_LOCK_VIOLATION 423)
+    import sqlite3
+    import broker as vd_broker
+
+    con = sqlite3.connect(str(db_path))
+    row = con.execute("SELECT refdes FROM components WHERE deleted = 0 LIMIT 1").fetchone()
+    assert row is not None
+    refdes = str(row[0])
+    with vd_broker.broker_tx(con, actor_kind="human", allow_lock_override=1):
+        con.execute("UPDATE components SET locked = 1 WHERE refdes = ?", (refdes,))
+    rev_now = int(con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()[0])
+    con.close()
+
+    locked_ops = json.dumps([{"op": "MOVE_COMPONENT", "refdes": refdes, "x_nm": 12_000_000, "y_nm": 3_000_000}])
+    lock_res = runner.invoke(
+        cli,
+        ["commit", "--db", str(db_path), "--base-rev", str(rev_now), "--ops-json", locked_ops, "--json"],
+    )
+    assert lock_res.exit_code != 0
+    lock_payload = json.loads(lock_res.output)
+    assert lock_payload["http_status"] == 423
+    assert "KERNEL_LOCK_VIOLATION" in json.dumps(lock_payload)

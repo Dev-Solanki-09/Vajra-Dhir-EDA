@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 from typing import Any, Dict, List, Optional
 
+from cli_anything.vd_common.human_bridge import sync_to_human_workstation
 from cli_anything.vd_common.vd_context_packer import pack_board_summary
 from cli_anything.vd_common.vd_harness_guard import VdGuardContext, ensure_backend_paths
 
@@ -13,6 +15,7 @@ ensure_backend_paths("packages/vd-daemon/src")
 
 import board_store  # noqa: E402
 import broker  # noqa: E402
+import propagator  # noqa: E402
 
 
 def _open_con(db_path: pathlib.Path):
@@ -90,24 +93,34 @@ def commit_board_ops(
     summary: str = "cli-anything-vajra patch",
     base_rev: Optional[int] = None,
     dry_run: bool = False,
+    actor: Optional[str] = None,
 ) -> Dict[str, Any]:
     target = pathlib.Path(db_path)
+    resolved_actor = (actor or os.environ.get("VD_ACTOR_PRINCIPAL", "agent")).strip().lower()
+    if resolved_actor not in {"agent", "human"}:
+        resolved_actor = "agent"
     with VdGuardContext(db_path=target, base_rev=base_rev, dry_run=dry_run, command_hint="cli-anything-vajra commit") as guard:
         if dry_run:
-            return {"applied": True, "dry_run": True, "rev_id": guard.current_rev, "ops_count": len(ops)}
+            return {"applied": True, "dry_run": True, "rev_id": guard.current_rev, "ops_count": len(ops), "actor": resolved_actor}
         con = _open_con(target)
         try:
             req: Dict[str, Any] = {
                 "origin_pane_id": "cli-anything-vajra",
-                "_auth_principal": "human",
-                "actor_kind": "human",
+                "_auth_principal": resolved_actor,
+                "actor_kind": resolved_actor,
                 "summary": summary,
                 "ops": ops,
             }
             if base_rev is not None:
                 req["base_rev"] = int(base_rev)
-            status_code, result = broker.commit_tx(con, req, proj_dir=target.parent)
+            status_code, result = propagator.commit_and_propagate(con, req, proj_dir=target.parent)
             result["http_status"] = status_code
+            if status_code == 200 and result.get("applied"):
+                result["human_sync"] = sync_to_human_workstation(
+                    project="vajra",
+                    action="tx_commit",
+                    payload={"rev_id": result.get("rev_id"), "summary": summary},
+                )
             return result
         finally:
             con.close()

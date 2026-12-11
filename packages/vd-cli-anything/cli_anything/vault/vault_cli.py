@@ -93,3 +93,7 @@ def repl_cmd() -> None:
     rc = run_repl(cli, prompt_text=build_repl_prompt(project="vault"))
     if rc != 0:
         raise click.exceptions.Exit(rc)
+
+
+if __name__ == "__main__":
+    cli()

@@ -8,6 +8,7 @@ from typing import Optional
 
 import click
 
+from cli_anything.vd_common.human_bridge import emit_preview_sidecar
 from cli_anything.vd_common.repl_skin import build_repl_prompt, common_cli_options, run_repl
 from cli_anything.vd_common.vd_harness_guard import VdGuardContext
 from cli_anything.vajra.core import board_session
@@ -53,17 +54,18 @@ def summary_cmd(
 @click.option("--db", "db_path", required=True, type=click.Path(dir_okay=False))
 @click.option("--ops-json", default="[]")
 @click.option("--summary", default="cli-anything-vajra patch")
+@click.option("--actor", type=click.Choice(["agent", "human"]), default=None)
 @common_cli_options
 def commit_cmd(
     db_path: str,
     ops_json: str,
     summary: str,
+    actor: Optional[str],
     json_out: bool,
     dry_run: bool,
     base_rev: Optional[int],
     preview_png: Optional[str],
 ) -> None:
-    _ = preview_png
     ops = json.loads(ops_json)
     res = board_session.commit_board_ops(
         pathlib.Path(db_path),
@@ -71,8 +73,12 @@ def commit_cmd(
         summary=summary,
         base_rev=base_rev,
         dry_run=dry_run,
+        actor=actor,
     )
+    emit_preview_sidecar(preview_png, project="vajra", summary=res)
     _emit(res, json_out)
+    if int(res.get("http_status", 200)) >= 400:
+        raise click.exceptions.Exit(1)
 
 
 @cli.command("undo")
@@ -145,3 +151,7 @@ def repl_cmd(db_path: Optional[str], dry_run: bool) -> None:
     rc = run_repl(cli, prompt_text=prompt)
     if rc != 0:
         raise click.exceptions.Exit(rc)
+
+
+if __name__ == "__main__":
+    cli()

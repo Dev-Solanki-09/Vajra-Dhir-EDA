@@ -62,6 +62,72 @@ def test_convert_project_to_harness_emits_pep420_click_skeleton(tmp_path: pathli
     cli_src = (out_pkg / "ngspice_cli.py").read_text(encoding="utf-8")
     assert "import click" in cli_src
     assert "argparse" not in cli_src
+    assert "sync-ui" in cli_src
+    assert "sync_to_human_workstation" in cli_src
+
+
+def test_convert_all_targets_and_on_demand_run_across_213_projects(tmp_path: pathlib.Path) -> None:
+    from cli_anything.vd_common.harness_factory import convert_all_targets, run_harness
+
+    batch = convert_all_targets(out_dir=tmp_path)
+    assert batch["converted_count"] == 213
+    assert "CLI-Anything" not in batch["converted_projects"]
+    assert not (tmp_path / "cli_anything" / "__init__.py").exists()
+
+    # Any of the 213 integrated projects can run agent-native + human-integrated on demand
+    res = run_harness("ngspice", ["info", "--json"], materialize_root=tmp_path)
+    assert res["returncode"] == 0, res
+    info = json.loads(res["stdout"])
+    assert info["project"] == "ngspice"
+    assert info["human_integration"]["loopback_url"].startswith("http://127.0.0.1:")
+
+
+def test_human_bridge_loopback_sync_and_offline_fallback() -> None:
+    import http.server
+    import threading
+    from cli_anything.vd_common.human_bridge import sync_to_human_workstation
+
+    received: list[dict] = []
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            received.append({"path": self.path, "body": body})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"ok":true,"synced":true}')
+
+        def log_message(self, format: str, *args: object) -> None:
+            _ = (format, args)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        res = sync_to_human_workstation(
+            project="ngspice",
+            action="run-tran",
+            payload={"rev_id": 5, "summary": "Buck transient"},
+            base_url=f"http://127.0.0.1:{port}",
+        )
+        assert res["synced"] is True
+        assert len(received) == 1
+        assert received[0]["path"] == "/api/v1/tx/preview"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    offline = sync_to_human_workstation(
+        project="ngspice",
+        action="run-tran",
+        payload={"rev_id": 5},
+        base_url="http://127.0.0.1:1",
+    )
+    assert offline["synced"] is False
+    assert offline["offline_standalone"] is True
 
 
 def test_run_harness_dispatches_installed_vajra_and_cli_preserves_compile(tmp_path: pathlib.Path) -> None:
