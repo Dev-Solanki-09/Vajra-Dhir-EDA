@@ -13,10 +13,26 @@ from typing import Any, Callable, Optional, Tuple
 import click
 
 
+def ensure_backend_paths(*rel_dirs: str) -> pathlib.Path:
+    """Resolve repo root and ensure specified backend source trees are importable."""
+    repo_root = pathlib.Path(__file__).resolve().parents[4]
+    ns_dir = str((repo_root / "packages" / "vd-cli-anything" / "cli_anything").resolve())
+    sys.path[:] = [p for p in sys.path if str(pathlib.Path(p or ".").resolve()) != ns_dir]
+    pkg_root = str((repo_root / "packages" / "vd-cli-anything").resolve())
+    if pkg_root not in sys.path:
+        sys.path.insert(0, pkg_root)
+    targets = rel_dirs or ("packages/vd-daemon/src", "packages/part-vault/src")
+    for rel in targets:
+        candidate = str((repo_root / rel).resolve())
+        if pathlib.Path(candidate).is_dir():
+            if candidate in sys.path:
+                sys.path.remove(candidate)
+            sys.path.insert(0, candidate)
+    return repo_root
+
+
 def _ensure_daemon_src_on_path() -> None:
-    daemon_src = pathlib.Path(__file__).resolve().parents[4] / "packages" / "vd-daemon" / "src"
-    if daemon_src.is_dir() and str(daemon_src) not in sys.path:
-        sys.path.insert(0, str(daemon_src))
+    ensure_backend_paths("packages/vd-daemon/src")
 
 
 def _get_daemon_primitives() -> Tuple[Callable[..., Tuple[bool, str]], Callable[..., None]]:
@@ -52,6 +68,12 @@ def _read_current_rev(con: sqlite3.Connection) -> int:
         str(row[0])
         for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     }
+    if "projects" in tables:
+        cols = [str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()]
+        if "rev_lamport" in cols:
+            row = con.execute("SELECT rev_lamport FROM projects LIMIT 1").fetchone()
+            if row is not None and row[0] is not None:
+                return int(row[0])
     if "hw_meta" in tables:
         row = con.execute("SELECT val FROM hw_meta WHERE key = 'rev_id'").fetchone()
         if row is not None:

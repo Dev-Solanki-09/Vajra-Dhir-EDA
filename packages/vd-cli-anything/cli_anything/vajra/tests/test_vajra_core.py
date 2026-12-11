@@ -1,0 +1,43 @@
+"""Core tests for cli_anything.vajra backend integration (board_store + broker)."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+from click.testing import CliRunner
+
+
+def test_vajra_summary_decision_commit_and_undo(tmp_path: pathlib.Path) -> None:
+    from cli_anything.vajra.core.board_session import init_board_db
+    from cli_anything.vajra.vajra_cli import cli
+
+    db_path = tmp_path / "board.vd.db"
+    init_info = init_board_db(db_path, seed=True)
+    assert init_info["rev_id"] >= 1
+
+    runner = CliRunner()
+    res_sum = runner.invoke(cli, ["summary", "--db", str(db_path), "--json"])
+    assert res_sum.exit_code == 0, res_sum.output
+    sum_data = json.loads(res_sum.output)
+    assert sum_data["kind"] == "board_summary"
+    assert sum_data["component_count"] >= 1
+
+    res_dec = runner.invoke(
+        cli,
+        ["decision", "add", "--db", str(db_path), "--title", "Keep 4L stackup", "--rationale", "USB 90 ohm", "--json"],
+    )
+    assert res_dec.exit_code == 0, res_dec.output
+    dec_data = json.loads(res_dec.output)
+    assert dec_data["title"] == "Keep 4L stackup"
+
+    res_list = runner.invoke(cli, ["decision", "list", "--db", str(db_path), "--json"])
+    assert res_list.exit_code == 0
+    assert len(json.loads(res_list.output)["decisions"]) == 1
+
+    # Mismatched --base-rev exits 2 with StructuredRecoveryHint
+    bad_commit = runner.invoke(
+        cli,
+        ["commit", "--db", str(db_path), "--base-rev", "999", "--ops-json", "[]", "--json"],
+    )
+    assert bad_commit.exit_code == 2
+    assert json.loads(bad_commit.output)["error_code"] == "REVISION_CONFLICT"

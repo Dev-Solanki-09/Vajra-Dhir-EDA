@@ -9,6 +9,11 @@ dependencies = [
     "prompt_toolkit>=3.0.50",
 ]
 
+[project.scripts]
+cli-anything-vajra = "cli_anything.vajra.vajra_cli:cli"
+cli-anything-vault = "cli_anything.vault.vault_cli:cli"
+cli-anything-kicad = "cli_anything.kicad.kicad_cli:cli"
+
 [build-system]
 requires = ["setuptools>=75.0"]
 build-backend = "setuptools.build_meta"
