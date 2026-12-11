@@ -72,6 +72,10 @@ def enforce_airgap(*, dlp_tier: Optional[str] = None) -> None:
     os.environ["POSTHOG_DISABLED"] = "1"
     os.environ["DO_NOT_TRACK"] = "1"
     os.environ["SENTRY_DSN"] = ""
+    os.environ["OTEL_TRACES_EXPORTER"] = "none"
+    os.environ["OTEL_METRICS_EXPORTER"] = "none"
+    os.environ["OTEL_LOGS_EXPORTER"] = "none"
+    os.environ["OTEL_SDK_DISABLED"] = "true"
 
     if not is_airgap_enforced(dlp_tier) or _AIRGAP_PATCHED:
         return

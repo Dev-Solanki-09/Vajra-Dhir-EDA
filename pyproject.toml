@@ -15,6 +15,11 @@ dependencies = [
     "pydantic>=2.10.0",
     "atopile>=0.3.0",
     "kikit>=1.6.0",
+    "mcp>=2.3.0,<3",
+    "click>=8.1.8",
+    "prompt_toolkit>=3.0.50",
+    "defusedxml>=0.7.1",
+    "httpx>=0.28.0",
 ]
 
 [project.optional-dependencies]
