@@ -1,13 +1,23 @@
-import * as readline from 'node:readline';
+/**
+ * packages/mcp-gateway/src/server.ts
+ *
+ * Narrowed MCP v2 Edge Router forwarding stdio/HTTP JSON-RPC strictly to
+ * Python `vd-daemon` `/mcp` (`mcp_protocol_2026.py`, protocol 2026-07-28).
+ * Zero duplicate protocol parser, zero hand-rolled initialize override.
+ */
 
-interface JsonRpcRequest {
+import * as readline from 'node:readline';
+import { createMcpHandler } from '@modelcontextprotocol/server';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+
+export interface JsonRpcRequest {
   jsonrpc: string;
   id?: string | number | null;
   method: string;
   params?: Record<string, unknown>;
 }
 
-interface JsonRpcResponse {
+export interface JsonRpcResponse {
   jsonrpc: '2.0';
   id?: string | number | null;
   result?: unknown;
@@ -18,22 +28,35 @@ interface JsonRpcResponse {
   };
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+function validateLoopbackDaemonUrl(rawUrl: string): string {
+  const normalized = rawUrl.replace(/\/+$/, '');
+  const parsed = new URL(normalized);
+  if (parsed.protocol !== 'http:' || parsed.username || parsed.password || !LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error(`NDA_AIRGAP_VIOLATION: Non-loopback daemon URL rejected: ${rawUrl}`);
+  }
+  return normalized;
+}
+
+export { createMcpHandler, toNodeHandler };
+
 export class EdaMcpServer {
-  private rl: readline.Interface;
+  private rl: readline.Interface | null = null;
   private daemonUrl: string;
   private daemonToken: string;
 
   constructor(daemonUrl?: string, daemonToken?: string) {
-    this.daemonUrl = (daemonUrl || process.env.VD_DAEMON_URL || 'http://127.0.0.1:41900').replace(/\/+$/, '');
+    this.daemonUrl = validateLoopbackDaemonUrl(daemonUrl || process.env.VD_DAEMON_URL || 'http://127.0.0.1:41900');
     this.daemonToken = daemonToken || process.env.VD_DAEMON_TOKEN || '';
+  }
+
+  public start(): void {
     this.rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
       terminal: false,
     });
-  }
-
-  public start(): void {
     this.rl.on('line', async (line: string) => {
       const trimmed = line.trim();
       if (!trimmed) return;
@@ -57,7 +80,7 @@ export class EdaMcpServer {
       }
     });
 
-    process.stderr.write(`Vajra-Dhīr EDA MCP v2 stdio->HTTP proxy ready (${this.daemonUrl}/api/v1/mcp/rpc).\n`);
+    process.stderr.write(`Vajra-Dhīr EDA MCP v2 edge router ready (${this.daemonUrl}/mcp).\n`);
   }
 
   public async handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | null> {
@@ -65,32 +88,21 @@ export class EdaMcpServer {
       return null;
     }
 
-    if (req.method === 'initialize') {
-      return {
-        jsonrpc: '2.0',
-        id: req.id,
-        result: {
-          protocolVersion: '2024-11-05',
-          capabilities: {
-            tools: { listChanged: true },
-          },
-          serverInfo: {
-            name: 'vajra-dhir-mcp-gateway',
-            version: '0.1.0',
-          },
-        },
-      };
-    }
-
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      'Mcp-Method': req.method,
     };
+    const toolName = req.params && typeof req.params.name === 'string' ? req.params.name : '';
+    if (toolName) {
+      headers['Mcp-Name'] = toolName;
+    }
     if (this.daemonToken) {
-      headers['Authorization'] = `Bearer ${this.daemonToken}`;
+      headers.Authorization = `Bearer ${this.daemonToken}`;
     }
 
     try {
-      const res = await fetch(`${this.daemonUrl}/api/v1/mcp/rpc`, {
+      const res = await fetch(`${this.daemonUrl}/mcp`, {
         method: 'POST',
         headers,
         body: JSON.stringify(req),
@@ -117,7 +129,7 @@ export class EdaMcpServer {
         id: req.id,
         error: {
           code: -32000,
-          message: `Failed to reach vd-daemon at ${this.daemonUrl}: ${err instanceof Error ? err.message : String(err)}`,
+          message: `Failed to reach vd-daemon at ${this.daemonUrl}/mcp: ${err instanceof Error ? err.message : String(err)}`,
         },
       };
     }

@@ -108,7 +108,8 @@ def test_mcp_gateway_server_ts_is_http_proxy_not_mock() -> None:
     src = (_ROOT / "packages" / "mcp-gateway" / "src" / "server.ts").read_text(encoding="utf-8")
     assert "patch-01" not in src
     assert "Execution via Wasmtime 51 gateway ready." not in src
-    assert "/api/v1/mcp/rpc" in src
+    assert "${this.daemonUrl}/mcp" in src
+    assert "Mcp-Method" in src and "Mcp-Name" in src
 
 
 def test_unified_plugin_schema_validates_both_formats() -> None:
