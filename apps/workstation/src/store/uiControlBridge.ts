@@ -50,12 +50,28 @@ export function startUiControlBridge(): void {
       };
     } else if (req.method === 'ui_capture_viewport') {
       const st = useDesignStore.getState();
+      const maxWidthPx = Math.min(1280, Math.max(64, Number(params.maxWidthPx ?? 1280)));
+      const scale = window.innerWidth > maxWidthPx ? maxWidthPx / window.innerWidth : 1;
+      const vw = Math.min(1280, Math.round(window.innerWidth * scale));
+      const vh = Math.round(window.innerHeight * scale);
+      let pngDataUrl: string | null = null;
+      const canvasEl = document.querySelector('canvas');
+      if (canvasEl instanceof HTMLCanvasElement) {
+        try {
+          pngDataUrl = canvasEl.toDataURL('image/png');
+        } catch {
+          pngDataUrl = null;
+        }
+      }
       result = {
         ok: true,
         workspace: uiCallbacks?.getWorkspace() ?? 'pcb_layout',
         revId: st.revId,
-        viewportWidth: Math.min(1280, window.innerWidth),
-        viewportHeight: Math.min(720, window.innerHeight),
+        viewportWidth: vw,
+        viewportHeight: vh,
+        maxWidthPx,
+        mimeType: 'image/png',
+        pngDataUrl,
       };
     } else if (req.method === 'ui_execute_command') {
       const cmdId = String(params.commandId ?? '');

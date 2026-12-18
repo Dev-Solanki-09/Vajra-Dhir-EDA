@@ -275,6 +275,7 @@ export const WorkstationShell: React.FC<{
       id: panelId,
       component: spec.component,
       title: spec.title,
+      renderer: spec.renderer,
       position: center ? { referencePanel: center, direction: 'within' } : undefined,
     });
     created.api.setActive();

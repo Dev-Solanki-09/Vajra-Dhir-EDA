@@ -657,6 +657,48 @@ def build_mcp_server(
     tasks_ext = Tasks2026Extension(con=con, principal_id=principal_id, lock_path=lock_path)
     sub_bus = InMemorySubscriptionBus()
 
+    # Register all 5 built-in ui://vajra/* single-file MCP Apps BEFORE MCPServer() snapshots extension.resources()
+    import base64
+    import hashlib
+
+    for uri, name, title, desc in (
+        ("ui://vajra/violet-ghost-diff", "violet-ghost-diff", "Violet Ghost Diff", "Human approval diff for locked=1 mutations."),
+        ("ui://vajra/bode-and-waveform", "bode-and-waveform", "Bode & Waveform", "SMPS phase/gain margin and waveform viewer."),
+        ("ui://vajra/hotspot-inspector", "hotspot-inspector", "Hotspot Inspector", "Thermal hotspot and via density inspector."),
+        ("ui://vajra/bom-tradeoff-picker", "bom-tradeoff-picker", "BOM Tradeoff Picker", "Multi-currency alternate MPN selector."),
+        ("ui://vajra/tradeoff-matrix", "tradeoff-matrix", "Tradeoff Matrix", "Pareto front cost/thermal/area matrix."),
+    ):
+        script_body = f"window.__VD_MCP_APP__={json.dumps({'uri': uri, 'name': name, 'title': title})};"
+        style_body = "body{margin:0;background:#0b0c10;color:#e2e8f0;font-family:monospace;padding:12px}"
+        s_hash = "'sha256-" + base64.b64encode(hashlib.sha256(script_body.encode("utf-8")).digest()).decode("ascii") + "'"
+        c_hash = "'sha256-" + base64.b64encode(hashlib.sha256(style_body.encode("utf-8")).digest()).decode("ascii") + "'"
+        csp_hdr = f"connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; script-src {s_hash}; style-src {c_hash}"
+        html_doc = (
+            f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            f"<meta http-equiv='Content-Security-Policy' content=\"{csp_hdr}\">"
+            f"<title>{title}</title><style>{style_body}</style></head>"
+            f"<body><main id='app' data-uri='{uri}'><h1>{title}</h1><p>{desc}</p></main>"
+            f"<script>{script_body}</script></body></html>"
+        )
+        apps.add_html_resource(
+            uri,
+            html_doc,
+            name=name,
+            title=title,
+            description=desc,
+            csp=ResourceCsp(connect_domains=[], resource_domains=[], frame_domains=[], base_uri_domains=[]),
+        )
+
+    # Attach any dynamic plugin ui:// resources BEFORE MCPServer snapshots extensions
+    scan_plugins()
+    for ui_res in get_plugin_ui_resources():
+        apps.add_html_resource(
+            ui_res["uri"],
+            ui_res["html"],
+            name=ui_res.get("name"),
+            csp=ResourceCsp(connect_domains=[], resource_domains=[], frame_domains=[], base_uri_domains=[]),
+        )
+
     server = MCPServer(
         "vajra-dhir-eda",
         version="2.0.0",
@@ -700,16 +742,6 @@ def build_mcp_server(
         ("signoff_gate8", "Prepare Gate 8 human cryptographic sign-off dossier."),
     ):
         server.prompt(name=prompt_name, description=desc)(_make_prompt_fn(prompt_name, desc))
-
-    # Attach any dynamic plugin ui:// resources
-    scan_plugins()
-    for ui_res in get_plugin_ui_resources():
-        apps.add_html_resource(
-            ui_res["uri"],
-            ui_res["html"],
-            name=ui_res.get("name"),
-            csp=ResourceCsp(connect_domains=[], resource_domains=[]),
-        )
 
     return server
 

@@ -558,6 +558,19 @@ const DockSchematic2DPanel: React.FC<IDockviewPanelProps> = () => (
   </PanelErrorBoundary>
 );
 
+const DockMcpAppPanel: React.FC<IDockviewPanelProps> = () => (
+  <PanelErrorBoundary panelTitle="MCP App">
+    <div
+      data-testid="mcp-app-dock-panel"
+      style={{ padding: 6, height: '100%', backgroundColor: 'var(--vd-bg-canvas)', color: 'var(--vd-text-primary)', overflowY: 'auto' }}
+    >
+      <div className="vd-metric" style={{ fontSize: 11, color: 'var(--vd-text-secondary)' }}>
+        Sandboxed MCP App host (`text/html;profile=mcp-app`, `connect-src 'none'`).
+      </div>
+    </div>
+  </PanelErrorBoundary>
+);
+
 export const DOCK_COMPONENTS = {
   viewport: ViewportPanel,
   pcb2d: DockPcb2DPanel,
@@ -576,9 +589,10 @@ export const DOCK_COMPONENTS = {
   reportPreview: DockReportPreviewPanel,
   explorer: ExplorerPanel,
   inspector: InspectorPanel,
+  mcpAppPanel: DockMcpAppPanel,
 };
 
-export const PANEL_CATALOG: Record<string, { component: keyof typeof DOCK_COMPONENTS; title: string }> = {
+export const PANEL_CATALOG: Record<string, { component: keyof typeof DOCK_COMPONENTS; title: string; renderer?: 'onlyWhenVisible' | 'always' }> = {
   viewport_panel: { component: 'viewport', title: 'Workspace' },
   pcb2d_panel: { component: 'pcb2d', title: 'PCB 2D' },
   schematic2d_panel: { component: 'schematic2d', title: 'Schematic 2D' },
@@ -592,4 +606,5 @@ export const PANEL_CATALOG: Record<string, { component: keyof typeof DOCK_COMPON
   gerber_panel: { component: 'gerberInspector', title: 'Gerber Inspector' },
   fab_release_panel: { component: 'fabRelease', title: 'Fab Release' },
   report_preview_panel: { component: 'reportPreview', title: 'Dossier' },
+  mcp_app_panel: { component: 'mcpAppPanel', title: 'MCP App', renderer: 'always' },
 };
