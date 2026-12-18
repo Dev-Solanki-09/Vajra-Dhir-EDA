@@ -1,0 +1,45 @@
+{
+  "id": "trace-impedance-calc",
+  "name": "Trace Impedance Calculator",
+  "version": "1.0.0",
+  "description": "Isolated IPC-2141 microstrip characteristic impedance (Z0) calculator.",
+  "license_spdx": "AGPL-3.0-only",
+  "target_ring": "ring-3",
+  "runtime": "python-worker",
+  "entrypoint": "worker.py",
+  "capabilities": ["calc.pure", "hw.inspect", "command.register"],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 5000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.trace_impedance.calc",
+        "label": "Plugin: Trace Impedance Calculator"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_trace_impedance_calc",
+        "description": "Compute IPC-2141 microstrip Z0 impedance (Ohm) from trace width, dielectric height, and Er.",
+        "required_capability": "calc.pure",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "trace_width_mm": { "type": "number" },
+            "dielectric_h_mm": { "type": "number" },
+            "copper_t_mm": { "type": "number" },
+            "er": { "type": "number" }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "Trace Impedance Calc"
+      }
+    ]
+  }
+}

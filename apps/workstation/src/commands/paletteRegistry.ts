@@ -52,6 +52,8 @@ export const BACKEND_38_MODULE_COMMANDS: BackendModuleCommand[] = [
   { id: 'mod.spice_synth', module: 'spice_synth', label: 'SPICE: Transient Simulation', endpoint: '/api/v1/sim/tran', method: 'POST' },
 ];
 
+import { globalPluginRegistry } from '../plugins/PluginRegistry';
+
 export const FOREIGN_IMPORT_PALETTE_COMMAND: BackendModuleCommand = {
   id: 'ext.universal_import',
   module: 'universal_import',
@@ -59,3 +61,13 @@ export const FOREIGN_IMPORT_PALETTE_COMMAND: BackendModuleCommand = {
   endpoint: '/api/v1/import/foreign',
   method: 'POST',
 };
+
+export function getDynamicPluginPaletteCommands(): BackendModuleCommand[] {
+  return globalPluginRegistry.getCommands().map((cmd) => ({
+    id: cmd.id,
+    module: 'plugin',
+    label: cmd.label,
+    endpoint: cmd.endpoint ?? '/api/v1/plugins',
+    method: cmd.method ?? 'POST',
+  }));
+}

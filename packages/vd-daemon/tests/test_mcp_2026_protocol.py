@@ -346,3 +346,36 @@ def test_vd_mcp_print_config_and_stateless_http_app(tmp_path: pathlib.Path) -> N
         assert '"mcp"' in main_rs and "print-config" in main_rs
     finally:
         con.close()
+
+
+def test_plugin_host_hot_unload_notifications_and_two_reference_plugins() -> None:
+    import plugin_host
+
+    notifications: list[str] = []
+    plugin_host.register_tools_changed_listener(lambda: notifications.append("notifications/tools/list_changed"))
+
+    calc_dir = _REPO_ROOT / "plugins" / "trace-impedance-calc"
+    bom_dir = _REPO_ROOT / "plugins" / "bom-cost-auditor"
+    assert (calc_dir / "vd-plugin.json").is_file()
+    assert (bom_dir / "vd-plugin.json").is_file()
+
+    rec_calc = plugin_host.load_plugin_dir(calc_dir)
+    assert rec_calc["id"] == "trace-impedance-calc"
+    assert "calc.pure" in rec_calc["granted_capabilities"]
+    assert "net.egress" not in rec_calc["granted_capabilities"]
+
+    calc_out = plugin_host.invoke_plugin_tool(
+        "plugin_trace_impedance_calc",
+        {"trace_width_mm": 0.28, "dielectric_h_mm": 0.15, "er": 4.2},
+    )
+    assert calc_out is not None and calc_out["ok"] is True
+    assert 35.0 <= float(calc_out["z0_ohm"]) <= 65.0
+
+    rec_bom = plugin_host.load_plugin_dir(bom_dir)
+    assert rec_bom["id"] == "bom-cost-auditor"
+    assert notifications.count("notifications/tools/list_changed") >= 2
+
+    assert plugin_host.unload_plugin("trace-impedance-calc") is True
+    assert plugin_host.unload_plugin("bom-cost-auditor") is True
+    assert plugin_host.unload_plugin("does-not-exist") is False
+    assert plugin_host.invoke_plugin_tool("plugin_trace_impedance_calc", {}) is None

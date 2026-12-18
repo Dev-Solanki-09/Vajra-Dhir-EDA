@@ -11,3 +11,26 @@ pub use runner::{
     DEFAULT_FUEL_UNITS, DEFAULT_MAX_MEMORY_BYTES, DEFAULT_MAX_OUTPUT_BYTES,
     DEFAULT_TIMEOUT_MS,
 };
+
+/// Compute effective capability grant: `requested ∩ policy_granted`.
+pub fn intersect_capabilities(requested: &[&str], policy_granted: &[&str]) -> Vec<String> {
+    requested
+        .iter()
+        .filter(|cap| policy_granted.contains(cap))
+        .map(|cap| (*cap).to_string())
+        .collect()
+}
+
+#[cfg(test)]
+mod cap_tests {
+    use super::*;
+
+    #[test]
+    fn test_intersect_capabilities_drops_ungranted() {
+        let granted = intersect_capabilities(
+            &["calc.pure", "hw.inspect", "net.egress"],
+            &["calc.pure", "hw.inspect", "ui.panel"],
+        );
+        assert_eq!(granted, vec!["calc.pure".to_string(), "hw.inspect".to_string()]);
+    }
+}
