@@ -1,5 +1,7 @@
 # Phase 3 Fresh-Session Handoff Plan (`0B → 3.4C`)
 
+> **HISTORICAL / SUPERSEDED:** `0B`–`3.4B` are DONE. Active authority is [ARCHITECTURE_LOCK.md](../../../ARCHITECTURE_LOCK.md) and [2026-12-20-master-plan-v0.0.9.md](2026-12-20-master-plan-v0.0.9.md).
+
 **Date:** 2026-12-10  
 **Branch:** `feat/v0.0.9-frontier`  
 **Base Commit (Gate 2.5 Verified):** `0a7890c` (`chore(gate-2.5): portable MSVC/KiCad runner, cross-OS kicad discovery, cargo tests & vd-hid`)  

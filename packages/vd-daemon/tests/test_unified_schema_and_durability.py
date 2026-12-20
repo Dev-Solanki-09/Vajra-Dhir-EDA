@@ -16,7 +16,7 @@ if str(_DAEMON_SRC) not in sys.path:
 import board_store  # noqa: E402
 import db_queries  # noqa: E402
 import fab_pack_engine  # noqa: E402
-import sync_propagator  # noqa: E402
+import broker  # noqa: E402
 
 
 def test_unified_schema_migrations_and_fk_indexes(tmp_path: pathlib.Path) -> None:
@@ -83,7 +83,7 @@ def test_fab_bundle_survives_ram_wipe_and_checks_gate_preconditions(
 
 
 def test_single_sqlite_undo_redo_survives_without_ram_stack(tmp_path: pathlib.Path) -> None:
-    assert not hasattr(sync_propagator, "_UNDO_STACK")
+    assert not hasattr(broker, "_UNDO_STACK")
     db_path = tmp_path / "undo.vd.db"
     con = board_store.init_db(db_path)
     try:
@@ -92,7 +92,7 @@ def test_single_sqlite_undo_redo_survives_without_ram_stack(tmp_path: pathlib.Pa
         assert row is not None
         cid, orig_x, orig_y = str(row[0]), int(row[1]), int(row[2])
 
-        st, _ = sync_propagator.commit_tx(
+        st, _ = broker.commit_tx(
             con,
             {
                 "_auth_principal": "human",
@@ -101,12 +101,12 @@ def test_single_sqlite_undo_redo_survives_without_ram_stack(tmp_path: pathlib.Pa
             },
         )
         assert st == 200
-        st_u, _ = sync_propagator.undo_or_redo_tx(con, redo=False)
+        st_u, _ = broker.undo_or_redo_tx(con, redo=False)
         assert st_u == 200
         x_after_undo = int(con.execute("SELECT x_nm FROM components WHERE id = ?", (cid,)).fetchone()[0])
         assert x_after_undo == orig_x
 
-        st_r, _ = sync_propagator.undo_or_redo_tx(con, redo=True)
+        st_r, _ = broker.undo_or_redo_tx(con, redo=True)
         assert st_r == 200
         x_after_redo = int(con.execute("SELECT x_nm FROM components WHERE id = ?", (cid,)).fetchone()[0])
         assert x_after_redo == orig_x + 2_000_000

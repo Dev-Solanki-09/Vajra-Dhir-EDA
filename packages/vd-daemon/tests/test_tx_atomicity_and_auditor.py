@@ -19,7 +19,7 @@ _DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
 if str(_DAEMON_SRC) not in sys.path:
     sys.path.insert(0, str(_DAEMON_SRC))
 
-import db_tx  # noqa: E402
+import broker  # noqa: E402
 import independent_auditor  # noqa: E402
 from board_store import init_db  # noqa: E402
 
@@ -62,7 +62,7 @@ def test_reset_actor_ctx_rolls_back_dirty_transaction(tmp_path: pathlib.Path) ->
         con.execute("BEGIN IMMEDIATE")
         con.execute("UPDATE projects SET rev_lamport = 99 WHERE id = 'p1'")
         assert con.in_transaction
-        db_tx.reset_actor_ctx(con)
+        broker.reset_actor_ctx(con)
         row = con.execute("SELECT rev_lamport FROM projects WHERE id = 'p1'").fetchone()
         assert int(row[0]) == 1
     finally:

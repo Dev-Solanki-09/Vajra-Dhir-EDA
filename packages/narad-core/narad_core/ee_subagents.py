@@ -33,13 +33,13 @@ def run_6_ee_subagents(
     con: Optional[sqlite3.Connection],
     goal: str = "Verify hardware design",
 ) -> Dict[str, Any]:
-    import mcp_live_server
+    import mcp_protocol_2026
 
     agent_results: List[Dict[str, Any]] = []
     for name, role, verb, desc in EE_SUBAGENT_SPECS:
         def _run_one(r: str, t: str, _v: str = verb, _n: str = name) -> Dict[str, Any]:
             # ADR-005: Narad-Auditor runs strictly isolated read-only verification without shared scratchpad
-            res = mcp_live_server.dispatch_mcp_tool(
+            res = mcp_protocol_2026.dispatch_mcp_tool(
                 _v,
                 {"agent_role": r, "isolated_auditor": _n == "Narad-Auditor"},
                 con=con,

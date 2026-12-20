@@ -14,7 +14,7 @@ if str(_DAEMON_SRC) not in sys.path:
 
 import acp_broker  # noqa: E402
 import calc_routes  # noqa: E402
-import mcp_live_server  # noqa: E402
+import mcp_protocol_2026  # noqa: E402
 import x3_routes  # noqa: E402
 import x4_routes  # noqa: E402
 
@@ -53,7 +53,7 @@ def test_stubbed_mcp_verbs_fail_closed_501() -> None:
         "hw_firmware": "firmware_agent",
     }
     for verb, role in role_map.items():
-        res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": role}, con=None)
+        res = mcp_protocol_2026.dispatch_mcp_tool(verb, {"agent_role": role}, con=None)
         assert res.get("error_code") not in ("NOT_IMPLEMENTED", "AGENT_CAPABILITY_DENIED")
 
 

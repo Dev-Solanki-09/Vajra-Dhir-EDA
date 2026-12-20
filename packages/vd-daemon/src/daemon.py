@@ -21,7 +21,7 @@ import time
 import urllib.parse
 
 try:
-    from .db_tx import DB_LOCK, reset_actor_ctx
+    from .broker import DB_LOCK, reset_actor_ctx
     from .auth_middleware import (
         check_request_security,
         get_session_token as _get_session_token,
@@ -63,7 +63,7 @@ try:
     )
     from .ws_framing import handle_ws_sync_upgrade
 except ImportError:
-    from db_tx import DB_LOCK, reset_actor_ctx
+    from broker import DB_LOCK, reset_actor_ctx
     from auth_middleware import (
         check_request_security,
         get_session_token as _get_session_token,

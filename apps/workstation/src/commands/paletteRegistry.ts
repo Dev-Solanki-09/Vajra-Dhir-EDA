@@ -52,7 +52,7 @@ export const BACKEND_38_MODULE_COMMANDS: BackendModuleCommand[] = [
   { id: 'mod.spice_synth', module: 'spice_synth', label: 'SPICE: Transient Simulation', endpoint: '/api/v1/sim/tran', method: 'POST' },
 ];
 
-import { globalPluginRegistry } from '../plugins/PluginRegistry';
+import { globalPluginRegistry } from '../plugins/PluginRegistry.ts';
 
 export const FOREIGN_IMPORT_PALETTE_COMMAND: BackendModuleCommand = {
   id: 'ext.universal_import',

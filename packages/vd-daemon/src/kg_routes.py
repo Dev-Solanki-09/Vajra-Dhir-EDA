@@ -298,9 +298,9 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
             _send_json(handler, 500, {"error": "DB_UNAVAILABLE"})
             return True
         try:
-            from .sync_propagator import commit_tx
+            from .broker import commit_tx
         except ImportError:
-            from sync_propagator import commit_tx
+            from broker import commit_tx  # type: ignore[no-redef]
         base_x_nm = int(round(float(req.get("x_mm", 25.0)) * 1_000_000))
         base_y_nm = int(round(float(req.get("y_mm", 20.0)) * 1_000_000))
         existing = {str(r[0]) for r in con.execute("SELECT refdes FROM components WHERE COALESCE(deleted,0)=0").fetchall()}
@@ -397,9 +397,9 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
             # Materialize directly through canonical HW-IR TX_COMMIT -> syncs SQLite, .kicad_pcb, .kicad_sch, 3D & BOM!
             if con is not None:
                 try:
-                    from .sync_propagator import commit_tx
+                    from .broker import commit_tx
                 except ImportError:
-                    from sync_propagator import commit_tx
+                    from broker import commit_tx  # type: ignore[no-redef]
                 pins_spec = [
                     {"number": str(p.get("pin") or i + 1), "name": str(p.get("name") or p.get("pin") or i + 1), "type": str(p.get("type") or "passive")}
                     for i, p in enumerate(part.get("pins") or [])

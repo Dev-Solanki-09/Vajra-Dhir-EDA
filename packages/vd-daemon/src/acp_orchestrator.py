@@ -346,8 +346,8 @@ def rewind_dual_checkpoint(con: sqlite3.Connection, checkpoint_id: Optional[str]
     proj_dir = pathlib.Path(snap["project_dir"])
     for rel, content in snap["files"].items():
         write_text_atomic(proj_dir / rel, content)
-    from db_tx import sqlite_tx
-    with sqlite_tx(con, actor_kind="human", allow_lock_override=1):
+    from broker import broker_tx
+    with broker_tx(con, actor_kind="human", allow_lock_override=1):
         cur = con.cursor()
         for c in snap["components"]:
             cur.execute(

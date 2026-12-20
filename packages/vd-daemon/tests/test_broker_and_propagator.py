@@ -369,3 +369,49 @@ def test_propagator_multiplexed_ws_session_rpc_and_kicad_named_pipe_discovery(mo
         s_cli.close()
         s_srv.close()
 
+
+def test_facade_deleted_and_phase3_hygiene() -> None:
+    """Task 3.4C exit gate: temporary strangler-fig facades deleted & zero legacy refs remain."""
+    import re
+
+    repo_root = pathlib.Path(__file__).resolve().parents[3]
+    daemon_src = repo_root / "packages" / "vd-daemon" / "src"
+
+    for facade in ("db_tx.py", "sync_propagator.py", "mcp_live_server.py"):
+        assert not (daemon_src / facade).exists(), f"Strangler-fig facade must be deleted: {facade}"
+
+    import_re = re.compile(
+        r"(?m)^\s*(?:from\s+\.?(?:db_tx|sync_propagator|mcp_live_server)\s+import|"
+        r"import\s+(?:db_tx|sync_propagator|mcp_live_server)\b)"
+    )
+    offenders: list[str] = []
+    for base in (repo_root / "packages", repo_root / "scripts"):
+        if not base.is_dir():
+            continue
+        for py in base.rglob("*.py"):
+            if "__pycache__" in py.parts or ".venv" in py.parts:
+                continue
+            txt = py.read_text(encoding="utf-8", errors="replace")
+            if import_re.search(txt):
+                offenders.append(str(py.relative_to(repo_root)))
+    assert not offenders, f"Deleted facade imports still remain: {offenders}"
+
+    # Zero @modelcontextprotocol/sdk v1 in any package.json
+    sdk_v1_hits: list[str] = []
+    for pkg_json in [repo_root / "package.json", *repo_root.glob("apps/*/package.json"), *repo_root.glob("packages/*/package.json")]:
+        if pkg_json.is_file() and '"@modelcontextprotocol/sdk"' in pkg_json.read_text(encoding="utf-8", errors="replace"):
+            sdk_v1_hits.append(str(pkg_json.relative_to(repo_root)))
+    assert not sdk_v1_hits, f"Legacy @modelcontextprotocol/sdk v1 found in: {sdk_v1_hits}"
+
+    # Zero deprecated SEP-2577 or forbidden tasks/list|tasks/result MethodBindings in mcp_protocol_2026.py
+    mcp_txt = (daemon_src / "mcp_protocol_2026.py").read_text(encoding="utf-8")
+    for forbidden in (
+        'MethodBinding("sampling/createMessage"',
+        'MethodBinding("roots/list"',
+        'MethodBinding("logging/setLevel"',
+        'MethodBinding("tasks/list"',
+        'MethodBinding("tasks/result"',
+    ):
+        assert forbidden not in mcp_txt, f"Forbidden MCP binding found: {forbidden}"
+
+

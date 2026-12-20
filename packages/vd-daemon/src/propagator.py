@@ -349,6 +349,116 @@ def handle_tx_get(handler: Any, path: str, full_path: str = "", con: Optional[sq
     return False
 
 
+def _compute_bom_cost(con: sqlite3.Connection, entities: List[Dict[str, Any]]) -> tuple[float, int]:
+    total = 0.0
+    unpriced = 0
+    price_map: Dict[str, float] = {}
+    try:
+        for cid, pjson in con.execute("SELECT id, params_json FROM components WHERE COALESCE(deleted, 0) = 0").fetchall():
+            try:
+                p = json.loads(pjson or "{}")
+                if isinstance(p, dict) and p.get("unit_cost_usd") is not None:
+                    price_map[str(cid)] = float(p["unit_cost_usd"])
+            except Exception:
+                pass
+    except sqlite3.Error:
+        pass
+    for e in entities:
+        cid = str(e.get("id") or "")
+        cost = price_map.get(cid)
+        if cost is not None:
+            total += float(cost)
+        else:
+            unpriced += 1
+    return round(total, 2), unpriced
+
+
+def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = False) -> Dict[str, Any]:
+    lam_row = con.execute("SELECT id, name, rev_lamport FROM projects LIMIT 1").fetchone()
+    proj_name = str(lam_row[1]) if lam_row else "untitled"
+    rev_id = int(lam_row[2]) if lam_row else 1
+    entities = _current_entities(con)
+    total_usd, unpriced_count = _compute_bom_cost(con, entities)
+    try:
+        undo_depth = int(con.execute("SELECT COUNT(*) FROM hardware_patches WHERE undone = 0").fetchone()[0])
+        redo_depth = int(con.execute("SELECT COUNT(*) FROM hardware_patches WHERE undone = 1").fetchone()[0])
+    except sqlite3.Error:
+        undo_depth, redo_depth = 0, 0
+    out: Dict[str, Any] = {
+        "project_name": proj_name,
+        "rev_id": rev_id,
+        "entities": entities,
+        "bom_summary": {
+            "component_count": len(entities),
+            "unique_values": len({e["value"] for e in entities}),
+            "total_usd": total_usd,
+            "unpriced_count": unpriced_count,
+        },
+        "stage_freshness": dict(_STAGE_FRESHNESS),
+        "undo_depth": undo_depth,
+        "redo_depth": redo_depth,
+    }
+    if include_geometry:
+        try:
+            from .board_store import board_bbox_nm
+        except ImportError:
+            from board_store import board_bbox_nm  # type: ignore[no-redef]
+        board_meta = {"width_nm": 80_000_000, "height_nm": 50_000_000, "thickness_nm": 1_600_000, "layer_count": 4}
+        nets: List[Dict[str, Any]] = []
+        traces: List[Dict[str, Any]] = []
+        vias: List[Dict[str, Any]] = []
+        pins: List[Dict[str, Any]] = []
+        try:
+            brow = con.execute("SELECT outline_polygon_nm, thickness_nm, layer_count FROM boards WHERE COALESCE(deleted, 0) = 0 LIMIT 1").fetchone()
+            if brow:
+                bw, bh = board_bbox_nm(brow[0])
+                board_meta = {"width_nm": bw, "height_nm": bh, "thickness_nm": int(brow[1]), "layer_count": int(brow[2])}
+            for r in con.execute("SELECT id, name, signal_role, nominal_voltage_v, locked FROM nets ORDER BY name").fetchall():
+                nets.append({"id": str(r[0]), "name": str(r[1]), "role": str(r[2]), "voltage_v": float(r[3] or 0.0), "locked": bool(r[4])})
+            for r in con.execute("SELECT t.id, n.name, t.layer_name, t.x1_nm, t.y1_nm, t.x2_nm, t.y2_nm, t.width_nm, t.locked FROM traces t LEFT JOIN nets n ON n.id = t.net_id WHERE COALESCE(t.deleted, 0) = 0").fetchall():
+                traces.append({"id": str(r[0]), "net": str(r[1] or ""), "layer": str(r[2]), "x1_nm": int(r[3]), "y1_nm": int(r[4]), "x2_nm": int(r[5]), "y2_nm": int(r[6]), "width_nm": int(r[7]), "locked": bool(r[8])})
+            for r in con.execute("SELECT v.id, n.name, v.x_nm, v.y_nm, v.drill_nm, v.diameter_nm, v.start_layer, v.end_layer, v.locked FROM vias v LEFT JOIN nets n ON n.id = v.net_id WHERE COALESCE(v.deleted, 0) = 0").fetchall():
+                vias.append({"id": str(r[0]), "net": str(r[1] or ""), "x_nm": int(r[2]), "y_nm": int(r[3]), "drill_nm": int(r[4]), "diameter_nm": int(r[5]), "start_layer": str(r[6]), "end_layer": str(r[7]), "locked": bool(r[8])})
+            for r in con.execute("SELECT cp.id, c.refdes, cp.pin_number, cp.pin_name, cp.elec_type, COALESCE(n.name, '') FROM component_pins cp JOIN components c ON c.id = cp.component_id LEFT JOIN pin_net_bindings pnb ON pnb.pin_id = cp.id LEFT JOIN nets n ON n.id = pnb.net_id").fetchall():
+                pins.append({"id": str(r[0]), "refdes": str(r[1]), "pin_number": str(r[2]), "pin_name": str(r[3]), "elec_type": str(r[4]), "net": str(r[5])})
+        except Exception:
+            pass
+        out.update({"board": board_meta, "nets": nets, "traces": traces, "vias": vias, "pins": pins})
+    return out
+
+
+def preview_tx_impact(con: sqlite3.Connection, req: Dict[str, Any]) -> Dict[str, Any]:
+    """Dry-run blast-radius analyzer for 2-Tier sync (zero DB mutations)."""
+    ops = list(req.get("ops") or [])
+    locked_conflicts: List[str] = []
+    affected_entities: List[str] = []
+    geom_impact = False
+    elec_impact = False
+    for op in ops:
+        tag = str(op.get("op") or "")
+        key = str(op.get("component_id") or op.get("refdes") or "")
+        if key:
+            row = con.execute("SELECT refdes, locked FROM components WHERE id = ? OR refdes = ? LIMIT 1", (key, key)).fetchone()
+            if row:
+                affected_entities.append(str(row[0]))
+                if int(row[1]) == 1 and tag in ("MOVE_COMPONENT", "ROTATE_COMPONENT", "DELETE_COMPONENT", "SET_VALUE"):
+                    locked_conflicts.append(str(row[0]))
+        if tag in ("MOVE_COMPONENT", "ROTATE_COMPONENT"):
+            geom_impact = True
+        else:
+            elec_impact = True
+    return {
+        "dry_run": True,
+        "ops_count": len(ops),
+        "affected_entities": sorted(set(affected_entities)),
+        "locked_conflicts": sorted(set(locked_conflicts)),
+        "would_block": len(locked_conflicts) > 0,
+        "stale_stages_predicted": (
+            ["P12_ROUTER", "P13_PI", "P14_THERMAL", "P15_GERBER", "P16_FAB", "P17_DOSSIER"] if geom_impact else []
+        ) + (["P7_BOM", "P9_EE", "P10_SPICE", "P11_COSIM"] if elec_impact else []),
+    }
+
+
 def handle_tx_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> bool:
     if con is None:
         return False
@@ -376,10 +486,6 @@ def handle_tx_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
         _send_json(handler, code, body)
         return True
     if path in ("/api/v1/tx/preview", "/api/tx/preview"):
-        try:
-            from .sync_propagator import preview_tx_impact
-        except ImportError:
-            from sync_propagator import preview_tx_impact  # type: ignore[no-redef]
         _send_json(handler, 200, preview_tx_impact(con, req))
         return True
     return False

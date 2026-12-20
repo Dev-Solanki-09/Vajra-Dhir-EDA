@@ -72,7 +72,6 @@ REGISTERED_BACKEND_MODULES: Dict[str, Dict[str, Any]] = {
     "router_worker": {"stage": "pcb", "depends_on": ("pcb", "stackup")},
     "spice_compiler": {"stage": "spice", "depends_on": ("schematic",)},
     "spice_synth": {"stage": "spice", "depends_on": ("schematic",)},
-    "sync_propagator": {"stage": "core", "depends_on": ()},
 }
 
 

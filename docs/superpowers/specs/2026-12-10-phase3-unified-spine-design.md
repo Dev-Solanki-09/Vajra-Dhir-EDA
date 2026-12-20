@@ -1,5 +1,7 @@
 # Phase 3 Unified Spine Design (`Gate 2.5` + `3.1 → 3.4`)
 
+> **HISTORICAL / SUPERSEDED FORWARD:** Kept as the Phase 3 spine reference (`3.1–3.4B` DONE). Superseded forward by [ARCHITECTURE_LOCK.md](../../../ARCHITECTURE_LOCK.md) (adds Hardware-Adaptive Governor, 3-Tile Narad Dual-LLM UX, Dec 2026 version pins, and removes `mcp.server.skills` / `py312-cad` / unverified `SEP-3415`).
+
 **Date:** 2026-12-10  
 **Branch:** `feat/v0.0.9-frontier`  
 **Authoritative Roadmap:** [.archive/PHASE-4-OF-VD-EDA/implementation_plan.md](file:///d:/Vajra-Dhir-EDA/.archive/PHASE-4-OF-VD-EDA/implementation_plan.md#L393-L508)  

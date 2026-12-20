@@ -18,7 +18,7 @@ import mcad_thermal_routes  # noqa: E402
 import router_routes  # noqa: E402
 import static_server  # noqa: E402
 from board_store import init_db  # noqa: E402
-from db_tx import DB_LOCK  # noqa: E402
+from broker import DB_LOCK  # noqa: E402
 
 
 class _FakeHandler:

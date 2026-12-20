@@ -19,7 +19,7 @@ _DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
 if str(_DAEMON_SRC) not in sys.path:
     sys.path.insert(0, str(_DAEMON_SRC))
 
-import db_tx  # noqa: E402
+import broker  # noqa: E402
 from board_store import init_db  # noqa: E402
 
 _TEST_TOKEN = "vd-m-act-06-token"
@@ -51,7 +51,7 @@ def test_sqlite_tx_always_resets_actor_ctx_on_success_and_error(tmp_path: pathli
         row0 = con.execute("SELECT actor_kind, allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1").fetchone()
         assert tuple(row0) == ("readonly_untrusted", 0)
 
-        with db_tx.sqlite_tx(con, actor_kind="human", allow_lock_override=1):
+        with broker.broker_tx(con, actor_kind="human", allow_lock_override=1):
             inside = con.execute("SELECT actor_kind, allow_lock_override FROM _tx_actor_ctx WHERE singleton = 1").fetchone()
             assert tuple(inside) == ("human", 1)
 
@@ -59,7 +59,7 @@ def test_sqlite_tx_always_resets_actor_ctx_on_success_and_error(tmp_path: pathli
         assert tuple(after_ok) == ("readonly_untrusted", 0)
 
         try:
-            with db_tx.sqlite_tx(con, actor_kind="human", allow_lock_override=1):
+            with broker.broker_tx(con, actor_kind="human", allow_lock_override=1):
                 raise RuntimeError("boom")
         except RuntimeError:
             pass

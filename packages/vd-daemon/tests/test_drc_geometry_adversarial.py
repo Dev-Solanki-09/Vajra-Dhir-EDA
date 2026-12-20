@@ -13,7 +13,7 @@ if str(_DAEMON_SRC) not in sys.path:
 
 import board_store  # noqa: E402
 import core_routes  # noqa: E402
-import sync_propagator  # noqa: E402
+import propagator  # noqa: E402
 
 
 def test_crossing_traces_with_distant_midpoints_fail_drc() -> None:
@@ -137,7 +137,7 @@ def test_drc_full_endpoint_honest_engine_and_real_bom_cost(tmp_path: pathlib.Pat
                 (cid, ref, params),
             )
         con.commit()
-        st = sync_propagator.build_canonical_state(con)
+        st = propagator.build_canonical_state(con)
         assert st["bom_summary"]["total_usd"] == 5.75
         assert st["bom_summary"]["unpriced_count"] == 1
     finally:

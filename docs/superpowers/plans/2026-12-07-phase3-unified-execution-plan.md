@@ -1,5 +1,7 @@
 # Phase 3 Unified Consensus Execution Implementation Plan
 
+> **HISTORICAL / COMPLETED (`M-ACT-01..25` DONE):** Kept for audit history only. Active authority is [ARCHITECTURE_LOCK.md](../../../ARCHITECTURE_LOCK.md) and [2026-12-20-master-plan-v0.0.9.md](2026-12-20-master-plan-v0.0.9.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Eliminate all 18 reconciled `M-CRIT-01..18` defects, unify `vd-daemon` + `packages/narad-core` + `apps/workstation` Dual-Mode (`Studio ⇄ Narad`), wire all 38 backend modules through `artifact_graph.py`, and pass `scripts/verify-truth.py` before physical Spin 0..3 fabrication.

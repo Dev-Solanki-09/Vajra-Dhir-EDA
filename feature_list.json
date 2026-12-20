@@ -35,8 +35,8 @@
     "id": "H05",
     "behavior": "Temporary Phase 3 strangler-fig facades (db_tx.py, sync_propagator.py, mcp_live_server.py) are deleted and zero imports remain",
     "verification": "python -m pytest packages/vd-daemon/tests/test_broker_and_propagator.py -k facade_deleted -v",
-    "state": "pending",
-    "evidence": "Scheduled for Task 3.4C cutover",
-    "notes": "Must transition to verified green on final Phase 3 exit gate"
+    "state": "active",
+    "evidence": "Task 3.4C cutover completed",
+    "notes": "Verified green on Phase 3 Master Exit Gate"
   }
 ]

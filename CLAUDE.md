@@ -3,10 +3,12 @@
 This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml). Keep them in sync with `python scripts/sync-agent-configs.py --check`.
 
 ## Authoritative Reading Order
-1. [INVARIANTS.md](INVARIANTS.md) — non-negotiable geometry, lock, license, and honesty invariants
-2. [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml) — pinned `TIER_0` skill SHA-256 hashes, MCP verbs, CLI harnesses
-3. [AGENTS.md](AGENTS.md) — directory map, build/lint/test commands, lazy tool routing
-4. [PROGRESS.md](PROGRESS.md) & [DECISIONS.md](DECISIONS.md) — session state and ADRs
+1. [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md) — canonical `L-01`–`L-13` locks, hardware profiles (`ULTRA_LIGHT`..`HEAVY_LAB`), and 3-Tile Narad Dual-LLM posture
+2. [INVARIANTS.md](INVARIANTS.md) — non-negotiable geometry, lock, license, and honesty invariants
+3. [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml) — pinned `TIER_0` skill SHA-256 hashes, MCP verbs, CLI harnesses
+4. [AGENTS.md](AGENTS.md) — directory map, build/lint/test commands, lazy tool routing
+5. [docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md](docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md) — linear `v0.0.9` execution plan (`3.4C → 12.4`)
+6. [PROGRESS.md](PROGRESS.md) & [DECISIONS.md](DECISIONS.md) — session state and ADRs
 
 ## Non-Negotiable Rules
 - License: `AGPL-3.0-only` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.
@@ -15,4 +17,5 @@ This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFES
 - Single-writer spine: `broker.py` + `propagator.py` + multiplexed `/ws/session` + stateless MCP `2026-07-28` (`mcp_protocol_2026.py`). Zero deprecated `SEP-2577` (`sampling/createMessage`, `roots/list`, `logging/setLevel`).
 - Domain skills: `24` skills under `.agents/skills/` (`18 ee-*`, `6 vd-*`); validate via `python scripts/validate-skills.py`. Unsigned digests never elevate to `TIER_0`.
 - Physical status: keep `NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md) without bench reports.
-- Deterministic gate: run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` before claiming done; sign commits with `git commit -s`.
+- Cross-OS Tier-1 target: **Windows (`x64`), Linux (`x86_64`/`arm64`), and macOS (`arm64`/`x86_64`)** — zero hardcoded drive letters, `.exe`-only assumptions, or CUDA-only local LLM assumptions (Metal on macOS, Vulkan/ROCm on Win/Linux AMD).
+- Deterministic gate: run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` (Linux/macOS: `pwsh -NoProfile -File scripts/verify.ps1`) before claiming done; sign commits with `git commit -s`.

@@ -1,5 +1,7 @@
 # Phase 3 Multi-AI Consensus Arbiter & Post-Fix Verification Gate
 
+> **HISTORICAL / COMPLETED (`M-ACT-01..25` DONE):** Kept for audit history only. Active authority is [ARCHITECTURE_LOCK.md](../../../ARCHITECTURE_LOCK.md) and [2026-12-20-master-plan-v0.0.9.md](../plans/2026-12-20-master-plan-v0.0.9.md).
+
 **Date:** 2026-12-07  
 **Baseline:** `v0.0.7` (`4ebf75af`) + live repo verification  
 **Inputs Arbitrated (in sequence):**

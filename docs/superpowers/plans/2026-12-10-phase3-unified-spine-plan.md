@@ -1,5 +1,7 @@
 # Phase 3 Unified Spine Implementation Plan
 
+> **HISTORICAL / COMPLETED THROUGH `3.4B`:** Tasks `0A`–`3.4B` are DONE (`mcp.server.skills` ruled absent in `mcp==2.3.0`; implemented via `Skills2026Extension`). Remaining `3.4C` and forward roadmap live in [ARCHITECTURE_LOCK.md](../../../ARCHITECTURE_LOCK.md) and [2026-12-20-master-plan-v0.0.9.md](2026-12-20-master-plan-v0.0.9.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Implement Phase 3 (`Gate 2.5` + `3.1 → 3.4`) of Vajra-Dhīr EDA as a single-source-of-truth, 100% offline-reproducible hardware/agent spine covering `broker.py` (with durable handle schema), `propagator.py` over a single multiplexed `/ws/session` WebSocket, `webglBudget.ts`, Tauri IPC `Channel` `portable-pty`/VS Code sync, 3 real PEP-420 `CLI-Anything` packages + `vd harness` converter/dispatcher, stateless MCP `2026-07-28` (`mcp>=2.3.0` `MCPServer`, `Apps()`, `Skills`, `SEP-2322`, `SEP-2663`, `SEP-2640`) + coherent TS MCP v2 workspace + 5 `ui://` apps + 2-tier plugins, 4-tier skill governance, and clean strangler-fig deletion of temporary facades.
