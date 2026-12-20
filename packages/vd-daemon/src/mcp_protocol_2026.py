@@ -261,6 +261,120 @@ class Tasks2026Extension(Extension):
         ]
 
 
+class SkillListItemModel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    skill_id: str = Field(..., alias="skillId")
+    uri: str
+    description: str
+    bundle_sha256: str = Field(..., alias="bundleSha256")
+    file_count: int = Field(..., alias="fileCount")
+    total_bytes: int = Field(..., alias="totalBytes")
+    tier: str
+    pinned_match: bool = Field(..., alias="pinnedMatch")
+    scripts_allowed: bool = Field(..., alias="scriptsAllowed")
+
+
+class SkillsListResult(mt.Result):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    skills: List[SkillListItemModel]
+
+
+class SkillGetParams(mt.RequestParams):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    skill_id: str = Field(..., alias="skillId")
+
+
+class SkillGetResult(mt.Result):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    skill_id: str = Field(..., alias="skillId")
+    uri: str
+    description: str
+    bundle_sha256: str = Field(..., alias="bundleSha256")
+    file_count: int = Field(..., alias="fileCount")
+    total_bytes: int = Field(..., alias="totalBytes")
+    files: Dict[str, str]
+    tier: str
+    pinned_match: bool = Field(..., alias="pinnedMatch")
+    scripts_allowed: bool = Field(..., alias="scriptsAllowed")
+    body: str
+
+
+class Skills2026Extension(Extension):
+    """SEP-2640 Skills Extension (`skills/list`, `skills/get`, `skill://`) with local fallback."""
+
+    identifier = "io.modelcontextprotocol/skills"
+
+    def __init__(
+        self,
+        *,
+        skills_roots: Optional[List[pathlib.Path]] = None,
+        manifest_path: Optional[pathlib.Path] = None,
+    ) -> None:
+        repo_root = pathlib.Path(__file__).resolve().parents[3]
+        self.skills_roots = skills_roots if skills_roots is not None else [repo_root / ".agents" / "skills"]
+        self.manifest_path = manifest_path if manifest_path is not None else repo_root / "AGENT_MANIFEST.toml"
+
+    def _load_narad_skills(self) -> Tuple[Any, Any, Any]:
+        narad_root = pathlib.Path(__file__).resolve().parents[3] / "packages" / "narad-core"
+        if str(narad_root) not in sys.path:
+            sys.path.insert(0, str(narad_root))
+        from narad_core.skill_governance import load_tier0_pinned_hashes_from_manifest
+        from narad_core.skills import get_sep2640_skill, list_sep2640_skills
+
+        return list_sep2640_skills, get_sep2640_skill, load_tier0_pinned_hashes_from_manifest
+
+    def settings(self) -> Dict[str, Any]:
+        return {"list": {}, "get": {}, "scheme": "skill"}
+
+    def methods(self) -> List[MethodBinding[Any, Any]]:
+        async def handle_list(ctx: Any, params: Optional[mt.RequestParams] = None) -> SkillsListResult:
+            _ = (ctx, params)
+            list_fn, _, load_pins_fn = self._load_narad_skills()
+            pins = load_pins_fn(self.manifest_path)
+            raw_items = list_fn(self.skills_roots, pinned_hashes=pins)
+            items = [
+                SkillListItemModel.model_validate({
+                    "skillId": item["skill_id"],
+                    "uri": item["uri"],
+                    "description": item["description"],
+                    "bundleSha256": item["bundle_sha256"],
+                    "fileCount": item["file_count"],
+                    "totalBytes": item["total_bytes"],
+                    "tier": item["tier"],
+                    "pinnedMatch": item["pinned_match"],
+                    "scriptsAllowed": item["scripts_allowed"],
+                })
+                for item in raw_items
+            ]
+            return SkillsListResult(skills=items)
+
+        async def handle_get(ctx: Any, params: SkillGetParams) -> SkillGetResult:
+            _ = ctx
+            _, get_fn, load_pins_fn = self._load_narad_skills()
+            pins = load_pins_fn(self.manifest_path)
+            entry = get_fn(params.skill_id, self.skills_roots, pinned_hashes=pins)
+            if entry is None:
+                raise MCPError(mt.ErrorData(code=-32002, message="Skill not found"))
+            return SkillGetResult.model_validate({
+                "skillId": entry["skill_id"],
+                "uri": entry["uri"],
+                "description": entry["description"],
+                "bundleSha256": entry["bundle_sha256"],
+                "fileCount": entry["file_count"],
+                "totalBytes": entry["total_bytes"],
+                "files": entry["files"],
+                "tier": entry["tier"],
+                "pinnedMatch": entry["pinned_match"],
+                "scriptsAllowed": entry["scripts_allowed"],
+                "body": entry["body"],
+            })
+
+        return [
+            MethodBinding("skills/list", mt.RequestParams, handle_list),
+            MethodBinding("skills/get", SkillGetParams, handle_get),
+        ]
+
+
 def create_durable_task_and_elicitation(
     con: sqlite3.Connection,
     *,
@@ -655,6 +769,7 @@ def build_mcp_server(
     """Construct stateless MCP 2026-07-28 MCPServer with Apps(), Subscriptions, and SEP-2663 Tasks."""
     apps = apps_ext if apps_ext is not None else Apps()
     tasks_ext = Tasks2026Extension(con=con, principal_id=principal_id, lock_path=lock_path)
+    skills_ext = Skills2026Extension()
     sub_bus = InMemorySubscriptionBus()
 
     # Register all 5 built-in ui://vajra/* single-file MCP Apps BEFORE MCPServer() snapshots extension.resources()
@@ -703,9 +818,18 @@ def build_mcp_server(
         "vajra-dhir-eda",
         version="2.0.0",
         instructions="Vajra-Dhīr EDA stateless MCP 2026-07-28 spine.",
-        extensions=[apps, tasks_ext],
+        extensions=[apps, tasks_ext, skills_ext],
         subscriptions=sub_bus,
     )
+
+    @server.resource("skill://{skill_id}/SKILL.md")
+    async def res_skill_markdown(skill_id: str) -> str:
+        _, get_fn, load_pins_fn = skills_ext._load_narad_skills()
+        pins = load_pins_fn(skills_ext.manifest_path)
+        entry = get_fn(skill_id, skills_ext.skills_roots, pinned_hashes=pins)
+        if entry is None:
+            raise MCPError(mt.ErrorData(code=-32002, message="Skill not found"))
+        return str(entry["body"])
 
     # Register 12 hw_* + 4 ui_* canonical async tools
     for tool_name, schema in CORE_TOOL_SCHEMAS.items():

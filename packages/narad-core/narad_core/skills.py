@@ -9,7 +9,14 @@ from __future__ import annotations
 import pathlib
 import re
 import uuid
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
+
+from .skill_governance import (
+    SkillGovernanceError,
+    SkillTrustTier,
+    compute_skill_manifest,
+    verify_tier0_pinned_hashes,
+)
 
 
 def _parse_frontmatter(raw: str) -> tuple[Dict[str, str], str]:
@@ -88,3 +95,86 @@ class SkillRegistry:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(entry["markdown"], encoding="utf-8")
         return {"status": "APPLIED", "approval_id": approval_id, "target_path": str(target)}
+
+
+def list_sep2640_skills(
+    roots: Sequence[pathlib.Path],
+    *,
+    pinned_hashes: Optional[Mapping[str, str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Enumerate valid `SKILL.md` directories with deterministic SEP-2640 SHA-256 digests.
+
+    Unsigned runtime digests are integrity-only; `TIER_0` trust requires an exact
+    match against `pinned_hashes` (from `AGENT_MANIFEST.toml`).
+    """
+    pins = pinned_hashes if pinned_hashes is not None else {}
+    out: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+    for root in roots:
+        root_path = pathlib.Path(root)
+        if not root_path.is_dir():
+            continue
+        for md in sorted(root_path.glob("*/SKILL.md")):
+            sdir = md.parent
+            try:
+                manifest = compute_skill_manifest(sdir)
+            except SkillGovernanceError:
+                continue
+            meta, body = _parse_frontmatter(md.read_text(encoding="utf-8", errors="replace"))
+            sid = meta.get("name") or sdir.name
+            if sid in seen:
+                continue
+            seen.add(sid)
+            trust = verify_tier0_pinned_hashes(sdir, pins)
+            tier_val = trust["tier"].value if isinstance(trust["tier"], SkillTrustTier) else str(trust["tier"])
+            out.append({
+                "skill_id": sid,
+                "uri": f"skill://{sid}/SKILL.md",
+                "description": meta.get("description") or body[:160],
+                "bundle_sha256": manifest["bundle_sha256"],
+                "file_count": manifest["file_count"],
+                "total_bytes": manifest["total_bytes"],
+                "tier": tier_val,
+                "pinned_match": bool(trust["pinned_match"]),
+                "scripts_allowed": bool(trust["scripts_allowed"]),
+                "path": str(md),
+            })
+    return out
+
+
+def get_sep2640_skill(
+    skill_id: str,
+    roots: Sequence[pathlib.Path],
+    *,
+    pinned_hashes: Optional[Mapping[str, str]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Load full SEP-2640 skill metadata + body + deterministic file digest map."""
+    pins = pinned_hashes if pinned_hashes is not None else {}
+    for root in roots:
+        root_path = pathlib.Path(root)
+        if not root_path.is_dir():
+            continue
+        for md in sorted(root_path.glob("*/SKILL.md")):
+            meta, body = _parse_frontmatter(md.read_text(encoding="utf-8", errors="replace"))
+            sid = meta.get("name") or md.parent.name
+            if sid != skill_id:
+                continue
+            manifest = compute_skill_manifest(md.parent)
+            trust = verify_tier0_pinned_hashes(md.parent, pins)
+            tier_val = trust["tier"].value if isinstance(trust["tier"], SkillTrustTier) else str(trust["tier"])
+            return {
+                "skill_id": sid,
+                "uri": f"skill://{sid}/SKILL.md",
+                "description": meta.get("description") or body[:160],
+                "bundle_sha256": manifest["bundle_sha256"],
+                "file_count": manifest["file_count"],
+                "total_bytes": manifest["total_bytes"],
+                "files": manifest["files"],
+                "tier": tier_val,
+                "pinned_match": bool(trust["pinned_match"]),
+                "scripts_allowed": bool(trust["scripts_allowed"]),
+                "body": body,
+            }
+    return None
+
