@@ -1,0 +1,18 @@
+# CLAUDE.md — Vajra-Dhīr EDA Agent Guide
+
+This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml). Keep them in sync with `python scripts/sync-agent-configs.py --check`.
+
+## Authoritative Reading Order
+1. [INVARIANTS.md](INVARIANTS.md) — non-negotiable geometry, lock, license, and honesty invariants
+2. [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml) — pinned `TIER_0` skill SHA-256 hashes, MCP verbs, CLI harnesses
+3. [AGENTS.md](AGENTS.md) — directory map, build/lint/test commands, lazy tool routing
+4. [PROGRESS.md](PROGRESS.md) & [DECISIONS.md](DECISIONS.md) — session state and ADRs
+
+## Non-Negotiable Rules
+- License: `AGPL-3.0-only` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.
+- Planar geometry: signed `i64` nanometers (`1 mm = 1_000_000 nm`), angles `i32` millidegrees, entity IDs UUIDv7; never float geometry in SQLite/JSONL.
+- Human locks: declare `_tx_actor_ctx`; never mutate `locked = 1` (`KERNEL_LOCK_VIOLATION` / HTTP `423`). Unauthenticated `--actor human` flags are banned.
+- Single-writer spine: `broker.py` + `propagator.py` + multiplexed `/ws/session` + stateless MCP `2026-07-28` (`mcp_protocol_2026.py`). Zero deprecated `SEP-2577` (`sampling/createMessage`, `roots/list`, `logging/setLevel`).
+- Domain skills: `24` skills under `.agents/skills/` (`18 ee-*`, `6 vd-*`); validate via `python scripts/validate-skills.py`. Unsigned digests never elevate to `TIER_0`.
+- Physical status: keep `NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md) without bench reports.
+- Deterministic gate: run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` before claiming done; sign commits with `git commit -s`.

@@ -14,5 +14,29 @@
     "state": "active",
     "evidence": "pending verification run",
     "notes": "Used only in a fresh session via global hostile-diff-reviewer custom agent"
+  },
+  {
+    "id": "H03",
+    "behavior": "All .agents/skills/* bundles pass <500 line, <=512 file, <=16 MiB, and TIER_0 repo-pinned SHA-256 checks",
+    "verification": "python scripts/validate-skills.py",
+    "state": "active",
+    "evidence": "Task 3.4B validator and AGENT_MANIFEST.toml",
+    "notes": "Unsigned runtime digests never elevate to TIER_0 without repo-pinned match"
+  },
+  {
+    "id": "H04",
+    "behavior": "PEP-420 CLI-Anything parity holds across vajra/vault/kicad with zero argparse and synced AGENTS.md/CLAUDE.md/AGENT_MANIFEST.toml",
+    "verification": "python scripts/audit-cli-parity.py && python scripts/sync-agent-configs.py --check",
+    "state": "active",
+    "evidence": "Task 3.4B parity and config sync scripts",
+    "notes": "Generated manifest wrappers remain tagged harness_tier=scaffold, backend_integrated=false"
+  },
+  {
+    "id": "H05",
+    "behavior": "Temporary Phase 3 strangler-fig facades (db_tx.py, sync_propagator.py, mcp_live_server.py) are deleted and zero imports remain",
+    "verification": "python -m pytest packages/vd-daemon/tests/test_broker_and_propagator.py -k facade_deleted -v",
+    "state": "pending",
+    "evidence": "Scheduled for Task 3.4C cutover",
+    "notes": "Must transition to verified green on final Phase 3 exit gate"
   }
 ]

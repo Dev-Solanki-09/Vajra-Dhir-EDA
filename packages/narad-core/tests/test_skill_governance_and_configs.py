@@ -151,3 +151,50 @@ async def test_sep2640_skills_extension_lists_and_gets_4_starter_skills() -> Non
         assert got_data["skillId"] == STARTER_SKILLS[0]
         assert got_data["bundleSha256"] == expected_digests[STARTER_SKILLS[0]]
         assert len(got_data["body"]) > 20
+
+
+def test_agent_manifest_tier0_pins_and_config_sync() -> None:
+    import subprocess
+    import tomllib
+
+    manifest_path = _REPO_ROOT / "AGENT_MANIFEST.toml"
+    claude_path = _REPO_ROOT / "CLAUDE.md"
+    assert manifest_path.is_file(), "AGENT_MANIFEST.toml missing"
+    assert claude_path.is_file(), "CLAUDE.md missing"
+
+    data = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+    pins = data.get("skills", {}).get("tier0_pinned_sha256", {})
+    from narad_core.skill_governance import SkillTrustTier, verify_tier0_pinned_hashes
+
+    for sid in STARTER_SKILLS:
+        assert sid in pins, f"AGENT_MANIFEST.toml missing TIER_0 pin for {sid}"
+        res = verify_tier0_pinned_hashes(_REPO_ROOT / ".agents" / "skills" / sid, pins)
+        assert res["pinned_match"] is True
+        assert res["tier"] == SkillTrustTier.TIER_0
+
+    for script_args in (
+        ["scripts/validate-skills.py"],
+        ["scripts/sync-agent-configs.py", "--check"],
+    ):
+        proc = subprocess.run(
+            [sys.executable, *script_args],
+            cwd=str(_REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{script_args} failed: {proc.stdout}\n{proc.stderr}"
+
+
+def test_cli_parity_auditor_passes() -> None:
+    import subprocess
+
+    proc = subprocess.run(
+        [sys.executable, "scripts/audit-cli-parity.py"],
+        cwd=str(_REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"audit-cli-parity failed: {proc.stdout}\n{proc.stderr}"
+
