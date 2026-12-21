@@ -35,7 +35,10 @@ def test_list_harnesses_and_get_skill() -> None:
     listing = list_harnesses()
     installed = {h["project"] for h in listing["installed"]}
     assert installed == {"vajra", "vault", "kicad"}
-    assert listing["convertible_count"] == 213
+    assert listing["convertible_count"] == 0
+
+    dev_listing = list_harnesses(include_dev_scaffolds=True)
+    assert dev_listing["convertible_count"] == 213
 
     skill_info = get_harness_skill("vajra")
     assert skill_info["project"] == "vajra"

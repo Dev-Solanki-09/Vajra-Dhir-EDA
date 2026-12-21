@@ -65,6 +65,10 @@ def test_dual_python_and_native_bridge_apis():
     assert callable(ensure_py312_cad_venv)
     assert callable(resolve_cad_python)
     res = run_kernel_op("drc", {"components": [], "traces": [], "vias": [], "nets": []})
-    assert res["ok"] is True
-    assert res["parity_verified"] is True
+    # Per ARCHITECTURE_LOCK L-05: compiled Rust kernel or fail-closed TOOL_MISSING_UNVERIFIED (no python-mirror)
+    assert res.get("engine") != "python-mirror"
+    if res["ok"]:
+        assert res["parity_verified"] is True
+    else:
+        assert res["error_code"] == "TOOL_MISSING_UNVERIFIED"
     assert (ROOT / ".cargo" / "config.toml").is_file()

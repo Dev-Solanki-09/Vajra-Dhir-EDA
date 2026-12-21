@@ -64,8 +64,13 @@ def load_convertible_targets(manifest_path: Optional[pathlib.Path] = None) -> Li
     ]
 
 
-def list_harnesses(manifest_path: Optional[pathlib.Path] = None) -> Dict[str, Any]:
-    targets = load_convertible_targets(manifest_path=manifest_path)
+def list_harnesses(
+    manifest_path: Optional[pathlib.Path] = None,
+    *,
+    include_dev_scaffolds: bool = False,
+) -> Dict[str, Any]:
+    """List verified bespoke harnesses by default; 210 scaffold targets are opt-in dev-only."""
+    targets = load_convertible_targets(manifest_path=manifest_path) if include_dev_scaffolds else []
     installed = [
         {
             "project": proj,

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import os
 import pathlib
+import sys
 import tempfile
 import time
+import unicodedata
 import xml.etree.ElementTree as StdET
 import zipfile
 from typing import Union
@@ -14,6 +16,18 @@ try:
     import defusedxml.ElementTree as DefusedET
 except ImportError:  # pragma: no cover
     DefusedET = None  # type: ignore[assignment]
+
+
+def normalize_fs_path(path: Union[str, pathlib.Path]) -> str:
+    """Cross-OS path normalization (`\\\\?\\` long-path on Windows; UTF-8 NFC POSIX paths elsewhere)."""
+    raw = str(pathlib.Path(path).resolve())
+    if sys.platform == "win32":
+        if len(raw) >= 240 and not raw.startswith("\\\\?\\"):
+            if raw.startswith("\\\\"):
+                return "\\\\?\\UNC\\" + raw[2:]
+            return "\\\\?\\" + raw
+        return raw
+    return unicodedata.normalize("NFC", raw)
 
 
 def jail_path(root: Union[str, pathlib.Path], target: Union[str, pathlib.Path]) -> pathlib.Path:
