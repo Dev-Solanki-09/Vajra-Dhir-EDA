@@ -277,6 +277,20 @@ class SkillListItemModel(BaseModel):
 class SkillsListResult(mt.Result):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
     skills: List[SkillListItemModel]
+    ttl_ms: int = Field(default=30_000, alias="ttlMs")
+    cache_scope: str = Field(default="workspace", alias="cacheScope")
+
+
+def extract_traceparent(meta: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Extract and validate W3C `traceparent` from MCP `_meta` envelope."""
+    import re
+
+    if not meta or not isinstance(meta, dict):
+        return None
+    raw = str(meta.get("traceparent") or "").strip()
+    if re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}", raw):
+        return raw
+    return None
 
 
 class SkillGetParams(mt.RequestParams):
