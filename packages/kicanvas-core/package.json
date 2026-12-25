@@ -17,7 +17,7 @@
     "test": "tsc --noEmit && vite build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "vite": "^6.2.0"
+    "typescript": "7.1.2",
+    "vite": "^8.4.5"
   }
 }
