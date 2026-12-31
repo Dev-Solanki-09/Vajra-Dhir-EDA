@@ -466,21 +466,29 @@ def test_freerouting_honest_probe_java_gate_and_dsn_ses_validation(tmp_path: pat
     assert parse_java_major('openjdk version "25"') == 25
     assert parse_java_major("garbled output") is None
 
-    # Live host JVM check: if Java 8 is installed, FreeRouting 2.6.0 adapter MUST raise TOOL_VERSION_MISMATCH
-    java_info = probe_java_runtime()
-    if java_info["found"] and (java_info["major"] or 0) < 17:
-        dummy_jar = tmp_path / "freerouting.jar"
-        dummy_jar.write_bytes(b"PK\x03\x04placeholder")
-        dsn_file = tmp_path / "board.dsn"
-        dsn_file.write_text(
-            "(pcb board (structure (boundary (rect pcb 0 0 1000 1000))) (network (net GND)))",
-            encoding="utf-8",
-        )
-        fr = FreeroutingAdapter(executable_path=str(dummy_jar))
-        with pytest.raises(AdapterError) as exc_info:
-            fr.run_route(dsn_file, tmp_path / "board.ses", workspace_root=tmp_path)
-        _assert_error_envelope(exc_info.value, "TOOL_VERSION_MISMATCH")
-        assert "Java 8" in exc_info.value.message
+    # Live host JVM check: default probe picks staged JDK >= 25 when present;
+    # explicit host Java 8 (or anything < 25) MUST raise TOOL_VERSION_MISMATCH for FreeRouting 2.6.0
+    staged_java = probe_java_runtime(repo_root=REPO_ROOT)
+    assert staged_java["found"] is True
+    assert staged_java["source"] == "vd-runtime"
+    assert (staged_java["major"] or 0) >= 25, f"Expected JDK >= 25 in .vd-runtime/jdk: {staged_java}"
+
+    host_java = shutil.which("java")
+    if host_java:
+        host_info = probe_java_runtime(host_java)
+        if host_info["found"] and (host_info["major"] or 0) < 25:
+            dummy_jar = tmp_path / "freerouting.jar"
+            dummy_jar.write_bytes(b"PK\x03\x04placeholder")
+            dsn_file = tmp_path / "board.dsn"
+            dsn_file.write_text(
+                "(pcb board (structure (boundary (rect pcb 0 0 1000 1000))) (network (net GND)))",
+                encoding="utf-8",
+            )
+            fr = FreeroutingAdapter(executable_path=str(dummy_jar), java_bin=host_java)
+            with pytest.raises(AdapterError) as exc_info:
+                fr.run_route(dsn_file, tmp_path / "board.ses", workspace_root=tmp_path)
+            _assert_error_envelope(exc_info.value, "TOOL_VERSION_MISMATCH")
+            assert f"Java {host_info['major']}" in exc_info.value.message
 
     # Strict Specctra DSN validation
     ok_dsn = validate_dsn_text(

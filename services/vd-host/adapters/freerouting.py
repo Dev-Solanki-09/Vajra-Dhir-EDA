@@ -18,7 +18,7 @@ from .common import (
     sha256_file,
 )
 
-MIN_JAVA_MAJOR_FR26 = 17
+MIN_JAVA_MAJOR_FR26 = 25
 _JAVA_VER_RE = re.compile(r'version\s+"(\d+)(?:\.(\d+))?(?:\.(\d+))?[^"]*"')
 _OFFLINE_FLAG = "--feature_flags.offline_mode=true"
 
@@ -33,18 +33,48 @@ def parse_java_major(version_output: str) -> int | None:
     return second if first == 1 and second > 0 else first
 
 
-def probe_java_runtime(java_bin: str | None = None) -> dict[str, Any]:
-    resolved = java_bin if java_bin else shutil.which("java")
+def probe_java_runtime(
+    java_bin: str | None = None,
+    *,
+    repo_root: pathlib.Path | None = None,
+    vajra_home: pathlib.Path | None = None,
+) -> dict[str, Any]:
+    """Probe Java runtime: explicit java_bin -> .vd-runtime/jdk -> ~/.vajra/engines/jdk -> PATH."""
+    source = "explicit"
+    resolved = ""
+    if java_bin:
+        resolved = java_bin
+    else:
+        root = repo_root if repo_root is not None else resolve_repo_root()
+        home = vajra_home if vajra_home is not None else (pathlib.Path.home() / ".vajra" / "engines")
+        candidates: list[tuple[str, pathlib.Path]] = [
+            ("vd-runtime", root / ".vd-runtime" / "jdk" / "bin" / "java.exe"),
+            ("vd-runtime", root / ".vd-runtime" / "jdk" / "bin" / "java"),
+            ("vajra-home", home / "jdk" / "bin" / "java.exe"),
+            ("vajra-home", home / "jdk" / "bin" / "java"),
+        ]
+        for src, cand in candidates:
+            if cand.is_file():
+                source = src
+                resolved = str(cand.resolve())
+                break
+        if not resolved:
+            on_path = shutil.which("java")
+            if on_path:
+                source = "PATH"
+                resolved = on_path
+
     if not resolved:
-        return {"found": False, "path": "", "major": None, "raw": ""}
+        return {"found": False, "path": "", "source": "missing", "major": None, "raw": ""}
     p = pathlib.Path(resolved).expanduser().resolve()
     if not p.is_file():
-        return {"found": False, "path": "", "major": None, "raw": ""}
+        return {"found": False, "path": "", "source": "missing", "major": None, "raw": ""}
     out = run_subprocess([str(p), "-version"], timeout_sec=10.0, engine_id="java")
     raw = (out.stdout + "\n" + out.stderr).strip()
     return {
         "found": out.returncode == 0,
         "path": str(p),
+        "source": source,
         "major": parse_java_major(raw),
         "raw": raw.splitlines()[0][:120] if raw else "",
     }
@@ -146,7 +176,7 @@ def build_cli_args(
         raise AdapterError("INVALID_SCHEMA", f"Unsupported FreeRouting executable kind '{kind}'")
 
     design_arg = f"{dsn_path}+{kicad_pro_path}" if kicad_pro_path is not None else str(dsn_path)
-    argv.extend(["-de", design_arg, "-do", str(ses_path), "-mp", str(max_passes), "-mt", str(num_threads)])
+    argv.extend(["--gui.enabled=false", "-de", design_arg, "-do", str(ses_path), "-mp", str(max_passes), "-mt", str(num_threads)])
     if offline_mode:
         argv.append(_OFFLINE_FLAG)
     return argv
@@ -182,14 +212,18 @@ class FreeroutingAdapter:
                 raise AdapterError(
                     "ENGINE_UNAVAILABLE",
                     "FreeRouting binary/JAR not found in .vd-runtime/ or ~/.vajra/engines/ (PATH fallback disabled)",
-                    remediation="Stage freerouting.jar (2.6.0) in .vd-runtime/freerouting/freerouting.jar with JVM >= 17.",
+                    remediation="Stage freerouting.jar (2.6.0) in .vd-runtime/freerouting/freerouting.jar with JVM >= 25.",
                 )
             self._path = str(probe["resolved_path"])
             self._kind = str(probe["kind"])
             self._source = str(probe["source"])
 
     def _require_compatible_java(self) -> dict[str, Any]:
-        java_info = probe_java_runtime(self._java_bin)
+        java_info = probe_java_runtime(
+            self._java_bin,
+            repo_root=self._repo_root,
+            vajra_home=self._vajra_home,
+        )
         if not java_info["found"]:
             raise AdapterError(
                 "ENGINE_UNAVAILABLE",

@@ -77,6 +77,96 @@ def probe_kicad(
     }
 
 
+def probe_kicad_python(
+    repo_root: pathlib.Path | None = None,
+    vajra_home: pathlib.Path | None = None,
+) -> dict[str, Any]:
+    """Locate KiCad's bundled Python executable (for pcbnew DSN/SES round-trips)."""
+    root = repo_root if repo_root is not None else resolve_repo_root()
+    home = vajra_home if vajra_home is not None else (pathlib.Path.home() / ".vajra" / "engines")
+    candidates: list[tuple[str, pathlib.Path]] = [
+        ("vd-runtime", root / ".vd-runtime" / "kicad" / "bin" / "python.exe"),
+        ("vd-runtime", root / ".vd-runtime" / "kicad" / "bin" / "python3"),
+        ("vajra-home", home / "kicad" / "bin" / "python.exe"),
+        ("vajra-home", home / "kicad" / "bin" / "python3"),
+    ]
+    for src, cand in candidates:
+        if cand.is_file():
+            return {"found": True, "source": src, "resolved_path": str(cand.resolve())}
+    return {"found": False, "source": "missing", "resolved_path": ""}
+
+
+def parse_ipcd356_records(text: str) -> list[dict[str, str]]:
+    """Parse IPC-D-356/356A test records (317/327/367) into structured (refdes, pin, net, record_type)."""
+    records: list[dict[str, str]] = []
+    for raw in text.splitlines():
+        if len(raw) < 31:
+            continue
+        rec_type = raw[0:3]
+        if rec_type not in ("317", "327", "367"):
+            continue
+        net_name = raw[3:17].strip()
+        refdes = raw[20:26].strip()
+        pin = raw[27:31].strip()
+        if not refdes or not pin:
+            continue
+        records.append({
+            "record_type": rec_type,
+            "net": net_name,
+            "refdes": refdes,
+            "pin": pin,
+            "raw": raw,
+        })
+    return records
+
+
+def compare_ipcd356_pad_nets(
+    cad_pads: dict[tuple[str, str], str],
+    ipc_records: list[dict[str, str]],
+) -> dict[str, Any]:
+    """Fail-closed parity check detecting shorts, opens, and missing pins between CAD and IPC-D-356A."""
+    ipc_map: dict[tuple[str, str], str] = {}
+    for rec in ipc_records:
+        key = (rec["refdes"], rec["pin"])
+        if key not in ipc_map:
+            ipc_map[key] = rec["net"]
+
+    ipc_to_cad: dict[str, set[str]] = {}
+    cad_to_ipc: dict[str, set[str]] = {}
+    missing_pins: list[list[str]] = []
+    mismatched_pins: list[dict[str, str]] = []
+
+    for key, cad_net in sorted(cad_pads.items()):
+        if key not in ipc_map:
+            missing_pins.append([key[0], key[1]])
+            continue
+        ipc_net = ipc_map[key]
+        ipc_to_cad.setdefault(ipc_net, set()).add(cad_net)
+        cad_to_ipc.setdefault(cad_net, set()).add(ipc_net)
+        if cad_net != ipc_net:
+            mismatched_pins.append({"refdes": key[0], "pin": key[1], "cad_net": cad_net, "ipc_net": ipc_net})
+
+    shorts_set: set[tuple[str, str]] = set()
+    for cad_nets in ipc_to_cad.values():
+        if len(cad_nets) > 1:
+            ordered = sorted(cad_nets)
+            for i in range(len(ordered)):
+                for j in range(i + 1, len(ordered)):
+                    shorts_set.add((ordered[i], ordered[j]))
+    shorts_list = [list(s) for s in sorted(shorts_set)]
+
+    opens = sorted(cad_net for cad_net, nets in cad_to_ipc.items() if len(nets) > 1)
+    return {
+        "passed": (not shorts_list and not opens and not missing_pins and not mismatched_pins),
+        "record_count": len(ipc_records),
+        "checked_pad_count": len(cad_pads),
+        "shorts": shorts_list,
+        "opens": opens,
+        "missing_pins": missing_pins,
+        "mismatched_pins": mismatched_pins,
+    }
+
+
 def _validate_gerber_file(path: pathlib.Path) -> dict[str, Any]:
     raw = path.read_bytes()
     if not raw:
@@ -527,6 +617,154 @@ class KicadAdapter:
                 "side": side,
                 "units": units,
                 "row_count": row_count,
+            },
+            warnings=(),
+            engine=self._meta(res.duration_ms),
+        )
+
+    def export_ipcd356(
+        self,
+        pcb_path: pathlib.Path | str,
+        output_file: pathlib.Path | str,
+        *,
+        timeout_sec: float = 60.0,
+    ) -> AdapterResult:
+        src = self._require_input(pcb_path, ".kicad_pcb")
+        out_p = pathlib.Path(output_file).expanduser().resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        argv = [self._path, "pcb", "export", "ipcd356", "-o", str(out_p), str(src)]
+        res = run_subprocess(argv, cwd=src.parent, timeout_sec=timeout_sec, engine_id="kicad")
+        if res.returncode != 0 or not out_p.is_file() or out_p.stat().st_size == 0:
+            raise AdapterError(
+                "ENGINE_CRASHED",
+                f"kicad-cli pcb export ipcd356 failed (rc={res.returncode}): {(res.stderr or res.stdout)[:400]}",
+            )
+        text = out_p.read_text(encoding="utf-8", errors="replace")
+        if "P  JOB" not in text and "C  " not in text and "999" not in text:
+            raise AdapterError("INVALID_SCHEMA", f"Exported IPC-D-356A file missing standard header/EOF: {out_p.name}")
+        records = parse_ipcd356_records(text)
+        if not records:
+            raise AdapterError("INVALID_SCHEMA", f"Exported IPC-D-356A file contains 0 test records: {out_p.name}")
+        return AdapterResult(
+            ok=True,
+            artifacts={"ipcd356": str(out_p)},
+            data={
+                "source_sha256": sha256_file(src),
+                "ipcd356_sha256": sha256_file(out_p),
+                "record_count": len(records),
+                "records": records,
+            },
+            warnings=(),
+            engine=self._meta(res.duration_ms),
+        )
+
+    def _require_kicad_python(self) -> str:
+        # Derive bundled python next to explicit kicad-cli first, else probe normally.
+        sibling_py = pathlib.Path(self._path).parent / "python.exe"
+        sibling_py3 = pathlib.Path(self._path).parent / "python3"
+        if sibling_py.is_file():
+            return str(sibling_py.resolve())
+        if sibling_py3.is_file():
+            return str(sibling_py3.resolve())
+        probe = probe_kicad_python()
+        if not probe["found"]:
+            raise AdapterError(
+                "ENGINE_UNAVAILABLE",
+                "KiCad bundled Python (pcbnew) not found",
+                remediation="Stage KiCad 10.0.8+ with bundled pcbnew Python in .vd-runtime/kicad/bin/.",
+            )
+        return str(probe["resolved_path"])
+
+    def export_specctra_dsn(
+        self,
+        pcb_path: pathlib.Path | str,
+        output_dsn: pathlib.Path | str,
+        *,
+        timeout_sec: float = 60.0,
+    ) -> AdapterResult:
+        src = self._require_input(pcb_path, ".kicad_pcb")
+        out_p = pathlib.Path(output_dsn).expanduser().resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        py_bin = self._require_kicad_python()
+        script = (
+            "import json, sys, pcbnew\n"
+            "b = pcbnew.LoadBoard(sys.argv[1])\n"
+            "ok = bool(pcbnew.ExportSpecctraDSN(b, sys.argv[2]))\n"
+            "print(json.dumps({'ok': ok, 'layers': int(b.GetCopperLayerCount()), "
+            "'nets': int(b.GetNetCount()), 'tracks': len(list(b.GetTracks()))}))\n"
+            "raise SystemExit(0 if ok else 2)\n"
+        )
+        res = run_subprocess([py_bin, "-c", script, str(src), str(out_p)], cwd=src.parent, timeout_sec=timeout_sec, engine_id="kicad-pcbnew")
+        if res.returncode != 0 or not out_p.is_file() or out_p.stat().st_size == 0:
+            raise AdapterError(
+                "ENGINE_CRASHED",
+                f"pcbnew.ExportSpecctraDSN failed (rc={res.returncode}): {(res.stderr or res.stdout)[:400]}",
+            )
+        info = json.loads(res.stdout.strip().splitlines()[-1])
+        return AdapterResult(
+            ok=bool(info.get("ok")),
+            artifacts={"dsn": str(out_p)},
+            data={
+                "source_sha256": sha256_file(src),
+                "dsn_sha256": sha256_file(out_p),
+                "dsn_bytes": out_p.stat().st_size,
+                **info,
+            },
+            warnings=(),
+            engine=self._meta(res.duration_ms),
+        )
+
+    def import_specctra_ses(
+        self,
+        pcb_path: pathlib.Path | str,
+        ses_path: pathlib.Path | str,
+        output_pcb: pathlib.Path | str,
+        *,
+        refill_zones: bool = True,
+        timeout_sec: float = 90.0,
+    ) -> AdapterResult:
+        src = self._require_input(pcb_path, ".kicad_pcb")
+        ses = self._require_input(ses_path, ".ses")
+        out_p = pathlib.Path(output_pcb).expanduser().resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        py_bin = self._require_kicad_python()
+        script = (
+            "import json, sys, pcbnew\n"
+            "b = pcbnew.LoadBoard(sys.argv[1])\n"
+            "ok = bool(pcbnew.ImportSpecctraSES(b, sys.argv[2]))\n"
+            "if not ok:\n"
+            "    print(json.dumps({'ok': False, 'error': 'ImportSpecctraSES returned False'}))\n"
+            "    raise SystemExit(2)\n"
+            "if sys.argv[4] == '1' and len(list(b.Zones())) > 0:\n"
+            "    pcbnew.ZONE_FILLER(b).Fill(b.Zones())\n"
+            "saved = bool(b.Save(sys.argv[3]))\n"
+            "tracks = list(b.GetTracks())\n"
+            "vias = sum(1 for t in tracks if t.Type() == pcbnew.PCB_VIA_T)\n"
+            "segs = len(tracks) - vias\n"
+            "print(json.dumps({'ok': saved, 'layers': int(b.GetCopperLayerCount()), "
+            "'segments': segs, 'vias': vias, 'zones': len(list(b.Zones()))}))\n"
+            "raise SystemExit(0 if saved else 3)\n"
+        )
+        res = run_subprocess(
+            [py_bin, "-c", script, str(src), str(ses), str(out_p), "1" if refill_zones else "0"],
+            cwd=src.parent,
+            timeout_sec=timeout_sec,
+            engine_id="kicad-pcbnew",
+        )
+        if res.returncode != 0 or not out_p.is_file():
+            raise AdapterError(
+                "ENGINE_CRASHED",
+                f"pcbnew.ImportSpecctraSES failed (rc={res.returncode}): {(res.stderr or res.stdout)[:400]}",
+            )
+        info = json.loads(res.stdout.strip().splitlines()[-1])
+        return AdapterResult(
+            ok=bool(info.get("ok")),
+            artifacts={"pcb": str(out_p)},
+            data={
+                "source_sha256": sha256_file(src),
+                "ses_sha256": sha256_file(ses),
+                "output_pcb_sha256": sha256_file(out_p),
+                **info,
             },
             warnings=(),
             engine=self._meta(res.duration_ms),

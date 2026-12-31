@@ -43,7 +43,7 @@ export function renderGerberToCanvas(
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else {
+    } else if (prim.kind === 'trace') {
       const x1 = Number(prim.x1Nm) * xf.scalePxPerNm + xf.offsetXPx;
       const y1 = -Number(prim.y1Nm) * xf.scalePxPerNm + xf.offsetYPx;
       const x2 = Number(prim.x2Nm) * xf.scalePxPerNm + xf.offsetXPx;
@@ -53,6 +53,20 @@ export function renderGerberToCanvas(
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+    } else if (prim.points.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(
+        Number(prim.points[0].xNm) * xf.scalePxPerNm + xf.offsetXPx,
+        -Number(prim.points[0].yNm) * xf.scalePxPerNm + xf.offsetYPx,
+      );
+      for (let i = 1; i < prim.points.length; i += 1) {
+        ctx.lineTo(
+          Number(prim.points[i].xNm) * xf.scalePxPerNm + xf.offsetXPx,
+          -Number(prim.points[i].yNm) * xf.scalePxPerNm + xf.offsetYPx,
+        );
+      }
+      ctx.closePath();
+      ctx.fill();
     }
   }
 }

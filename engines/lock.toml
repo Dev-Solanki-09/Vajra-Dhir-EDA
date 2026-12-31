@@ -29,9 +29,11 @@ note = "Pin >=1.8.0 to exclude CVE-2026-161174 and older auth CVEs."
 
 [pins.freerouting]
 target_version = "2.6.0"
+staged_local_version = "2.6.0"
 license = "GPL-3.0"
-verified_live = false
-note = "Requires -de board.dsn+board.kicad_pro, offline_mode=true, and JVM >=17/21 (verify host java 1.8.0_503)."
+verified_live = true
+sha256 = "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
+note = "Requires JVM >= 25 (class file 69.0). Staged in .vd-runtime/freerouting/freerouting.jar with Temurin JDK 25 (sha256=849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b); offline_mode=true enforced."
 
 [pins.ngspice]
 target_version = "47"
@@ -40,8 +42,10 @@ verified_live = false
 
 [pins.typst]
 target_version = "0.15.1"
+staged_local_version = "0.15.1"
 license = "Apache-2.0"
-verified_live = false
+verified_live = true
+sha256 = "19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736"
 
 [pins.renode]
 target_version = "1.17.1"

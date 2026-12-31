@@ -26,7 +26,13 @@ from .freerouting import (
     validate_dsn_text,
     validate_ses_text,
 )
-from .kicad import KicadAdapter, probe_kicad
+from .kicad import (
+    KicadAdapter,
+    compare_ipcd356_pad_nets,
+    parse_ipcd356_records,
+    probe_kicad,
+    probe_kicad_python,
+)
 from .ngspice import NgspiceAdapter, RECOVERY_LADDER, detect_analysis_type, probe_ngspice
 from .typst import TypstAdapter, build_compile_args as build_typst_args, probe_typst
 
@@ -45,13 +51,16 @@ __all__ = [
     "build_freerouting_args",
     "build_typst_args",
     "check_balanced_sexpr",
+    "compare_ipcd356_pad_nets",
     "detect_analysis_type",
     "deterministic_env",
     "jail_path",
+    "parse_ipcd356_records",
     "parse_java_major",
     "probe_freerouting",
     "probe_java_runtime",
     "probe_kicad",
+    "probe_kicad_python",
     "probe_ngspice",
     "probe_typst",
     "resolve_repo_root",

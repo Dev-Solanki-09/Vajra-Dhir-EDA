@@ -251,11 +251,18 @@ def validate_pdf_bytes(data: bytes, *, parse_with_pdfium: bool = False) -> dict[
 
 
 def check_balanced_sexpr(text: str, *, label: str) -> None:
-    """Verify parentheses are balanced outside double-quoted S-expression strings."""
+    """Verify parentheses are balanced outside double-quoted S-expression strings.
+
+    Handles Specctra DSN/SES `(string_quote ")` declarations where the literal
+    quote character is specified unquoted inside the parser header.
+    """
+    import re
+
+    sanitized = re.sub(r"\(\s*string_quote\s+\"\s*\)", "(string_quote Q)", text)
     depth = 0
     in_quote = False
     escaped = False
-    for ch in text:
+    for ch in sanitized:
         if escaped:
             escaped = False
             continue
