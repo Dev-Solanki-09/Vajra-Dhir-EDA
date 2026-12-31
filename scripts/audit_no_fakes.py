@@ -57,6 +57,8 @@ def scan_git_diff(base_ref: str = "HEAD") -> list[str]:
         errors="replace",
         check=False,
     )
+    if proc.returncode != 0:
+        raise RuntimeError(f"git diff failed for base_ref={base_ref!r}: {proc.stderr.strip()}")
     pairs: list[tuple[str, str]] = []
     current_file = ""
     for raw in proc.stdout.splitlines():
@@ -68,13 +70,24 @@ def scan_git_diff(base_ref: str = "HEAD") -> list[str]:
 
 
 def main() -> int:
-    hits = scan_git_diff("HEAD")
+    base_ref = "HEAD"
+    if "--base" in sys.argv:
+        idx = sys.argv.index("--base")
+        if idx + 1 >= len(sys.argv):
+            print("FAIL: --base requires a git ref argument")
+            return 2
+        base_ref = sys.argv[idx + 1]
+    try:
+        hits = scan_git_diff(base_ref)
+    except RuntimeError as exc:
+        print(f"FAIL: {exc}")
+        return 2
     if hits:
-        print(f"FAIL: audit_no_fakes found {len(hits)} violation(s):")
+        print(f"FAIL: audit_no_fakes found {len(hits)} violation(s) against {base_ref}:")
         for h in hits[:40]:
             print(f"  - {h}")
         return 1
-    print("PASS: audit_no_fakes clean (0 violations in git diff HEAD)")
+    print(f"PASS: audit_no_fakes clean (0 violations in git diff {base_ref})")
     return 0
 
 

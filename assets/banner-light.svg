@@ -44,11 +44,11 @@
     <text x="557" y="195" text-anchor="middle" fill="#1D4ED8">12-Verb MCP v2</text>
 
     <rect x="650" y="176" width="176" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <text x="738" y="195" text-anchor="middle" fill="#047857">Ring 1 Apache-2.0</text>
+    <text x="738" y="195" text-anchor="middle" fill="#047857">GPL-3.0-or-later</text>
 
     <rect x="838" y="176" width="214" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <text x="945" y="195" text-anchor="middle" fill="#B45309">Ring 2 Zero-Egress OCI</text>
+    <text x="945" y="195" text-anchor="middle" fill="#B45309">v0.0.9-pre Alpha</text>
   </g>
 
-  <text x="296" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#64748B">Rust Kernel · Wasmtime 51 · Z3/SymPy · KiCad 10 Bridge · 127.0.0.1:41900 Loopback</text>
+  <text x="296" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#64748B">Rust Kernel · Wasmtime 51 · Z3/SymPy/Pint · KiCad 10 Bridge · 14/14 EvalOps · 127.0.0.1:41900</text>
 </svg>

@@ -1,7 +1,7 @@
 ---
 name: ee-component-selection-and-derating
 title: Component Selection, MLCC DC-Bias & Voltage/Thermal Derating
-description: Enforce AEC-Q200 / commercial derating rules: MLCC DC-bias capacitance collapse (X5R/X7R/C0G), resistor pulse/power derating, TVS clamping margin, and Basic vs Extended EMS feeder cost minimization.
+description: "Enforce AEC-Q200 / commercial derating rules: MLCC DC-bias capacitance collapse (X5R/X7R/C0G), resistor pulse/power derating, TVS clamping margin, and Basic vs Extended EMS feeder cost minimization."
 license: Apache-2.0
 tags: [derating, mlcc, dc-bias, bom, jlcpcb, basic-feeder, tvs, resistor]
 version: 1.0.0

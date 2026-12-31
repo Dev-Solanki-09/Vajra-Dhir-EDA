@@ -8,7 +8,7 @@ This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFES
 3. [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml) — pinned `TIER_0` skill SHA-256 hashes, MCP verbs, CLI harnesses
 4. [AGENTS.md](AGENTS.md) — directory map, build/lint/test commands, lazy tool routing
 5. [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md) & [docs/audit/DISPOSAL_LOG.md](docs/audit/DISPOSAL_LOG.md) — verified live snapshot (`legacy-d244248`) and cleanup log
-6. [PROGRESS.md](PROGRESS.md) — session state
+6. [CHANGELOG.md](CHANGELOG.md) — release history (`v0.0.9-pre Alpha`)
 
 ## Non-Negotiable Rules
 - License: `GPL-3.0-or-later` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.

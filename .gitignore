@@ -6,12 +6,17 @@ dist/
 build/
 # Python & test caches
 *.pyc
+*.egg-info/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 *.tmp
 *.bak
+
+# Personal local tool configs (not relevant to wider GitHub audience)
+.agents/rules/graphify.md
+.agents/workflows/graphify.md
 
 # Dependencies
 node_modules/

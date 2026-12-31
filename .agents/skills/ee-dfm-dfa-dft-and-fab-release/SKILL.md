@@ -1,7 +1,7 @@
 ---
 name: ee-dfm-dfa-dft-and-fab-release
 title: DFM, DFA, DFT Test Points & Fail-Closed Fab Release Checklist
-description: Prepare bulletproof PCB manufacturing packs: acid traps, solder-mask bridges, BGA/QFN paste apertures, DFT pogo-pin test points, global/India fab capabilities, IPC-2581 verification, and Gate-8 sign-off.
+description: "Prepare bulletproof PCB manufacturing packs: acid traps, solder-mask bridges, BGA/QFN paste apertures, DFT pogo-pin test points, global/India fab capabilities, IPC-2581 verification, and Gate-8 sign-off."
 license: Apache-2.0
 tags: [dfm, dfa, dft, gerber, ipc2581, panel, jlcpcb, pcbpower, gate8]
 version: 1.0.0

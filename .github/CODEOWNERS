@@ -1,20 +1,20 @@
 # Global project ownership
-* @Vajra-Dhir-EDA/maintainers
+* @Dev-Solanki-09
 
 # Core Architecture & Specifications
-/docs/ @Vajra-Dhir-EDA/architecture
-/schemas/ @Vajra-Dhir-EDA/architecture
-/AGENTS.md @Vajra-Dhir-EDA/architecture
+/docs/ @Dev-Solanki-09
+/schemas/ @Dev-Solanki-09
+/AGENTS.md @Dev-Solanki-09
 
 # Hardware IR & Compilers
-/packages/hw-ir/ @Vajra-Dhir-EDA/systems
-/packages/hw-merge/ @Vajra-Dhir-EDA/systems
-/packages/wasm-sandbox/ @Vajra-Dhir-EDA/systems
-/packages/cad-geom/ @Vajra-Dhir-EDA/geometry
-/packages/placement-router/ @Vajra-Dhir-EDA/geometry
-/packages/cad-transcoder/ @Vajra-Dhir-EDA/eda
+/packages/hw-ir/ @Dev-Solanki-09
+/packages/hw-merge/ @Dev-Solanki-09
+/packages/wasm-sandbox/ @Dev-Solanki-09
+/packages/cad-geom/ @Dev-Solanki-09
+/packages/placement-router/ @Dev-Solanki-09
+/packages/cad-transcoder/ @Dev-Solanki-09
 
 # Security & Policies
-/packages/hw-dlp/ @Vajra-Dhir-EDA/security
-/SECURITY.md @Vajra-Dhir-EDA/security
-/.github/workflows/ @Vajra-Dhir-EDA/devops
+/packages/hw-dlp/ @Dev-Solanki-09
+/SECURITY.md @Dev-Solanki-09
+/.github/workflows/ @Dev-Solanki-09

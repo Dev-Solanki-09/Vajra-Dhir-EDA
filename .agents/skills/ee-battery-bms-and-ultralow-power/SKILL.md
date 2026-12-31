@@ -1,7 +1,7 @@
 ---
 name: ee-battery-bms-and-ultralow-power
 title: Li-Ion/LiFePO4 Battery BMS, Protection & Ultra-Low-Power Design
-description: Design safe battery systems: CC/CV chargers, DW01/BQ protection FETs (OV/UV/OC/NTC), reverse polarity MOSFETs, power-path ideal diodes, and sub-10 uA deep-sleep leakage budgeting.
+description: "Design safe battery systems: CC/CV chargers, DW01/BQ protection FETs (OV/UV/OC/NTC), reverse polarity MOSFETs, power-path ideal diodes, and sub-10 uA deep-sleep leakage budgeting."
 license: Apache-2.0
 tags: [battery, bms, lipo, ntc, sleep, ultralow-power, reverse-polarity, charger]
 version: 1.0.0

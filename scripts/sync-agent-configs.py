@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import pathlib
-import sys
 import tomllib
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -46,7 +45,7 @@ def main() -> int:
     if harness.get("vd_skills_count") != actual_vd:
         errors.append(f"AGENT_MANIFEST.toml vd_skills_count={harness.get('vd_skills_count')} != actual {actual_vd}")
 
-    required_tokens = ("AGPL-3.0-only", "i64", "UUIDv7", "KERNEL_LOCK_VIOLATION", "NOT_FABRICATED_0_OF_3")
+    required_tokens = ("GPL-3.0-or-later", "i64", "UUIDv7", "KERNEL_LOCK_VIOLATION", "NOT_FABRICATED_0_OF_3")
     for doc_name, doc_txt in (("AGENTS.md", agents_txt), ("CLAUDE.md", claude_txt)):
         for tok in required_tokens:
             if tok not in doc_txt:

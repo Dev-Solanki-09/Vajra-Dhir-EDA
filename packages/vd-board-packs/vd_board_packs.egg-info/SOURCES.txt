@@ -1,9 +1,0 @@
-pyproject.toml
-tests/test_board_packs_and_marketplace.py
-vd_board_packs/__init__.py
-vd_board_packs/catalog.py
-vd_board_packs/validator.py
-vd_board_packs.egg-info/PKG-INFO
-vd_board_packs.egg-info/SOURCES.txt
-vd_board_packs.egg-info/dependency_links.txt
-vd_board_packs.egg-info/top_level.txt

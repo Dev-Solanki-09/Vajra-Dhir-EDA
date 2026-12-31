@@ -64,7 +64,7 @@ jobs:
 
       - name: Install Python dependencies (uv frozen)
         run: |
-          python -m pip install uv==0.12.5
+          python -m pip install uv==0.6.5
           uv sync --frozen --extra dev
 
       - name: Run Python, Rust, and KiCad bridge checks

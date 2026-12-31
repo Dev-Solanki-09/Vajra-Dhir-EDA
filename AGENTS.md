@@ -1,6 +1,6 @@
 # AGENTS.md — Vajra-Dhīr EDA Harness Guide
 
-Read [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md), [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md), [INVARIANTS.md](INVARIANTS.md), [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml), [CLAUDE.md](CLAUDE.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
+Read [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md), [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md), [INVARIANTS.md](INVARIANTS.md), [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml), [CLAUDE.md](CLAUDE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
 
 ## Scope & Directory Map
 - **Detected Scope:** `[MULTI_VIEW_WEB_APP]`, `[LARGE_MULTI_FILE_REFACTOR]`, `[BACKEND_OR_CLI]`

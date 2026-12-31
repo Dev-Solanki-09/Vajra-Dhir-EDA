@@ -3,7 +3,7 @@
 All notable changes to Vajra-Dhīr EDA will be documented in this file.
 The format is based on Keep a Changelog.
 
-## [0.0.9] - 2026-12-31
+## [0.0.9] - 2026-12-31 (`v0.0.9-pre Alpha`)
 
 > **Hardware Fabrication Status:** `NOT_FABRICATED_0_OF_3` (`S10.01` and `S10.02` remain strictly `PENDING` until physical PCBs are fabricated and bench-verified).
 

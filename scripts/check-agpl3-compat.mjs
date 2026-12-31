@@ -220,5 +220,5 @@ if (isMain) {
     for (const err of res.errors) console.error(`VIOLATION: ${err}`);
     process.exit(1);
   }
-  console.log("PASS: AGPL-3.0 compatibility, telemetry, and artifact hygiene verified.");
+  console.log("PASS: GPL-3.0-or-later compatibility, telemetry, and artifact hygiene verified.");
 }
