@@ -132,7 +132,7 @@ def test_s102_canonical_schemas_accept_valid_and_reject_invalid_payloads() -> No
     )
 
 
-def test_s103_engine_transport_honesty_and_deterministic_env() -> None:
+def test_s103_engine_transport_honesty_and_deterministic_env(tmp_path: pathlib.Path) -> None:
     env = engine_transport.deterministic_env({})
     assert env == {"LC_NUMERIC": "C", "PYTHONUTF8": "1", "ATO_TELEMETRY": "0"}
 
@@ -141,11 +141,42 @@ def test_s103_engine_transport_honesty_and_deterministic_env() -> None:
     assert by_id["freerouting"].allow_path_fallback is False
     assert by_id["narad"].allow_path_fallback is False
 
+    # Empty runtime roots MUST NOT falsely report missing staged engines as OK just because java/python are on PATH
+    empty_root = tmp_path / "empty_repo"
+    empty_home = tmp_path / "empty_home"
+    empty_root.mkdir()
+    empty_home.mkdir()
+    empty_results = engine_transport.probe_profile(
+        "core",
+        empty_root,
+        registry_path=REPO_ROOT / "engines" / "registry.toml",
+        vajra_home=empty_home,
+    )
+    by_empty = {r.engine_id: r for r in empty_results}
+    assert by_empty["freerouting"].found is False
+    assert by_empty["freerouting"].source == "missing"
+    assert by_empty["narad"].found is False
+    assert by_empty["narad"].source == "missing"
+
     core_results = engine_transport.probe_profile("core", REPO_ROOT)
     by_res = {r.engine_id: r for r in core_results}
     assert by_res["kicad"].found is True
     assert by_res["kicad"].source == "vd-runtime"
     assert "10.0.8" in by_res["kicad"].version
-    # Must NOT falsely report missing staged engines as OK just because java/python are on PATH
-    assert by_res["freerouting"].found is False
-    assert by_res["narad"].found is False
+    # Real freerouting.jar is now staged in .vd-runtime; verify it NEVER resolves via PATH fallback
+    fr_jar = REPO_ROOT / ".vd-runtime" / "freerouting" / "freerouting.jar"
+    if fr_jar.is_file():
+        assert by_res["freerouting"].found is True
+        assert by_res["freerouting"].source == "vd-runtime"
+        assert by_res["freerouting"].resolved_path.endswith("freerouting.jar")
+    else:
+        assert by_res["freerouting"].found is False
+    # Real narad-venv is now staged in .vd-runtime; verify it NEVER resolves via PATH fallback
+    narad_py_win = REPO_ROOT / ".vd-runtime" / "narad-venv" / "Scripts" / "python.exe"
+    narad_py_posix = REPO_ROOT / ".vd-runtime" / "narad-venv" / "bin" / "python"
+    if narad_py_win.is_file() or narad_py_posix.is_file():
+        assert by_res["narad"].found is True
+        assert by_res["narad"].source == "vd-runtime"
+        assert "narad-venv" in by_res["narad"].resolved_path
+    else:
+        assert by_res["narad"].found is False
