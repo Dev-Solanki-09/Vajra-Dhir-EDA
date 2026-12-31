@@ -101,12 +101,23 @@ impl NineGatePipeline {
         metrics.insert("target_budget_usd".into(), target_budget_usd);
         metrics.insert("layer_count".into(), layer_count as f64);
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+            recommendations.push("Provide a valid auditor identifier.".into());
+        }
+
         if !spec_locked_by_human {
             findings.push("Specification is not locked by human architect.".into());
             recommendations.push("Obtain explicit human lock signoff before triggering synthesis.".into());
         }
 
-        if target_budget_usd > max_allowed_budget_usd {
+        if !target_budget_usd.is_finite() || target_budget_usd < 0.0 {
+            findings.push(format!("Invalid target BOM budget: {target_budget_usd}."));
+            recommendations.push("Supply a finite non-negative BOM budget.".into());
+        } else if !max_allowed_budget_usd.is_finite() || max_allowed_budget_usd <= 0.0 {
+            findings.push(format!("Invalid max allowed BOM budget: {max_allowed_budget_usd}."));
+            recommendations.push("Supply a finite positive maximum BOM budget.".into());
+        } else if target_budget_usd > max_allowed_budget_usd {
             findings.push(format!(
                 "Target BOM budget ${:.2} exceeds project maximum ${:.2}.",
                 target_budget_usd, max_allowed_budget_usd
@@ -120,7 +131,7 @@ impl NineGatePipeline {
         }
 
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G1SpecLock, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G1SpecLock, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G1SpecLock,
@@ -141,6 +152,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G1SpecLock);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G1SpecLock,
                 reason: findings.join("; "),
@@ -185,8 +197,12 @@ impl NineGatePipeline {
             recommendations.push("Ensure high-impedance tri-state or open-drain logic on shared bus lines.".into());
         }
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G2SchematicFormal, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G2SchematicFormal, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G2SchematicFormal,
@@ -207,6 +223,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G2SchematicFormal);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G2SchematicFormal,
                 reason: findings.join("; "),
@@ -256,8 +273,11 @@ impl NineGatePipeline {
         metrics.insert("fatal_footgun_count".into(), fatal_count as f64);
         metrics.insert("error_footgun_count".into(), error_count as f64);
 
-        let passed = fatal_count == 0 && error_count == 0;
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G3PhysicsSanity, &findings);
+        let passed = fatal_count == 0 && error_count == 0 && !auditor_id.trim().is_empty();
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+        let evidence_hash = self.hash_evidence(GateStage::G3PhysicsSanity, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G3PhysicsSanity,
@@ -278,6 +298,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G3PhysicsSanity);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G3PhysicsSanity,
                 reason: format!("Triggered {} fatal and {} error EE footguns.", fatal_count, error_count),
@@ -304,13 +325,17 @@ impl NineGatePipeline {
         let mut findings = Vec::new();
         let mut recommendations = Vec::new();
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
         if overlap_violations_count > 0 {
             findings.push(format!("Detected {} component courtyard overlapping collisions.", overlap_violations_count));
             recommendations.push("Run Simulated Annealing placer with higher overlap penalty or expand board area.".into());
         }
 
-        if max_decoupling_distance_mm > 2.0 {
-            findings.push(format!("Max decoupling capacitor distance is {:.2} mm (exceeds 2.0 mm limit).", max_decoupling_distance_mm));
+        if !max_decoupling_distance_mm.is_finite() || max_decoupling_distance_mm < 0.0 || max_decoupling_distance_mm > 2.0 {
+            findings.push(format!("Max decoupling capacitor distance is {:.2} mm (must be finite in [0.0, 2.0] mm).", max_decoupling_distance_mm));
             recommendations.push("Move bypass capacitors directly adjacent to IC power pins.".into());
         }
 
@@ -319,8 +344,14 @@ impl NineGatePipeline {
             recommendations.push("Distribute heat-generating power devices across the board surface.".into());
         }
 
+        let metrics = {
+            let mut m = BTreeMap::new();
+            m.insert("overlap_violations".into(), overlap_violations_count as f64);
+            m.insert("max_decouple_dist_mm".into(), max_decoupling_distance_mm);
+            m
+        };
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G4PlacementSolved, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G4PlacementSolved, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G4PlacementSolved,
@@ -328,12 +359,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: {
-                let mut m = BTreeMap::new();
-                m.insert("overlap_violations".into(), overlap_violations_count as f64);
-                m.insert("max_decouple_dist_mm".into(), max_decoupling_distance_mm);
-                m
-            },
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -346,6 +372,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G4PlacementSolved);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G4PlacementSolved,
                 reason: findings.join("; "),
@@ -372,18 +399,34 @@ impl NineGatePipeline {
         let mut findings = Vec::new();
         let mut recommendations = Vec::new();
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
         if unrouted_airwires_count > 0 {
             findings.push(format!("Incomplete routing: {} unrouted connections remain.", unrouted_airwires_count));
             recommendations.push("Run negotiation router or rip-up and retry on congested channels.".into());
         }
 
-        if diff_pair_skew_ps > max_allowed_skew_ps {
-            findings.push(format!("Differential pair skew {:.2} ps exceeds max limit {:.2} ps.", diff_pair_skew_ps, max_allowed_skew_ps));
+        if !diff_pair_skew_ps.is_finite()
+            || diff_pair_skew_ps < 0.0
+            || !max_allowed_skew_ps.is_finite()
+            || max_allowed_skew_ps < 0.0
+            || diff_pair_skew_ps > max_allowed_skew_ps
+        {
+            findings.push(format!("Differential pair skew {:.2} ps exceeds/violates max limit {:.2} ps.", diff_pair_skew_ps, max_allowed_skew_ps));
             recommendations.push("Apply serpentine delay accordion tuning to match differential trace lengths.".into());
         }
 
+        let metrics = {
+            let mut m = BTreeMap::new();
+            m.insert("unrouted_airwires".into(), unrouted_airwires_count as f64);
+            m.insert("diff_pair_skew_ps".into(), diff_pair_skew_ps);
+            m.insert("max_allowed_skew_ps".into(), max_allowed_skew_ps);
+            m
+        };
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G5RoutingComplete, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G5RoutingComplete, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G5RoutingComplete,
@@ -391,12 +434,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: {
-                let mut m = BTreeMap::new();
-                m.insert("unrouted_airwires".into(), unrouted_airwires_count as f64);
-                m.insert("diff_pair_skew_ps".into(), diff_pair_skew_ps);
-                m
-            },
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -409,6 +447,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G5RoutingComplete);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G5RoutingComplete,
                 reason: findings.join("; "),
@@ -450,8 +489,19 @@ impl NineGatePipeline {
             recommendations.push("Enlarge via pad diameter or decrease via drill size.".into());
         }
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
+        let metrics = {
+            let mut m = BTreeMap::new();
+            m.insert("clearance_violations".into(), clearance_violations_count as f64);
+            m.insert("min_width_violations".into(), min_width_violations_count as f64);
+            m.insert("annular_ring_violations".into(), annular_ring_violations_count as f64);
+            m
+        };
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G6PhysicalDrc, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G6PhysicalDrc, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G6PhysicalDrc,
@@ -459,12 +509,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: {
-                let mut m = BTreeMap::new();
-                m.insert("clearance_violations".into(), clearance_violations_count as f64);
-                m.insert("min_width_violations".into(), min_width_violations_count as f64);
-                m
-            },
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -477,6 +522,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G6PhysicalDrc);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G6PhysicalDrc,
                 reason: findings.join("; "),
@@ -502,18 +548,28 @@ impl NineGatePipeline {
         let mut findings = Vec::new();
         let mut recommendations = Vec::new();
 
-        if max_ir_drop_pct > 3.0 {
-            findings.push(format!("DC IR drop on power rail is {:.2}%, exceeding 3.0% limit.", max_ir_drop_pct));
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
+        if !max_ir_drop_pct.is_finite() || max_ir_drop_pct < 0.0 || max_ir_drop_pct > 3.0 {
+            findings.push(format!("DC IR drop on power rail is {:.2}% (must be finite in [0.0, 3.0]%).", max_ir_drop_pct));
             recommendations.push("Widen power copper pours, add stitching vias, or add power planes.".into());
         }
 
-        if max_impedance_deviation_pct > 10.0 {
-            findings.push(format!("Controlled impedance deviation is {:.2}%, exceeding +/-10% target.", max_impedance_deviation_pct));
+        if !max_impedance_deviation_pct.is_finite() || max_impedance_deviation_pct < 0.0 || max_impedance_deviation_pct > 10.0 {
+            findings.push(format!("Controlled impedance deviation is {:.2}% (must be finite in [0.0, 10.0]%).", max_impedance_deviation_pct));
             recommendations.push("Adjust trace width or reference dielectric height in stackup.".into());
         }
 
+        let metrics = {
+            let mut m = BTreeMap::new();
+            m.insert("max_ir_drop_pct".into(), max_ir_drop_pct);
+            m.insert("max_z0_dev_pct".into(), max_impedance_deviation_pct);
+            m
+        };
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G7SignalPowerIntegrity, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G7SignalPowerIntegrity, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G7SignalPowerIntegrity,
@@ -521,12 +577,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: {
-                let mut m = BTreeMap::new();
-                m.insert("max_ir_drop_pct".into(), max_ir_drop_pct);
-                m.insert("max_z0_dev_pct".into(), max_impedance_deviation_pct);
-                m
-            },
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -539,6 +590,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G7SignalPowerIntegrity);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G7SignalPowerIntegrity,
                 reason: findings.join("; "),
@@ -565,7 +617,11 @@ impl NineGatePipeline {
         let mut findings = Vec::new();
         let mut recommendations = Vec::new();
 
-        if gerber_layers_generated < expected_layers {
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
+        if expected_layers == 0 || gerber_layers_generated < expected_layers {
             findings.push(format!("CAM export incomplete: generated {} layers out of {} required.", gerber_layers_generated, expected_layers));
             recommendations.push("Regenerate missing solder mask, silkscreen, or copper Gerber layers.".into());
         }
@@ -575,8 +631,14 @@ impl NineGatePipeline {
             recommendations.push("Regenerate drill files with deterministic tool numbering.".into());
         }
 
+        let metrics = {
+            let mut m = BTreeMap::new();
+            m.insert("gerber_layers_count".into(), gerber_layers_generated as f64);
+            m.insert("expected_layers_count".into(), expected_layers as f64);
+            m
+        };
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G8ManufacturingCam, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G8ManufacturingCam, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G8ManufacturingCam,
@@ -584,11 +646,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: {
-                let mut m = BTreeMap::new();
-                m.insert("gerber_layers_count".into(), gerber_layers_generated as f64);
-                m
-            },
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -601,6 +659,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G8ManufacturingCam);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G8ManufacturingCam,
                 reason: findings.join("; "),
@@ -636,8 +695,13 @@ impl NineGatePipeline {
             recommendations.push("Tune feedback loop compensation network or add bulk capacitor damping.".into());
         }
 
+        if auditor_id.trim().is_empty() {
+            findings.push("Auditor ID must be non-empty.".into());
+        }
+
+        let metrics = BTreeMap::new();
         let passed = findings.is_empty();
-        let evidence_hash = Self::hash_evidence(&self.board_id, GateStage::G9BenchHil, &findings);
+        let evidence_hash = self.hash_evidence(GateStage::G9BenchHil, auditor_id, &metrics, &findings);
 
         let verdict = GateVerdict {
             gate: GateStage::G9BenchHil,
@@ -645,7 +709,7 @@ impl NineGatePipeline {
             timestamp_utc: "2026-11-23T00:00:00Z".into(),
             auditor_id: auditor_id.to_string(),
             evidence_hash,
-            metrics: BTreeMap::new(),
+            metrics,
             findings: findings.clone(),
             recovery_recommendations: recommendations.clone(),
         };
@@ -658,6 +722,7 @@ impl NineGatePipeline {
                 recommendations: vec![],
             })
         } else {
+            self.invalidate_from(GateStage::G9BenchHil);
             Err(GatePipelineError::GateFailed {
                 gate: GateStage::G9BenchHil,
                 reason: findings.join("; "),
@@ -666,11 +731,31 @@ impl NineGatePipeline {
         }
     }
 
-    fn hash_evidence(board_id: &str, gate: GateStage, findings: &[String]) -> String {
+    fn hash_evidence(
+        &self,
+        gate: GateStage,
+        auditor_id: &str,
+        metrics: &BTreeMap<String, f64>,
+        findings: &[String],
+    ) -> String {
         let mut hasher = Sha256::new();
-        hasher.update(board_id.as_bytes());
+        hasher.update(self.board_id.as_bytes());
         hasher.update([gate as u8]);
+        hasher.update((auditor_id.len() as u64).to_le_bytes());
+        hasher.update(auditor_id.as_bytes());
+        for (k, v) in metrics {
+            hasher.update((k.len() as u64).to_le_bytes());
+            hasher.update(k.as_bytes());
+            hasher.update(v.to_bits().to_le_bytes());
+        }
+        for (k, v) in &self.upstream_hashes {
+            hasher.update((k.len() as u64).to_le_bytes());
+            hasher.update(k.as_bytes());
+            hasher.update((v.len() as u64).to_le_bytes());
+            hasher.update(v.as_bytes());
+        }
         for f in findings {
+            hasher.update((f.len() as u64).to_le_bytes());
             hasher.update(f.as_bytes());
         }
         format!("{:x}", hasher.finalize())

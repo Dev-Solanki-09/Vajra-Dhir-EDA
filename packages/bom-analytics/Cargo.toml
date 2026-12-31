@@ -2,7 +2,7 @@
 name = "vd-bom-analytics"
 version.workspace = true
 edition.workspace = true
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Clean-room MIT Rust BOM analytics, assembly variants, feeder fee & lifecycle risk scorer"
 
 [dependencies]

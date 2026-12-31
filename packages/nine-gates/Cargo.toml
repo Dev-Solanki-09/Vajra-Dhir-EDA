@@ -2,7 +2,7 @@
 name = "vd-nine-gates"
 version = "0.0.6"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Deterministic 9-Gate Fail-Closed Pipeline & Automated Hardware Signoff State Machine"
 
 [dependencies]

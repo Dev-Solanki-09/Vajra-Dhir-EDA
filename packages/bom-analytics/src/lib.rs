@@ -79,6 +79,7 @@ impl BomRiskAnalyzer {
         let mut dnp_excluded = 0usize;
         let mut part_cost_usd = 0.0f64;
         let mut extended_mpns: BTreeSet<String> = BTreeSet::new();
+        let mut mpn_demand: BTreeMap<String, (u128, u32, bool)> = BTreeMap::new();
         let mut risks = Vec::new();
         let mut score: i32 = 100;
 
@@ -93,8 +94,30 @@ impl BomRiskAnalyzer {
                 .cloned()
                 .unwrap_or_else(|| item.mpn.clone());
 
-            let needed = item.qty.saturating_mul(boards);
-            part_cost_usd += item.unit_price_usd.max(0.0) * (needed as f64);
+            let needed = (item.qty as u128) * (boards as u128);
+            if item.qty == 0 {
+                score -= 5;
+                risks.push(BomRiskFlag {
+                    refdes: item.refdes.clone(),
+                    mpn: effective_mpn.clone(),
+                    kind: "ZERO_QTY_LINE".to_string(),
+                    severity: "WARNING".to_string(),
+                    message: "Active (non-DNP) BOM line has zero quantity".to_string(),
+                });
+            }
+
+            if !item.unit_price_usd.is_finite() || item.unit_price_usd < 0.0 {
+                score -= 10;
+                risks.push(BomRiskFlag {
+                    refdes: item.refdes.clone(),
+                    mpn: effective_mpn.clone(),
+                    kind: "PRICING_INVALID".to_string(),
+                    severity: "ERROR".to_string(),
+                    message: format!("Invalid unit price: {}", item.unit_price_usd),
+                });
+            } else {
+                part_cost_usd += item.unit_price_usd * (needed as f64);
+            }
 
             if item.feeder_fee_type == FeederFeeType::Extended {
                 extended_mpns.insert(effective_mpn.clone());
@@ -120,7 +143,8 @@ impl BomRiskAnalyzer {
                 });
             }
 
-            if item.stock_qty < needed {
+            let line_short = (item.stock_qty as u128) < needed;
+            if line_short {
                 score -= 20;
                 risks.push(BomRiskFlag {
                     refdes: item.refdes.clone(),
@@ -130,6 +154,12 @@ impl BomRiskAnalyzer {
                     message: format!("Need {needed} pcs across {boards} boards, stock={}", item.stock_qty),
                 });
             }
+            let entry = mpn_demand
+                .entry(effective_mpn.clone())
+                .or_insert((0, item.stock_qty, false));
+            entry.0 = entry.0.saturating_add(needed);
+            entry.1 = entry.1.min(item.stock_qty);
+            entry.2 |= line_short;
 
             if item.alternate_mpns.is_empty() {
                 score -= 5;
@@ -139,6 +169,21 @@ impl BomRiskAnalyzer {
                     kind: "SINGLE_SOURCE".to_string(),
                     severity: "INFO".to_string(),
                     message: "No second-source alternate MPN attached".to_string(),
+                });
+            }
+        }
+
+        for (mpn, (agg_needed, min_stock, already_flagged)) in mpn_demand {
+            if !already_flagged && agg_needed > (min_stock as u128) {
+                score -= 20;
+                risks.push(BomRiskFlag {
+                    refdes: "AGGREGATE".to_string(),
+                    mpn,
+                    kind: "AGGREGATE_LOW_STOCK".to_string(),
+                    severity: "ERROR".to_string(),
+                    message: format!(
+                        "Aggregate demand {agg_needed} pcs across shared BOM lines exceeds stock={min_stock}"
+                    ),
                 });
             }
         }
