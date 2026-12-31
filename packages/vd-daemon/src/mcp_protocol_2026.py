@@ -927,10 +927,13 @@ def handle_mcp_http_post(
         header_role = headers.get("X-VD-Agent-Role") or headers.get("x-vd-agent-role")
         if header_role:
             role_str = str(header_role).strip()
-            params = req.get("params") if isinstance(req.get("params"), dict) else {}
+            raw_params = req.get("params")
+            params: Dict[str, Any] = raw_params if isinstance(raw_params, dict) else {}
             tool_name = str(params.get("name", "")).strip()
-            raw_args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
-            ops_arg = list(raw_args.get("ops") or []) if isinstance(raw_args.get("ops"), list) else None
+            raw_args_obj = params.get("arguments")
+            raw_args: Dict[str, Any] = raw_args_obj if isinstance(raw_args_obj, dict) else {}
+            ops_val = raw_args.get("ops")
+            ops_arg = list(ops_val) if isinstance(ops_val, list) else None
             denial = check_agent_role_capability(role_str, verb=tool_name, ops=ops_arg)
             if denial is not None:
                 deny_status = int(denial.get("status", 403))
