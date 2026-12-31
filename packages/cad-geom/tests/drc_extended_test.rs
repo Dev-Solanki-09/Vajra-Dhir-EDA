@@ -36,6 +36,25 @@ fn diagonal_crossing_traces_with_distant_endpoints_caught() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].code, "TRACE_SHORT");
 
+    // Clean matching non-net-tie resistor MUST NOT suppress the short.
+    let fake_tie = NetTieBridge {
+        refdes: "R1".into(),
+        net_a: "NET_A".into(),
+        net_b: "NET_B".into(),
+        is_net_tie: false,
+    };
+    assert_eq!(
+        check_trace_clearance_with_net_ties(&[a.clone(), b.clone()], &[fake_tie], 150_000).len(),
+        1
+    );
+
+    // Different layer traces crossing at identical XY MUST NOT short.
+    let mut other_layer = b.clone();
+    other_layer.layer = "B.Cu".into();
+    assert!(
+        check_trace_clearance_with_net_ties(&[a.clone(), other_layer], &[], 150_000).is_empty()
+    );
+
     // Explicit net-tie suppresses ONLY the bridged net pair.
     let tie = NetTieBridge {
         refdes: "NT1".into(),
@@ -45,6 +64,31 @@ fn diagonal_crossing_traces_with_distant_endpoints_caught() {
     };
     let suppressed = check_trace_clearance_with_net_ties(&[a, b], &[tie], 150_000);
     assert!(suppressed.is_empty());
+}
+
+#[test]
+fn collinear_t_junction_and_huge_i128_crossing_and_zero_area_guard() {
+    // Collinear overlapping segments
+    assert!(segments_intersect_i128((0, 0), (10, 0), (5, 0), (15, 0)));
+    // Disjoint collinear segments
+    assert!(!segments_intersect_i128((0, 0), (4, 0), (5, 0), (10, 0)));
+    // Endpoint T-junction
+    assert!(segments_intersect_i128((0, 0), (10, 0), (5, 0), (5, 8)));
+    // Large coordinates that would overflow i64 multiplication
+    let big = 1_000_000_000_000_i64;
+    assert!(segments_intersect_i128(
+        (-big, -big),
+        (big, big),
+        (-big, big),
+        (big, -big)
+    ));
+    // Zero board area does not divide by zero
+    let z = LayerCopperArea {
+        layer: "F.Cu".into(),
+        copper_area_nm2: 100,
+        board_area_nm2: 0,
+    };
+    assert!(audit_copper_balance(&z, &z, 20.0).is_none());
 }
 
 #[test]

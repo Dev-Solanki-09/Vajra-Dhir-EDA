@@ -16,6 +16,7 @@ pub mod length_tuning;
 pub mod mcad_clearance;
 pub mod offset;
 pub mod room_replication;
+pub mod safety_mfg;
 pub mod spatial;
 pub mod sugiyama;
 pub mod teardrops;
@@ -46,6 +47,12 @@ pub use mcad_clearance::{Box3dNm, Mcad3dClearanceEngine, Mcad3dClearanceReport, 
 pub use offset::{ArcVertexNm, OffsetContourEngine, OffsetError};
 pub use room_replication::{
     ReplicatedComponent, ReplicatedRoomResult, ReplicatedTrace, RoomReplicationEngine,
+};
+pub use safety_mfg::{
+    altitude_multiplier_x100, audit_flex_bend_radius, audit_pre_emc_return_path,
+    compare_ipc_d356_netlist, evaluate_isolation, ipc7351_courtyard_nm,
+    min_effective_slot_width_nm, CtiGroup, DensityLevel, FlexMode, InsulationClass,
+    IpcD356ParityReport, IsolationReport, IsolationRequest, PollutionDegree,
 };
 pub use spatial::{CadSpatialIndex, GeomPoint, SpatialElement, SpatialKind};
 pub use teardrops::{TeardropEngine, TeardropFillet, TeardropParams};
