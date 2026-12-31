@@ -88,7 +88,7 @@ jobs:
           node scripts/check-actions-lock.mjs
           node scripts/check-spdx-firewall.mjs
           node scripts/check-agpl3-compat.mjs
-          pnpm --filter @vajradhir/mcp-gateway build
+          pnpm --filter './packages/*' build
           pnpm --filter @vajradhir/workstation exec tsc --noEmit
           pnpm --filter @vajradhir/workstation build
           node --test packages/crossprobe-bus/tests/crossprobe.test.mjs packages/mcp-gateway/tests/mcp_server.test.mjs
