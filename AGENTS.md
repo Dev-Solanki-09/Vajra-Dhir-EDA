@@ -1,16 +1,17 @@
 # AGENTS.md — Vajra-Dhīr EDA Harness Guide
 
-Read [INVARIANTS.md](INVARIANTS.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
+Read [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md), [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md), [INVARIANTS.md](INVARIANTS.md), [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml), [CLAUDE.md](CLAUDE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
 
 ## Scope & Directory Map
 - **Detected Scope:** `[MULTI_VIEW_WEB_APP]`, `[LARGE_MULTI_FILE_REFACTOR]`, `[BACKEND_OR_CLI]`
-- `apps/`: `workstation/` (React 19 + Dockview + Monaco + WebGPU), `desktop/`, `mcp-apps-ui/`, `prototype-gui/`, `tauri-shell/`, `vscode-extension/`
+- `apps/`: `workstation/` (React 19 + Dockview + Monaco + WebGPU), `mcp-apps-ui/`, `tauri-shell/`, `vscode-extension/`
 - `packages/`: Rust Ring-1 crates (`hw-ir`, `cad-geom`, `mcp-gateway`, `wasm-sandbox`, `pdn-solver`, `vd-daemon`, etc.), Python neuro-symbolic packages (`symbolic-verifier`, `kg-brain`, `cubo-engine`, `ambient-knowledge`), TS packages (`crossprobe-bus`, `webgpu-cad-engine`, `ide-core`)
 - `designs/`, `schemas/`, `fixtures/`, `workers/`, `scripts/`: hardware blueprints, schemas, tests, and verification scripts
 - `.agents/skills/`: 24 domain skills (`18 ee-*`, `6 vd-*`); use global `hostile-diff-reviewer` agent for fresh-session reviews
 
 ## Build, Lint & Test Commands
-- **Deterministic Gate (required before claiming done):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1`
+- **Deterministic Gate (required before claiming done):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` (Linux/macOS: `pwsh -NoProfile -File scripts/verify.ps1`)
+- **Cross-Platform Target:** Windows (`x64`), Linux (`x86_64`/`arm64`), and macOS (`arm64`/`x86_64`) — see [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md) and `.github/workflows/phase3-cross-os.yml`.
 - **Truth Gate (releases / milestones):** `python scripts/verify-truth.py` (writes `.vd-cache/truth-stamp.json` only after 7 live suites pass)
 - **Structural Rules:** `ast-grep scan` (`.ast-grep/rules/` via `sgconfig.yml`)
 - **Security & License:** `node scripts/check-spdx-firewall.mjs`; `python scripts/audit-secrets-and-paths.py`; `python scripts/check-links.py`
@@ -21,7 +22,7 @@ Read [INVARIANTS.md](INVARIANTS.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECT
 ## Core Non-Negotiable Pointers (Details in [INVARIANTS.md](INVARIANTS.md))
 - Planar geometry: signed `i64` nanometers (`1 mm = 1_000_000 nm`), angles `i32` millidegrees, entity IDs UUIDv7; never float geometry in SQLite/JSONL.
 - Human locks: declare `_tx_actor_ctx`; never mutate `locked = 1` (`KERNEL_LOCK_VIOLATION`).
-- Monorepo license: `AGPL-3.0-only` ([LICENSE](LICENSE)); third-party dependencies checked via `node scripts/check-spdx-firewall.mjs` ([docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md)); zero `.pdf` outside `docs/public-examples/`.
+- Monorepo license: `GPL-3.0-or-later` ([LICENSE](LICENSE)); third-party dependencies checked via `python scripts/check_licenses.py` and `node scripts/check-spdx-firewall.mjs` ([docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md)); zero `.pdf` outside `docs/public-examples/`.
 - Claims & commits: keep `NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md) without bench reports; sign commits with `git commit -s`.
 
 ## Lazy Tool Routing Table

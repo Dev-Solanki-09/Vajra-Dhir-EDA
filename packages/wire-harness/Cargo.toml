@@ -2,7 +2,7 @@
 name = "vd-wire-harness"
 version = "0.0.6"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Pure-MIT Declarative Cable, Wire Harness & Multi-Board Interconnect Compiler for Vajra-Dhīr EDA"
 
 [dependencies]

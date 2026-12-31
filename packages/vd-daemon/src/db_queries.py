@@ -297,7 +297,11 @@ def insert_drc_waiver(
 
 
 def fetch_project_revision_meta(con: sqlite3.Connection) -> Dict[str, Any]:
-    row = con.execute("SELECT id, name, rev_lamport, current_gate, dlp_class FROM projects LIMIT 1").fetchone()
+    cols = _col_names(con, "projects")
+    sha_col = "current_artifact_sha256" if "current_artifact_sha256" in cols else "''"
+    row = con.execute(
+        f"SELECT id, name, rev_lamport, current_gate, dlp_class, {sha_col} FROM projects LIMIT 1"
+    ).fetchone()
     if not row:
         raise InternalSchemaError("VD_INTERNAL_SCHEMA_ERROR: missing project row")
     return {
@@ -306,4 +310,31 @@ def fetch_project_revision_meta(con: sqlite3.Connection) -> Dict[str, Any]:
         "rev_id": int(row[2]),
         "current_gate": str(row[3]),
         "dlp_class": str(row[4]),
+        "current_artifact_sha256": str(row[5] or ""),
     }
+
+
+def fetch_gate_receipts(con: sqlite3.Connection, project_id: str) -> List[Dict[str, Any]]:
+    """Return recorded cryptographic gate receipts for a project."""
+    if not _col_names(con, "gate_receipts"):
+        return []
+    rows = con.execute(
+        """
+        SELECT receipt_id, gate_id, artifact_sha256, solver_tool, passed, error_count, report_json, signed_at_utc
+        FROM gate_receipts WHERE project_id = ? ORDER BY signed_at_utc ASC
+        """,
+        (project_id,),
+    ).fetchall()
+    return [
+        {
+            "receipt_id": str(r[0]),
+            "gate_id": str(r[1]),
+            "artifact_sha256": str(r[2]),
+            "solver_tool": str(r[3]),
+            "passed": bool(r[4]),
+            "error_count": int(r[5]),
+            "report_json": str(r[6]),
+            "signed_at_utc": str(r[7]),
+        }
+        for r in rows
+    ]

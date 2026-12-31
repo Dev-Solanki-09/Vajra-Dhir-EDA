@@ -7,6 +7,7 @@ Priority order:
 """
 
 from __future__ import annotations
+import logging
 
 import base64
 import hashlib
@@ -116,7 +117,7 @@ def _save_file_vault(data: Dict[str, str], passphrase: Optional[str] = None) -> 
     try:
         os.chmod(vf, 0o600)
     except OSError:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 119)
 
 
 def mask_secret(secret: str) -> str:
@@ -174,7 +175,7 @@ def get_provider_secret(provider: str, passphrase: Optional[str] = None) -> Opti
                 _KNOWN_SECRETS.add(val)
                 return val
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 177)
         if not _vault_file().is_file():
             return None
         try:
@@ -195,7 +196,7 @@ def clear_provider_secret(provider: str, passphrase: Optional[str] = None) -> Di
 
             keyring.delete_password(KEYRING_SERVICE, prov)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 198)
         if _vault_file().is_file():
             data = _load_file_vault(passphrase=passphrase)
             if prov in data:
@@ -234,7 +235,7 @@ def _load_persisted_spend_usd() -> float:
             if isinstance(data, dict):
                 return max(0.0, float(data.get("spent_usd", 0.0)))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 237)
     return 0.0
 
 

@@ -82,7 +82,7 @@ def run_7layer_closed_loop(
 
     def record_failure(sig: str) -> bool:
         nonlocal oscillation_halted
-        h = hashlib.sha1(sig.encode("utf-8")).hexdigest()[:10]
+        h = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:12]
         failure_counts[h] = failure_counts.get(h, 0) + 1
         if failure_counts[h] >= 3:
             oscillation_halted = True

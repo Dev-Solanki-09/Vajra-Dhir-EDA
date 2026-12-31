@@ -1,6 +1,7 @@
 """DuckDB Knowledge Graph & LCSC Import REST routes for Prompt 7 (loopback 127.0.0.1 only)."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -184,7 +185,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                                 seen_ids.add(oid)
                                 open_cubos.append(obj)
                         except Exception:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 187)
         _send_json(handler, 200, {"blocks": SMART_CIRCUIT_BLOCKS, "open_cubo": open_cubos, "cubos": open_cubos or SMART_CIRCUIT_BLOCKS})
         return True
 
@@ -202,7 +203,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                                 seen_ids.add(oid)
                                 modules.append(obj)
                         except Exception:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 205)
         _send_json(handler, 200, {"modules": modules})
         return True
 
@@ -221,7 +222,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                         if parts:
                             break
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 224)
             if parts:
                 break
         filtered = [
@@ -298,9 +299,9 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
             _send_json(handler, 500, {"error": "DB_UNAVAILABLE"})
             return True
         try:
-            from .sync_propagator import commit_tx
+            from .broker import commit_tx
         except ImportError:
-            from sync_propagator import commit_tx
+            from broker import commit_tx  # type: ignore[no-redef]
         base_x_nm = int(round(float(req.get("x_mm", 25.0)) * 1_000_000))
         base_y_nm = int(round(float(req.get("y_mm", 20.0)) * 1_000_000))
         existing = {str(r[0]) for r in con.execute("SELECT refdes FROM components WHERE COALESCE(deleted,0)=0").fetchall()}
@@ -372,7 +373,7 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
                 try:
                     existing_refs.update(str(r[0]) for r in con.execute("SELECT refdes FROM components WHERE COALESCE(deleted, 0) = 0").fetchall())
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 375)
             if pcb_p.is_file():
                 trees = parse_sexpr(pcb_p.read_text(encoding="utf-8"))
                 root = trees[0]
@@ -397,14 +398,30 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
             # Materialize directly through canonical HW-IR TX_COMMIT -> syncs SQLite, .kicad_pcb, .kicad_sch, 3D & BOM!
             if con is not None:
                 try:
-                    from .sync_propagator import commit_tx
+                    from .broker import commit_tx
+                    from .kicad_routes import sync_after_patch
                 except ImportError:
-                    from sync_propagator import commit_tx
+                    from broker import commit_tx  # type: ignore[no-redef]
+                    from kicad_routes import sync_after_patch  # type: ignore[no-redef]
                 pins_spec = [
                     {"number": str(p.get("pin") or i + 1), "name": str(p.get("name") or p.get("pin") or i + 1), "type": str(p.get("type") or "passive")}
                     for i, p in enumerate(part.get("pins") or [])
                 ] or [{"number": "1", "name": "1", "type": "passive"}, {"number": "2", "name": "2", "type": "passive"}]
-                commit_tx(
+                add_ops = [
+                    {
+                        "op": "ADD_COMPONENT",
+                        "refdes": placed_ref,
+                        "value": str(part.get("description") or part["mpn"])[:28],
+                        "mpn": str(part["mpn"]),
+                        "package": str(part.get("package") or "0603"),
+                        "footprint": fp_ref,
+                        "x_nm": int(round(x_mm * 1_000_000)),
+                        "y_nm": int(round(y_mm * 1_000_000)),
+                        "unit_cost_usd": float(part.get("unit_price_usd") or 0.05),
+                        "pins": pins_spec,
+                    }
+                ]
+                tx_code, tx_body = commit_tx(
                     con,
                     {
                         "_auth_principal": "human",
@@ -412,22 +429,11 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
                         "actor_kind": "human",
                         "summary": f"Place part {placed_ref} ({part['mpn']})",
                         "sync_now": True,
-                        "ops": [
-                            {
-                                "op": "ADD_COMPONENT",
-                                "refdes": placed_ref,
-                                "value": str(part.get("description") or part["mpn"])[:28],
-                                "mpn": str(part["mpn"]),
-                                "package": str(part.get("package") or "0603"),
-                                "footprint": fp_ref,
-                                "x_nm": int(round(x_mm * 1_000_000)),
-                                "y_nm": int(round(y_mm * 1_000_000)),
-                                "unit_cost_usd": float(part.get("unit_price_usd") or 0.05),
-                                "pins": pins_spec,
-                            }
-                        ],
+                        "ops": add_ops,
                     },
                 )
+                if tx_code == 200 and tx_body.get("applied"):
+                    sync_after_patch(con, ops=add_ops, patch_id=f"tx:{tx_body.get('rev_id', 1)}")
 
             # Bind real LCSC/MPN property inside elec/src/main.ato
             ato_file = proj_dir / "elec" / "src" / "main.ato"

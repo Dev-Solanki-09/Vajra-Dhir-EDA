@@ -1,0 +1,8 @@
+# Verified Open-CUBO Subcircuit: Isolated RS-485 + 120R Termination
+module Rs485Isolated:
+    signal vcc
+    signal gnd
+    # U1:ISO1410
+    # R1:120R
+    # D1:SM712
+    # J1:RS485

@@ -1,7 +1,7 @@
 ---
 name: ee-mcu-soc-sbc-minimum-systems
 title: MCU, SoC & SBC Carrier Minimum System Checklists
-description: Eliminate bring-up bricks on STM32, RP2040, ESP32-S3, nRF52, i.MX, and RPi CM4/Jetson carrier boards: decoupling grids, NRST/BOOT0 strapping, HSE crystal load caps, USB PHY, and SWD/JTAG.
+description: "Eliminate bring-up bricks on STM32, RP2040, ESP32-S3, nRF52, i.MX, and RPi CM4/Jetson carrier boards: decoupling grids, NRST/BOOT0 strapping, HSE crystal load caps, USB PHY, and SWD/JTAG."
 license: Apache-2.0
 tags: [mcu, stm32, esp32, rp2040, cm4, crystal, decoupling, boot0, swd]
 version: 1.0.0

@@ -1,0 +1,43 @@
+# Fab CPL (Pick-and-Place) 0-degree Rotation Offset Profiles
+# Used by CAM parity & rotation auditor before generating assembly packs.
+# Values represent degrees CCW applied relative to KiCad/IPC-7351B zero orientation.
+
+[meta]
+schema_version = 1
+note = "Verify per-MPN orientation against fab preview before releasing any production order."
+
+[fabs.jlcpcb]
+display_name = "JLCPCB SMT"
+preset_file = "registry/fabs/jlcpcb.toml"
+default_offset_deg = 0
+packages = { SOT-23 = 180, SOT-223 = 180, QFN = 270, QFP = 270, SOIC = 270, USB_C = 0 }
+
+[fabs.pcbway]
+display_name = "PCBWay Turnkey"
+preset_file = "registry/fabs/pcbway.toml"
+default_offset_deg = 0
+packages = { SOT-23 = 0, SOT-223 = 0, QFN = 0, QFP = 0, SOIC = 0, USB_C = 0 }
+
+[fabs.pcb_power_india]
+display_name = "PCB Power India"
+preset_file = "registry/fabs/pcb_power_market.toml"
+default_offset_deg = 0
+packages = { SOT-23 = 0, QFN = 0, QFP = 0, SOIC = 0 }
+
+[fabs.lion_circuits]
+display_name = "LionCircuits"
+preset_file = "registry/fabs/lion_circuits.toml"
+default_offset_deg = 0
+packages = { SOT-23 = 0, QFN = 0, QFP = 0, SOIC = 0 }
+
+[fabs.oshpark]
+display_name = "OSH Park (Bare Board)"
+preset_file = "registry/fabs/oshpark.toml"
+default_offset_deg = 0
+packages = {}
+
+[fabs.hand_solder]
+display_name = "Hand-Solder Lab Prototype"
+preset_file = ""
+default_offset_deg = 0
+packages = {}

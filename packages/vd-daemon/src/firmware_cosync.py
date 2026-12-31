@@ -1,6 +1,7 @@
 """Conditional Firmware Co-Sync Guard — skips pure analog/passive boards without MCUs (<120 LOC)."""
 
 from __future__ import annotations
+import logging
 
 import pathlib
 import sqlite3
@@ -47,7 +48,7 @@ def render_board_pins_h(
             sym = f"{refdes}_{pin_name or pin_num}".upper().replace("-", "_").replace(".", "_")
             merged[sym] = str(net_name)
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 50)
 
     for k, v in (pin_updates or {}).items():
         sym = str(k).upper().replace("-", "_").replace(".", "_")

@@ -40,6 +40,9 @@ impl HwIrStore {
     pub const PERFECTION_SQL: &'static str = include_str!("../schema/002_manual_perfection.sql");
     pub const PEC_IR_SQL: &'static str = include_str!("../schema/003_pec_ir.sql");
     pub const UNIFY_SQL: &'static str = include_str!("../schema/0004_unify.sql");
+    pub const DURABLE_SQL: &'static str = include_str!("../schema/005_durable_control_plane.sql");
+    pub const PADS_GATE_LEDGER_SQL: &'static str =
+        include_str!("../schema/006_pads_and_gate_receipts.sql");
 
     /// Open an in-memory SQLite HW-IR database with all migrations applied.
     pub fn open_in_memory() -> Result<Self, HwIrError> {
@@ -74,6 +77,94 @@ impl HwIrStore {
         self.conn.execute_batch(Self::UNIFY_SQL).map_err(|e| {
             HwIrError::Migration(format!("Failed to execute 0004_unify.sql: {}", e))
         })?;
+        self.conn.execute_batch(Self::DURABLE_SQL).map_err(|e| {
+            HwIrError::Migration(format!("Failed to execute 005_durable_control_plane.sql: {}", e))
+        })?;
+        let has_gate_receipts: bool = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = 'gate_receipts';",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or(false);
+        if !has_gate_receipts {
+            self.conn.execute_batch(Self::PADS_GATE_LEDGER_SQL).map_err(|e| {
+                HwIrError::Migration(format!("Failed to execute 006_pads_and_gate_receipts.sql: {}", e))
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Persist a cryptographic gate verification receipt into `gate_receipts`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_gate_receipt(
+        &mut self,
+        project_id: &str,
+        gate_id: &str,
+        artifact_sha256: &str,
+        solver_tool: &str,
+        passed: bool,
+        error_count: i64,
+        report_json: &str,
+    ) -> Result<String, HwIrError> {
+        let receipt_id = uuid::Uuid::now_v7().to_string();
+        let now = chrono_now_iso();
+        self.conn.execute(
+            "INSERT INTO gate_receipts (
+                receipt_id, project_id, gate_id, artifact_sha256,
+                solver_tool, passed, error_count, report_json, signed_at_utc
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
+            params![
+                receipt_id,
+                project_id,
+                gate_id,
+                artifact_sha256,
+                solver_tool,
+                if passed { 1_i64 } else { 0_i64 },
+                error_count,
+                report_json,
+                now,
+            ],
+        )?;
+        Ok(receipt_id)
+    }
+
+    /// Update `projects.current_artifact_sha256`; SQLite triggers automatically reset >= G2 to G1_SPEC_LOCK.
+    pub fn update_project_artifact_sha256(
+        &mut self,
+        project_id: &str,
+        artifact_sha256: &str,
+    ) -> Result<String, HwIrError> {
+        let now = chrono_now_iso();
+        self.conn.execute(
+            "UPDATE projects SET current_artifact_sha256 = ?1, updated_at_utc = ?2 WHERE id = ?3;",
+            params![artifact_sha256, now, project_id],
+        )?;
+        let gate: String = self.conn.query_row(
+            "SELECT current_gate FROM projects WHERE id = ?1;",
+            params![project_id],
+            |r| r.get(0),
+        )?;
+        Ok(gate)
+    }
+
+    /// Advance `projects.current_gate` after matching `current_artifact_sha256` and receipt verification.
+    pub fn advance_project_gate(
+        &mut self,
+        project_id: &str,
+        target_gate: &str,
+        artifact_sha256: &str,
+    ) -> Result<(), HwIrError> {
+        let now = chrono_now_iso();
+        self.conn.execute(
+            "UPDATE projects SET current_artifact_sha256 = ?1, updated_at_utc = ?2 WHERE id = ?3 AND current_gate IN ('G0_INIT', 'G1_SPEC_LOCK');",
+            params![artifact_sha256, now, project_id],
+        )?;
+        self.conn.execute(
+            "UPDATE projects SET current_gate = ?1, updated_at_utc = ?2 WHERE id = ?3;",
+            params![target_gate, now, project_id],
+        )?;
         Ok(())
     }
 

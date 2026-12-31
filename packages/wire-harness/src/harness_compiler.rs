@@ -1,4 +1,28 @@
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use thiserror::Error;
+
+#[derive(Debug, Error, PartialEq)]
+pub enum HarnessError {
+    #[error("Unknown connector designator: {0}")]
+    UnknownConnector(String),
+    #[error("Pin {pin} out of bounds for connector {connector} (pin_count={pin_count})")]
+    PinOutOfBounds {
+        connector: String,
+        pin: usize,
+        pin_count: usize,
+    },
+    #[error("Duplicate termination on {endpoint}")]
+    DuplicatePinTermination { endpoint: String },
+    #[error("Invalid wire length for signal {signal}: {length_mm} mm")]
+    InvalidWireLength { signal: String, length_mm: f64 },
+    #[error("Invalid rated current for signal {signal}: {current_a} A")]
+    InvalidCurrent { signal: String, current_a: f64 },
+    #[error("Twisted pair signal {signal} is missing partner declaration or target signal")]
+    InvalidTwistedPair { signal: String },
+    #[error("Invalid YAML harness specification: {0}")]
+    InvalidYaml(String),
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AwgGauge {
@@ -119,6 +143,114 @@ pub struct HarnessAssemblyReport {
 pub struct WireHarnessCompiler;
 
 impl WireHarnessCompiler {
+    /// Strict validated harness compiler that fails closed on unknown connectors,
+    /// out-of-range pins, duplicate pin terminations, non-positive/NaN lengths,
+    /// negative/NaN current, or dangling twisted-pair partners.
+    pub fn try_compile(
+        harness_name: &str,
+        connectors: &[HarnessConnector],
+        wires: &[HarnessWire],
+    ) -> Result<HarnessAssemblyReport, HarnessError> {
+        let conn_map: BTreeMap<&str, usize> = connectors
+            .iter()
+            .map(|c| (c.designator.as_str(), c.pin_count))
+            .collect();
+        let signal_names: BTreeSet<&str> = wires.iter().map(|w| w.signal_name.as_str()).collect();
+        let mut occupied_pins: BTreeSet<String> = BTreeSet::new();
+
+        for w in wires {
+            let Some(&from_max) = conn_map.get(w.from_connector.as_str()) else {
+                return Err(HarnessError::UnknownConnector(w.from_connector.clone()));
+            };
+            let Some(&to_max) = conn_map.get(w.to_connector.as_str()) else {
+                return Err(HarnessError::UnknownConnector(w.to_connector.clone()));
+            };
+            if w.from_pin == 0 || w.from_pin > from_max {
+                return Err(HarnessError::PinOutOfBounds {
+                    connector: w.from_connector.clone(),
+                    pin: w.from_pin,
+                    pin_count: from_max,
+                });
+            }
+            if w.to_pin == 0 || w.to_pin > to_max {
+                return Err(HarnessError::PinOutOfBounds {
+                    connector: w.to_connector.clone(),
+                    pin: w.to_pin,
+                    pin_count: to_max,
+                });
+            }
+            let from_ep = format!("{}:{}", w.from_connector, w.from_pin);
+            if !occupied_pins.insert(from_ep.clone()) {
+                return Err(HarnessError::DuplicatePinTermination { endpoint: from_ep });
+            }
+            let to_ep = format!("{}:{}", w.to_connector, w.to_pin);
+            if !occupied_pins.insert(to_ep.clone()) {
+                return Err(HarnessError::DuplicatePinTermination { endpoint: to_ep });
+            }
+            if !w.length_mm.is_finite() || w.length_mm <= 0.0 {
+                return Err(HarnessError::InvalidWireLength {
+                    signal: w.signal_name.clone(),
+                    length_mm: w.length_mm,
+                });
+            }
+            if !w.rated_current_a.is_finite() || w.rated_current_a < 0.0 {
+                return Err(HarnessError::InvalidCurrent {
+                    signal: w.signal_name.clone(),
+                    current_a: w.rated_current_a,
+                });
+            }
+            if w.is_twisted_pair {
+                match &w.pair_partner_signal {
+                    Some(partner)
+                        if partner != &w.signal_name && signal_names.contains(partner.as_str()) => {}
+                    _ => {
+                        return Err(HarnessError::InvalidTwistedPair {
+                            signal: w.signal_name.clone(),
+                        });
+                    }
+                }
+            }
+        }
+
+        Ok(Self::compile(harness_name, connectors, wires))
+    }
+
+    fn parse_pin_spec(raw: &str) -> Result<Vec<usize>, HarnessError> {
+        let inner = raw.trim().trim_matches(|c| c == '[' || c == ']').trim();
+        if inner.is_empty() {
+            return Err(HarnessError::InvalidYaml("empty pin list".into()));
+        }
+        let mut out = Vec::new();
+        for token in inner.split(',') {
+            let tok = token.trim();
+            if let Some((start_s, end_s)) = tok.split_once('-') {
+                let start = start_s
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|_| HarnessError::InvalidYaml(format!("bad pin range start: {tok}")))?;
+                let end = end_s
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|_| HarnessError::InvalidYaml(format!("bad pin range end: {tok}")))?;
+                if start == 0 || end < start {
+                    return Err(HarnessError::InvalidYaml(format!("invalid pin range: {tok}")));
+                }
+                for p in start..=end {
+                    out.push(p);
+                }
+            } else {
+                let p = tok
+                    .parse::<usize>()
+                    .map_err(|_| HarnessError::InvalidYaml(format!("bad pin index: {tok}")))?;
+                if p == 0 {
+                    return Err(HarnessError::InvalidYaml("pin index must be >= 1".into()));
+                }
+                out.push(p);
+            }
+        }
+        Ok(out)
+    }
+
     /// Compiles declarative harness specifications into manufacturing cut-lists and electrical verification tables.
     pub fn compile(
         harness_name: &str,
@@ -169,31 +301,41 @@ impl WireHarnessCompiler {
         }
     }
 
-    /// Clean-room MIT parser for WireViz-schema YAML harness specs (connectors/cables/connections).
+    /// Clean-room parser for WireViz-schema YAML harness specs (connectors/cables/connections).
     pub fn parse_yaml_and_compile(harness_name: &str, yaml_text: &str) -> HarnessAssemblyReport {
+        Self::try_parse_yaml_and_compile(harness_name, yaml_text)
+            .unwrap_or_else(|_| Self::compile(harness_name, &[], &[]))
+    }
+
+    /// Strict fail-closed WireViz-schema YAML parser and compiler.
+    pub fn try_parse_yaml_and_compile(
+        harness_name: &str,
+        yaml_text: &str,
+    ) -> Result<HarnessAssemblyReport, HarnessError> {
         #[derive(Default)]
         struct TempCable {
             gauge: Option<AwgGauge>,
-            length_m: f64,
+            length_m: Option<f64>,
             colors: Vec<Iec60757Color>,
         }
         let mut section = "";
         let mut cur_id = String::new();
-        let mut conn_pins: std::collections::BTreeMap<String, (String, usize)> = std::collections::BTreeMap::new();
-        let mut cables: std::collections::BTreeMap<String, TempCable> = std::collections::BTreeMap::new();
+        let mut conn_pins: BTreeMap<String, (String, usize)> = BTreeMap::new();
+        let mut cables: BTreeMap<String, TempCable> = BTreeMap::new();
         let mut conn_order: Vec<String> = Vec::new();
         let mut wires_out: Vec<HarnessWire> = Vec::new();
-        let mut pending_from: Option<String> = None;
-        let mut pending_cable: Option<String> = None;
+        let mut pending_from: Option<(String, Vec<usize>)> = None;
+        let mut pending_cable: Option<(String, Vec<usize>)> = None;
 
-        let parse_awg = |raw: &str| -> AwgGauge {
-            if raw.contains("18") { AwgGauge::Awg18 }
-            else if raw.contains("20") { AwgGauge::Awg20 }
-            else if raw.contains("22") { AwgGauge::Awg22 }
-            else if raw.contains("26") { AwgGauge::Awg26 }
-            else if raw.contains("28") { AwgGauge::Awg28 }
-            else if raw.contains("30") { AwgGauge::Awg30 }
-            else { AwgGauge::Awg24 }
+        let parse_awg = |raw: &str| -> Option<AwgGauge> {
+            if raw.contains("18") { Some(AwgGauge::Awg18) }
+            else if raw.contains("20") { Some(AwgGauge::Awg20) }
+            else if raw.contains("22") { Some(AwgGauge::Awg22) }
+            else if raw.contains("24") { Some(AwgGauge::Awg24) }
+            else if raw.contains("26") { Some(AwgGauge::Awg26) }
+            else if raw.contains("28") { Some(AwgGauge::Awg28) }
+            else if raw.contains("30") { Some(AwgGauge::Awg30) }
+            else { None }
         };
         let parse_color = |code: &str| -> Iec60757Color {
             match code.trim() {
@@ -239,7 +381,11 @@ impl WireHarnessCompiler {
                         match k.trim() {
                             "type" => entry.0 = val.to_string(),
                             "pins" => {
-                                let count = val.trim_matches(&['[', ']'][..]).split(',').filter(|s| !s.trim().is_empty()).count();
+                                let count = val
+                                    .trim_matches(['[', ']'])
+                                    .split(',')
+                                    .filter(|s| !s.trim().is_empty())
+                                    .count();
                                 entry.1 = count;
                             }
                             _ => {}
@@ -255,10 +401,30 @@ impl WireHarnessCompiler {
                     {
                         let val = v.trim();
                         match k.trim() {
-                            "gauge" => cab.gauge = Some(parse_awg(val)),
-                            "length" => cab.length_m = val.parse::<f64>().unwrap_or(0.25),
+                            "gauge" => {
+                                let parsed = parse_awg(val).ok_or_else(|| {
+                                    HarnessError::InvalidYaml(format!("unsupported AWG gauge: {val}"))
+                                })?;
+                                cab.gauge = Some(parsed);
+                            }
+                            "length" => {
+                                let len = val.parse::<f64>().map_err(|_| {
+                                    HarnessError::InvalidYaml(format!("invalid cable length: {val}"))
+                                })?;
+                                if !len.is_finite() || len <= 0.0 {
+                                    return Err(HarnessError::InvalidYaml(format!(
+                                        "cable length must be positive: {val}"
+                                    )));
+                                }
+                                cab.length_m = Some(len);
+                            }
                             "colors" => {
-                                cab.colors = val.trim_matches(&['[', ']'][..]).split(',').map(parse_color).collect();
+                                cab.colors = val
+                                    .trim_matches(['[', ']'])
+                                    .split(',')
+                                    .filter(|s| !s.trim().is_empty())
+                                    .map(parse_color)
+                                    .collect();
                             }
                             _ => {}
                         }
@@ -270,26 +436,44 @@ impl WireHarnessCompiler {
                         pending_cable = None;
                     } else if trimmed.starts_with("- ") {
                         let item = trimmed.trim_start_matches("- ").trim();
-                        if let Some((node, _pins)) = item.split_once(':') {
+                        if let Some((node, pins_raw)) = item.split_once(':') {
                             let node_name = node.trim().to_string();
+                            let parsed_pins = Self::parse_pin_spec(pins_raw)?;
                             if cables.contains_key(&node_name) {
-                                pending_cable = Some(node_name);
+                                pending_cable = Some((node_name, parsed_pins));
                             } else if pending_from.is_none() {
-                                pending_from = Some(node_name);
-                            } else if let (Some(from_c), Some(cab_name)) = (pending_from.take(), pending_cable.take())
-                                && let Some(cab) = cables.get(&cab_name)
+                                pending_from = Some((node_name, parsed_pins));
+                            } else if let (Some((from_c, from_pins)), Some((cab_name, cab_pins))) =
+                                (pending_from.take(), pending_cable.take())
                             {
-                                let pin_cnt = conn_pins.get(&from_c).map(|v| v.1).unwrap_or(1).max(cab.colors.len());
-                                let len_mm = (cab.length_m * 1000.0).max(1.0);
+                                if from_pins.len() != cab_pins.len() || from_pins.len() != parsed_pins.len() {
+                                    return Err(HarnessError::InvalidYaml(format!(
+                                        "pin count mismatch across {from_c}:{from_pins:?} - {cab_name}:{cab_pins:?} - {node_name}:{parsed_pins:?}"
+                                    )));
+                                }
+                                let cab = cables.get(&cab_name).ok_or_else(|| {
+                                    HarnessError::InvalidYaml(format!("missing cable {cab_name}"))
+                                })?;
+                                let len_mm = cab
+                                    .length_m
+                                    .ok_or_else(|| {
+                                        HarnessError::InvalidYaml(format!("cable {cab_name} missing length"))
+                                    })?
+                                    * 1000.0;
                                 let gauge = cab.gauge.unwrap_or(AwgGauge::Awg24);
-                                for p in 1..=pin_cnt {
-                                    let color = cab.colors.get(p - 1).copied().unwrap_or(Iec60757Color::White);
+                                for idx in 0..from_pins.len() {
+                                    let cab_idx = cab_pins[idx];
+                                    let color = cab
+                                        .colors
+                                        .get(cab_idx.saturating_sub(1))
+                                        .copied()
+                                        .unwrap_or(Iec60757Color::White);
                                     wires_out.push(HarnessWire {
-                                        signal_name: format!("{}_{}", cab_name, p),
+                                        signal_name: format!("{cab_name}_{cab_idx}"),
                                         from_connector: from_c.clone(),
-                                        from_pin: p,
+                                        from_pin: from_pins[idx],
                                         to_connector: node_name.clone(),
-                                        to_pin: p,
+                                        to_pin: parsed_pins[idx],
                                         gauge,
                                         color,
                                         length_mm: len_mm,
@@ -317,7 +501,7 @@ impl WireHarnessCompiler {
             })
             .collect();
 
-        Self::compile(harness_name, &connectors, &wires_out)
+        Self::try_compile(harness_name, &connectors, &wires_out)
     }
 
     /// Exports a pure-MIT clean-room SVG wiring diagram with XML-escaped labels.
@@ -327,6 +511,7 @@ impl WireHarnessCompiler {
                 .replace('<', "&lt;")
                 .replace('>', "&gt;")
                 .replace('"', "&quot;")
+                .replace('\'', "&apos;")
         };
         let h = 100 + (report.wiring_table.len() * 28);
         let mut svg = format!(
@@ -348,19 +533,26 @@ impl WireHarnessCompiler {
         svg
     }
 
-    /// Exports deterministic CSV cut-list for automated crimp/cut machinery.
+    /// Exports deterministic RFC-4180 CSV cut-list for automated crimp/cut machinery.
     pub fn export_cut_list_csv(report: &HarnessAssemblyReport) -> String {
+        let csv_cell = |s: &str| -> String {
+            if s.contains([',', '"', '\n', '\r']) {
+                format!("\"{}\"", s.replace('"', "\"\""))
+            } else {
+                s.to_string()
+            }
+        };
         let mut csv = String::from("index,signal,color,cut_length_mm,strip_length_mm,from,to,resistance_ohm\n");
         for w in &report.wiring_table {
             csv.push_str(&format!(
                 "{},{},{},{:.1},{:.1},{},{},{:.4}\n",
                 w.wire_index,
-                w.signal_name,
-                w.color_code,
+                csv_cell(&w.signal_name),
+                csv_cell(&w.color_code),
                 w.cut_length_mm,
                 w.strip_length_mm,
-                w.from_endpoint,
-                w.to_endpoint,
+                csv_cell(&w.from_endpoint),
+                csv_cell(&w.to_endpoint),
                 w.calculated_resistance_ohms
             ));
         }

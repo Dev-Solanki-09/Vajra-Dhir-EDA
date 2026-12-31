@@ -1,0 +1,23 @@
+{
+  "id": "stm32g4_can_core",
+  "title": "STM32G474 Mixed-Signal + SWD Core",
+  "category": "mcu",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:STM32G474RET6",
+    "Y1:8MHz",
+    "C1:18pF",
+    "C2:18pF",
+    "J1:SWD"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

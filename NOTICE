@@ -1,23 +1,25 @@
 Vajra-Dhīr EDA (vajra-dhir-eda)
 Copyright 2026 Vajra-Dhīr EDA Contributors
 
-Licensed under the Apache License, Version 2.0 (with Ring 1 crate dual-licensing
-`MIT OR Apache-2.0` where declared at package level).
+Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
+See LICENSE for the full license text and THIRD_PARTY_NOTICES.txt for upstream attributions.
 
-Ring 1 Core Isolation Notice:
-All source packages under packages/* and apps/* remain permissive (Apache-2.0 / MIT),
-with explicit runtime-isolated exceptions documented in docs/LICENSE_EXCEPTIONS.md
-(elkjs EPL-2.0 unmodified npm package, occt-import-js LGPL-2.1-with-OCCT-exception Web Worker).
-External multi-physics and silicon compilers (KiCad, KiKit, openEMS, ElmerFEM, CalculiX,
-LibreLane, Renode) execute strictly as isolated external OS processes or OCI/gVisor containers
-(Ring 2) and are never statically or dynamically linked into Ring 1.
+Runtime Isolation Notice:
+All monorepo packages under crates/*, packages/*, services/*, narad/*, cli/*, and apps/*
+are licensed under GPL-3.0-or-later, with explicit runtime-isolated exceptions documented in
+docs/LICENSE_EXCEPTIONS.md (elkjs EPL-2.0 unmodified npm package, occt-import-js
+LGPL-2.1-with-OCCT-exception Web Worker).
+External multi-physics and silicon compilers (KiCad, FreeRouting, ngspice, Typst, Xyce,
+Qucs-S, openEMS, Palace, Elmer FEM, CalculiX, OpenFOAM, Renode, Verilator, PyMuPDF)
+execute strictly as isolated external OS processes or OCI containers and are never
+statically linked into the core workspace.
 
-Permissive Upstream Attributions (Ring 1 & Companion Ecosystem):
-- NousResearch/hermes-agent (MIT): Agent core runtime & progressive agentskills.io loader
-- theacodes/kicanvas (MIT): Interactive browser KiCad schematic & PCB rendering core
+Key Upstream Attributions (see THIRD_PARTY_NOTICES.txt for complete list):
+- NousResearch/hermes-agent v1.1.2 (MIT): Unmodified NARAD agent runtime wrapper
+- theacodes/kicanvas (MIT): Interactive KiCad schematic & PCB rendering patterns
+- dockview-react (MIT): Multi-view docking IDE shell
 - tscircuit/footprinter & tscircuit/jlcsearch (MIT): Parametric footprint synthesis & part search
-- hildogjr/KiCost (MIT): Multi-distributor BOM costing & pricing optimizer
+- hildogjr/KiCost (MIT): Multi-distributor BOM costing references
 - espressif/esptool-js (Apache-2.0): Browser WebSerial bring-up firmware flasher
-- kovacsv/Online3DViewer (MIT): 3D CAD mesh & PBR viewer architecture
 - wokwi/ngspice-wasm (BSD-3-Clause) & tracespace/tracespace (MIT): Browser SPICE & Gerber engines
-- google/manifold / manifold3d (Apache-2.0, C++/WASM, optional/planned CSG): Licensed Apache-2.0 (not Pure-MIT)
+- google/manifold / manifold3d (Apache-2.0, optional/planned CSG): Licensed Apache-2.0

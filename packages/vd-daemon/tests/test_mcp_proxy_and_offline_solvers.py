@@ -14,7 +14,7 @@ if str(_DAEMON_SRC) not in sys.path:
 import acp_broker  # noqa: E402
 import board_store  # noqa: E402
 import kicad_routes  # noqa: E402
-import mcp_live_server  # noqa: E402
+import mcp_protocol_2026  # noqa: E402
 import plugin_host  # noqa: E402
 import spice_routes  # noqa: E402
 
@@ -60,7 +60,7 @@ def test_all_12_mcp_verbs_are_live_without_not_implemented(tmp_path: pathlib.Pat
             ("hw_layout", "placement_agent"),
             ("hw_firmware", "firmware_agent"),
         ):
-            res = mcp_live_server.dispatch_mcp_tool(verb, {"agent_role": role}, con=con, principal="agent")
+            res = mcp_protocol_2026.dispatch_mcp_tool(verb, {"agent_role": role}, con=con, principal="agent")
             assert res.get("error_code") != "NOT_IMPLEMENTED", f"{verb} still stubbed: {res}"
             assert res.get("error_code") != "AGENT_CAPABILITY_DENIED", f"{verb} denied: {res}"
             assert "evidence_source" in res, f"{verb} missing evidence_source: {res}"
@@ -108,7 +108,8 @@ def test_mcp_gateway_server_ts_is_http_proxy_not_mock() -> None:
     src = (_ROOT / "packages" / "mcp-gateway" / "src" / "server.ts").read_text(encoding="utf-8")
     assert "patch-01" not in src
     assert "Execution via Wasmtime 51 gateway ready." not in src
-    assert "/api/v1/mcp/rpc" in src
+    assert "${this.daemonUrl}/mcp" in src
+    assert "Mcp-Method" in src and "Mcp-Name" in src
 
 
 def test_unified_plugin_schema_validates_both_formats() -> None:

@@ -3,22 +3,52 @@
 # Semantic Hardware 3-Way Merge Driver
 *.vd-ir.jsonl merge=hwir text eol=lf
 
-# LF line endings for deterministic hashing
+# LF line endings for deterministic hashing & cross-OS scripts
 *.rs text eol=lf
+*.py text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
 *.sql text eol=lf
 *.json text eol=lf
 *.toml text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
 *.md text eol=lf
+*.svg text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=lf
 
-# Raw CAD files: treat as binary if non-text
+# Raw CAD files: LF for text S-exprs, binary for 3D/IC streams
 *.kicad_pcb text eol=lf
 *.kicad_sch text eol=lf
 *.kicad_pro text eol=lf
+*.kicad_dru text eol=lf
+*.kicad_sym text eol=lf
+*.kicad_mod text eol=lf
+*.dsn text eol=lf
+*.ses text eol=lf
+*.ato text eol=lf
+*.typ text eol=lf
 *.step binary
 *.stp binary
 *.gds binary
 *.oas binary
+
+# Binary assets, archives & databases
+*.png binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.wasm binary
+*.duckdb binary
+*.zip binary
+*.tar.gz binary
+*.pdf binary

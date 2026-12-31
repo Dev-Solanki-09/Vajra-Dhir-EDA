@@ -199,7 +199,7 @@ def _resolve_power_net_sizing(
             if name and tw_nm and int(tw_nm) > 0:
                 nc_width_override[str(name)] = round(int(tw_nm) / 1_000_000.0, 4)
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 202)
 
     for pnet in power_nets:
         res = compute_ipc2152_power_width_result(
@@ -415,6 +415,17 @@ def run_autoroute(
                     "ok": False,
                     "error_code": "DRC_UNAVAILABLE",
                     "error": str(exc),
+                    "requires_tool": "kicad-cli",
+                    "elapsed_sec": round(time.time() - t0, 2),
+                }
+            if cand_drc and cand_drc.get("error_code") == "TOOL_MISSING_UNVERIFIED":
+                if tx_rec is not None:
+                    reconcile_incomplete_transactions(con, pcb_path)
+                _ROUTE_STATE["last_status"] = "drc_unavailable"
+                return {
+                    "ok": False,
+                    "error_code": "DRC_UNAVAILABLE",
+                    "error": cand_drc.get("error", "kicad-cli missing"),
                     "requires_tool": "kicad-cli",
                     "elapsed_sec": round(time.time() - t0, 2),
                 }

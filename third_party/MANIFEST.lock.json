@@ -1,0 +1,1932 @@
+{
+  "schema_version": "1.0.0",
+  "total_entries": 214,
+  "entries": [
+    {
+      "name": "atopile",
+      "url": "https://github.com/atopile/atopile.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": true
+    },
+    {
+      "name": "faebryk",
+      "url": "https://github.com/atopile/faebryk.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": true
+    },
+    {
+      "name": "fang",
+      "url": "https://github.com/atopile/fang.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiCAD-Prism",
+      "url": "https://github.com/KiCAD-Prism/KiCAD-Prism.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "harvest_extract",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad_lib",
+      "url": "https://github.com/2AMLogic/kicad_lib.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "harvest_extract",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiParse",
+      "url": "https://github.com/2AMLogic/KiParse.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "harvest_extract",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicode",
+      "url": "https://github.com/kicode-eda/kicode.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-python",
+      "url": "https://gitlab.com/kicad/code/kicad-python.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "jlcparts",
+      "url": "https://github.com/yaqwsx/jlcparts.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "harvest_extract",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "easyeda2kicad",
+      "url": "https://github.com/uPesy/easyeda2kicad.py.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "JLC2KiCad_lib",
+      "url": "https://github.com/TousstNicolas/JLC2KiCad_lib.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Part-DB",
+      "url": "https://github.com/Part-DB/Part-DB-server.git",
+      "tier": "tier1",
+      "domain": "enterprise",
+      "integration_mode": "subprocess",
+      "spdx": "AGPL-3.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "PyMuPDF",
+      "url": "https://github.com/pymupdf/PyMuPDF.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "AGPL-3.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiBot",
+      "url": "https://github.com/INTI-CMNB/KiBot.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "subprocess",
+      "spdx": "GPL-3.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiKit",
+      "url": "https://github.com/yaqwsx/KiKit.git",
+      "tier": "tier1",
+      "domain": "core",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Padne",
+      "url": "https://github.com/padne/padne.git",
+      "tier": "tier1",
+      "domain": "physics",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cadquery",
+      "url": "https://github.com/CadQuery/cadquery.git",
+      "tier": "tier1",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "Apache-2.0",
+      "posthog_strip": false
+    },
+    {
+      "name": "build123d",
+      "url": "https://github.com/gumyr/build123d.git",
+      "tier": "tier1",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "Apache-2.0",
+      "posthog_strip": false
+    },
+    {
+      "name": "Velxio",
+      "url": "https://github.com/velxio/velxio.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "wasm",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "CircuitSimulator",
+      "url": "https://github.com/velitasali/circuitsimulator.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PICSimLab",
+      "url": "https://github.com/lcgamboa/picsimlab.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "subprocess",
+      "spdx": "GPL-2.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "SimulIDE",
+      "url": "https://github.com/SimulIDE/SimulIDE.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "subprocess",
+      "spdx": "GPL-3.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "Renode",
+      "url": "https://github.com/renode/renode.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "subprocess",
+      "spdx": "BSD-3-Clause",
+      "posthog_strip": false
+    },
+    {
+      "name": "QEMU",
+      "url": "https://github.com/qemu/qemu.git",
+      "tier": "sim",
+      "domain": "sim",
+      "integration_mode": "subprocess",
+      "spdx": "GPL-2.0-only",
+      "posthog_strip": false
+    },
+    {
+      "name": "vscode",
+      "url": "https://github.com/microsoft/vscode.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ext-apps",
+      "url": "https://github.com/modelcontextprotocol/ext-apps.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "dockview",
+      "url": "https://github.com/mathuo/dockview.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "xyflow",
+      "url": "https://github.com/xyflow/xyflow.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "xterm.js",
+      "url": "https://github.com/xtermjs/xterm.js.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "node-pty",
+      "url": "https://github.com/microsoft/node-pty.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "monaco-editor",
+      "url": "https://github.com/microsoft/monaco-editor.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "zustand",
+      "url": "https://github.com/pmndrs/zustand.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "wgpu",
+      "url": "https://github.com/gfx-rs/wgpu.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "three.js",
+      "url": "https://github.com/mrdoob/three.js.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Online3DViewer",
+      "url": "https://github.com/kovacsv/Online3DViewer.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicanvas",
+      "url": "https://github.com/theacodes/kicanvas.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "tracespace",
+      "url": "https://github.com/tracespace/tracespace.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "uPlot",
+      "url": "https://github.com/leeoniya/uPlot.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "spacemouse",
+      "url": "https://github.com/nytamin/spacemouse.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "elkjs",
+      "url": "https://github.com/kieler/elkjs.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "typst",
+      "url": "https://github.com/typst/typst.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kischvidimer",
+      "url": "https://gitlab.com/dnschneid/kischvidimer.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "rstar",
+      "url": "https://github.com/georust/rstar.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "iOverlay",
+      "url": "https://github.com/iShape-Rust/iOverlay.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "iTriangle",
+      "url": "https://github.com/iShape-Rust/iTriangle.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cavalier_contours",
+      "url": "https://github.com/jbuckmccready/cavalier_contours.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "manifold",
+      "url": "https://github.com/elalish/manifold.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "wasmtime",
+      "url": "https://github.com/bytecodealliance/wasmtime.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "duckdb",
+      "url": "https://github.com/duckdb/duckdb.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "agent-client-protocol",
+      "url": "https://github.com/agentclientprotocol/agent-client-protocol.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "opentelemetry-rust",
+      "url": "https://github.com/open-telemetry/opentelemetry-rust.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gitleaks",
+      "url": "https://github.com/gitleaks/gitleaks.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cosign",
+      "url": "https://github.com/sigstore/cosign.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cyclonedx-python",
+      "url": "https://github.com/CycloneDX/cyclonedx-python.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "opencode",
+      "url": "https://github.com/anomalyco/opencode.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "goose",
+      "url": "https://github.com/block/goose.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "codex",
+      "url": "https://github.com/openai/codex.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gemini-cli",
+      "url": "https://github.com/google-gemini/gemini-cli.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "rtk",
+      "url": "https://github.com/rtk-ai/rtk.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ollama",
+      "url": "https://github.com/ollama/ollama.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "tscircuit",
+      "url": "https://github.com/tscircuit/tscircuit.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "lamina",
+      "url": "https://github.com/meraworks/lamina.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "fragua",
+      "url": "https://github.com/kidandcat/fragua.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "z3",
+      "url": "https://github.com/Z3Prover/z3.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "sympy",
+      "url": "https://github.com/sympy/sympy.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pint",
+      "url": "https://github.com/hgrecco/pint.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "python-control",
+      "url": "https://github.com/python-control/python-control.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pypdfium2",
+      "url": "https://github.com/pypdfium2-team/pypdfium2.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pdfplumber",
+      "url": "https://github.com/jsvine/pdfplumber.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "datasheet-lens",
+      "url": "https://github.com/turbyho/datasheet-lens.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-workbench",
+      "url": "https://github.com/turbyho/kicad-workbench.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "easyeda2kicad.py",
+      "url": "https://github.com/uPesy/easyeda2kicad.py.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-tools",
+      "url": "https://github.com/2AMLogic/kicad-tools.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiCadRoutingTools",
+      "url": "https://github.com/drandyhaas/KiCadRoutingTools.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "fastroute",
+      "url": "https://github.com/parisxmas/fastroute.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "topola",
+      "url": "https://github.com/mikwielgus/topola.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "2581check",
+      "url": "https://github.com/cisco-open/2581check.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "InteractiveHtmlBom",
+      "url": "https://github.com/openscopeproject/InteractiveHtmlBom.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PcbDraw",
+      "url": "https://github.com/yaqwsx/PcbDraw.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ngspice-wasm",
+      "url": "https://github.com/wokwi/ngspice-wasm.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "flatcam",
+      "url": "https://bitbucket.org/jpcgt/flatcam.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "rust-analyzer",
+      "url": "https://github.com/rust-lang/rust-analyzer.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyright",
+      "url": "https://github.com/microsoft/pyright.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "uv",
+      "url": "https://github.com/astral-sh/uv.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ruff",
+      "url": "https://github.com/astral-sh/ruff.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "occt-import-js",
+      "url": "https://github.com/kovacsv/occt-import-js.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-source-mirror",
+      "url": "https://github.com/KiCad/kicad-source-mirror.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-footprint-generator",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprint-generator.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-symbols",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kicad-footprints",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "WireViz",
+      "url": "https://github.com/wireviz/WireViz.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "kiri",
+      "url": "https://github.com/leoheck/kiri.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiCad-Diff",
+      "url": "https://github.com/Gasman2014/KiCad-Diff.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "horizon",
+      "url": "https://github.com/horizon-eda/horizon.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "altium2kicad",
+      "url": "https://github.com/thesourcerer8/altium2kicad.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "freerouting",
+      "url": "https://github.com/freerouting/freerouting.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OrthoRoute",
+      "url": "https://github.com/bbenchoff/OrthoRoute.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiPIDA",
+      "url": "https://github.com/kbralten/KiPIDA.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "fasthenry",
+      "url": "https://github.com/coldlogix/fasthenry.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "FastHenry2",
+      "url": "https://github.com/ediloren/FastHenry2.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gerber2ems",
+      "url": "https://github.com/antmicro/gerber2ems.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openEMS-Project",
+      "url": "https://github.com/thliebig/openEMS-Project.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "palace",
+      "url": "https://github.com/awslabs/palace.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "python-necpp",
+      "url": "https://github.com/tmolteno/python-necpp.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "scikit-rf",
+      "url": "https://github.com/scikit-rf/scikit-rf.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PyBERT",
+      "url": "https://github.com/capn-freako/PyBERT.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pybis2spice",
+      "url": "https://github.com/kamratia1/pybis2spice.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PyOpenMagnetics",
+      "url": "https://github.com/OpenMagnetics/PyOpenMagnetics.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "MAS",
+      "url": "https://github.com/OpenMagnetics/MAS.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PyBaMM",
+      "url": "https://github.com/pybamm-team/PyBaMM.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "liionpack",
+      "url": "https://github.com/pybamm-team/liionpack.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gmsh",
+      "url": "https://gitlab.onelab.info/gmsh/gmsh.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "elmerfem",
+      "url": "https://github.com/ElmerCSC/elmerfem.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "CalculiX",
+      "url": "https://github.com/Dhondtguido/CalculiX.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ngspice",
+      "url": "https://github.com/vibeic/ngspice.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Xyce",
+      "url": "https://github.com/Xyce/Xyce.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "XDM",
+      "url": "https://github.com/Xyce/XDM.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "spicelib",
+      "url": "https://github.com/nunobrum/spicelib.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "qucs_s",
+      "url": "https://github.com/ra3xdh/qucs_s.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "circuitjs1",
+      "url": "https://github.com/pfalstad/circuitjs1.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyfda",
+      "url": "https://github.com/chipmuenk/pyfda.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "hls4ml",
+      "url": "https://github.com/fastmachinelearning/hls4ml.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "probe-rs",
+      "url": "https://github.com/probe-rs/probe-rs.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyvisa",
+      "url": "https://github.com/pyvisa/pyvisa.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "libsigrok",
+      "url": "https://github.com/sigrokproject/libsigrok.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "scopehal-apps",
+      "url": "https://github.com/ngscopeclient/scopehal-apps.git",
+      "tier": "tier2",
+      "domain": "re",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openpnp",
+      "url": "https://github.com/openpnp/openpnp.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openpnp-capture",
+      "url": "https://github.com/openpnp/openpnp-capture.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openhtf",
+      "url": "https://github.com/google/openhtf.git",
+      "tier": "tier2",
+      "domain": "hil",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "IIC-OSIC-TOOLS",
+      "url": "https://github.com/iic-jku/IIC-OSIC-TOOLS.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "librelane",
+      "url": "https://github.com/librelane/librelane.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenROAD-MCP",
+      "url": "https://github.com/The-OpenROAD-Project/OpenROAD-MCP.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenROAD-flow-scripts",
+      "url": "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenSTA",
+      "url": "https://github.com/The-OpenROAD-Project/OpenSTA.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "asap7",
+      "url": "https://github.com/The-OpenROAD-Project/asap7.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "verilator",
+      "url": "https://github.com/verilator/verilator.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "iverilog",
+      "url": "https://github.com/steveicarus/iverilog.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cocotb",
+      "url": "https://github.com/cocotb/cocotb.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyuvm",
+      "url": "https://github.com/pyuvm/pyuvm.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyvsc",
+      "url": "https://github.com/fvutils/pyvsc.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "yosys",
+      "url": "https://github.com/YosysHQ/yosys.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "sby",
+      "url": "https://github.com/YosysHQ/sby.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "nextpnr",
+      "url": "https://github.com/YosysHQ/nextpnr.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "eqy",
+      "url": "https://github.com/YosysHQ/eqy.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "mcy",
+      "url": "https://github.com/YosysHQ/mcy.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "abc",
+      "url": "https://github.com/berkeley-abc/abc.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Surelog",
+      "url": "https://github.com/chipsalliance/Surelog.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "slang",
+      "url": "https://github.com/MikePopoloski/slang.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "verible",
+      "url": "https://github.com/chipsalliance/verible.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "litex",
+      "url": "https://github.com/enjoy-digital/litex.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "amaranth",
+      "url": "https://github.com/amaranth-lang/amaranth.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "xschem",
+      "url": "https://github.com/StefanSchippers/xschem.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "magic",
+      "url": "https://github.com/RTimothyEdwards/magic.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "netgen",
+      "url": "https://github.com/RTimothyEdwards/netgen.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "klayout",
+      "url": "https://github.com/KLayout/klayout.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "klayout-pex",
+      "url": "https://github.com/iic-jku/klayout-pex.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "FasterCap",
+      "url": "https://github.com/ediloren/FasterCap.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ALIGN-public",
+      "url": "https://github.com/ALIGN-analoglayout/ALIGN-public.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenFASoC",
+      "url": "https://github.com/idea-fasoc/OpenFASoC.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "cace",
+      "url": "https://github.com/fossi-foundation/cace.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "CharLib",
+      "url": "https://github.com/stineje/CharLib.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gdsfactory",
+      "url": "https://github.com/gdsfactory/gdsfactory.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "devsim",
+      "url": "https://github.com/devsim/devsim.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenVAF",
+      "url": "https://github.com/OpenVAF-Reloaded/OpenVAF.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gem5",
+      "url": "https://github.com/gem5/gem5.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "mcpat",
+      "url": "https://github.com/HewlettPackard/mcpat.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "HotSpot",
+      "url": "https://github.com/uvahotspot/HotSpot.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "chipyard",
+      "url": "https://github.com/ucb-bar/chipyard.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "circt",
+      "url": "https://github.com/llvm/circt.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "xls",
+      "url": "https://github.com/google/xls.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PandA-bambu",
+      "url": "https://github.com/ferrandi/PandA-bambu.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenRAM",
+      "url": "https://github.com/VLSIDA/OpenRAM.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "DFFRAM",
+      "url": "https://github.com/AUCOHL/DFFRAM.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "FABulous",
+      "url": "https://github.com/FPGA-Research/FABulous.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "Fault",
+      "url": "https://github.com/AUCOHL/Fault.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PROLEAD",
+      "url": "https://github.com/ChairImpSec/PROLEAD.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pandapower",
+      "url": "https://github.com/e2nIEE/pandapower.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PyPSA",
+      "url": "https://github.com/PyPSA/PyPSA.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pyleecan",
+      "url": "https://github.com/Eomys/pyleecan.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "pvlib-python",
+      "url": "https://github.com/pvlib/pvlib-python.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "qelectrotech-source-mirror",
+      "url": "https://github.com/qelectrotech/qelectrotech-source-mirror.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openplc-runtime",
+      "url": "https://github.com/autonomy-logic/openplc-runtime.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "openplc-editor",
+      "url": "https://github.com/autonomy-logic/openplc-editor.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "sionna",
+      "url": "https://github.com/NVlabs/sionna.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gnuradio",
+      "url": "https://github.com/gnuradio/gnuradio.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "SoapySDR",
+      "url": "https://github.com/pothosware/SoapySDR.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "meep",
+      "url": "https://github.com/NanoComp/meep.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "faust",
+      "url": "https://github.com/grame-cncm/faust.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "chipwhisperer",
+      "url": "https://github.com/newaetech/chipwhisperer.git",
+      "tier": "tier2",
+      "domain": "industrial",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "yjs",
+      "url": "https://github.com/yjs/yjs.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "y-crdt",
+      "url": "https://github.com/y-crdt/y-crdt.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "temporal",
+      "url": "https://github.com/temporalio/temporal.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "nats-server",
+      "url": "https://github.com/nats-io/nats-server.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "InvenTree",
+      "url": "https://github.com/inventree/InvenTree.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "strictdoc",
+      "url": "https://github.com/strictdoc-project/strictdoc.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "gvisor",
+      "url": "https://github.com/google/gvisor.git",
+      "tier": "tier2",
+      "domain": "enterprise",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "vllm",
+      "url": "https://github.com/vllm-project/vllm.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PCB-Bench",
+      "url": "https://github.com/digailab/PCB-Bench.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "PCBWorld",
+      "url": "https://github.com/LGAI-Research/PCBWorld.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "autorouter-bench",
+      "url": "https://github.com/Koppar-AI/autorouter-bench.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "serena",
+      "url": "https://github.com/oraios/serena.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "context7",
+      "url": "https://github.com/upstash/context7.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "servers",
+      "url": "https://github.com/modelcontextprotocol/servers.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "ast-grep-mcp",
+      "url": "https://github.com/ast-grep/ast-grep-mcp.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "playwright-mcp",
+      "url": "https://github.com/microsoft/playwright-mcp.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "chrome-devtools-mcp",
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "mcp",
+      "url": "https://github.com/semgrep/mcp.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "KiCAD-MCP-Server",
+      "url": "https://github.com/mixelpixx/KiCAD-MCP-Server.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "CLI-Anything",
+      "url": "https://github.com/HKUDS/CLI-Anything.git",
+      "tier": "tier2",
+      "domain": "core",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "surfer",
+      "url": "https://gitlab.com/surfer-project/surfer.git",
+      "tier": "tier2",
+      "domain": "sim",
+      "integration_mode": "subprocess",
+      "spdx": "EUPL-1.2",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenModelica",
+      "url": "https://github.com/OpenModelica/OpenModelica.git",
+      "tier": "tier2",
+      "domain": "physics",
+      "integration_mode": "subprocess",
+      "spdx": "OSMC-PL-1.2",
+      "posthog_strip": false
+    },
+    {
+      "name": "RustEDA",
+      "url": "https://github.com/lab-emi/RustEDA.git",
+      "tier": "tier2",
+      "domain": "silicon",
+      "integration_mode": "in_process",
+      "spdx": "MIT",
+      "posthog_strip": false
+    },
+    {
+      "name": "GhidraMCP",
+      "url": "https://github.com/LaurieWired/GhidraMCP.git",
+      "tier": "tier2",
+      "domain": "re",
+      "integration_mode": "subprocess",
+      "spdx": "Apache-2.0",
+      "posthog_strip": false
+    },
+    {
+      "name": "OpenBoardView",
+      "url": "https://github.com/OpenBoardView/OpenBoardView.git",
+      "tier": "tier2",
+      "domain": "re",
+      "integration_mode": "subprocess",
+      "spdx": "MIT",
+      "posthog_strip": false
+    }
+  ]
+}

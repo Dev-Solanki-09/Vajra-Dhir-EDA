@@ -1,21 +1,10 @@
 /**
  * packages/mcp-gateway/src/acp_broker.ts
- * 
- * Agent Client Protocol (ACP) Bring-Your-Own-Agent Wire Protocol:
- * Implements JSON-RPC 2.0 stdio lifecycle:
- * - initialize
- * - session/new
- * - session/load
- * - session/prompt
- * - session/update
- * - session/request_permission
- * - session/cancel
- * 
- * Interconnects vd-agent, Claude Code, OpenAI Codex, Gemini CLI, and Ollama
- * while injecting the 12-verb MCP Gateway and enforcing hw-dlp permissions.
+ *
+ * Narrowed v2 Agent Client Protocol (ACP) Session & Permission Broker.
+ * Enforces NDA_AIRGAPPED model isolation, fail-closed human locks, and Gate 8 human gating.
+ * Protocol execution lives strictly in Python `mcp_protocol_2026.py` (`mcp>=2.3.0`).
  */
-
-import { EDA_VERB_DEFINITIONS } from './verbs.js';
 
 export type PermissionMode =
   | 'PLAN_ONLY'
@@ -55,21 +44,24 @@ export interface AcpPermissionResponse {
   forcedActorCtx: 'human' | 'agent' | 'compiler';
 }
 
+const TOTAL_CANONICAL_TOOLS = 16; // 12 hw_* + 4 ui_*
+const HUMAN_GATED_TOOLS = new Set(['hw_signoff', 'hw_export', 'eda_export_fab']);
+
 export class AcpBroker {
   private sessions: Map<string, AcpSessionConfig> = new Map();
   private sessionCosts: Map<string, number> = new Map();
 
-  public initialize(clientName: string, protocolVersion: string): Record<string, unknown> {
+  public initialize(_clientName: string, _protocolVersion: string): Record<string, unknown> {
     return {
-      protocolVersion: '2024-11-05',
+      protocolVersion: '2026-07-28',
       serverInfo: {
         name: 'vajra-dhir-acp-broker',
-        version: '0.1.0',
+        version: '2.0.0',
         supportedAgents: ['vd-agent', 'claude-code', 'codex-cli', 'gemini-cli', 'ollama'],
       },
       capabilities: {
         tools: {
-          count: EDA_VERB_DEFINITIONS.length,
+          count: TOTAL_CANONICAL_TOOLS,
           deferLoadingSupported: true,
         },
         permissions: {
@@ -81,14 +73,12 @@ export class AcpBroker {
   }
 
   public createSession(config: AcpSessionConfig): { sessionId: string; status: string; injectedToolsCount: number } {
-    // Airgap enforcement: if NDA_AIRGAPPED, cloud models are strictly forbidden
     if (config.dlpClass === 'NDA_AIRGAPPED') {
-      const isCloudModel = !config.agentModel.toLowerCase().includes('ollama') &&
-                           !config.agentModel.toLowerCase().includes('vllm') &&
-                           !config.agentModel.toLowerCase().includes('local');
-      if (isCloudModel) {
+      const m = config.agentModel.toLowerCase();
+      const isLocal = m.includes('ollama') || m.includes('vllm') || m.includes('local');
+      if (!isLocal) {
         throw new Error(
-          `DLP_VIOLATION: Workspace is NDA_AIRGAPPED. Cloud model '${config.agentModel}' rejected. Only local Ollama/vLLM endpoints permitted.`
+          `DLP_VIOLATION: Workspace is NDA_AIRGAPPED. Cloud model '${config.agentModel}' rejected. Only local Ollama/vLLM endpoints permitted.`,
         );
       }
     }
@@ -99,7 +89,7 @@ export class AcpBroker {
     return {
       sessionId: config.sessionId,
       status: 'active',
-      injectedToolsCount: EDA_VERB_DEFINITIONS.length,
+      injectedToolsCount: TOTAL_CANONICAL_TOOLS,
     };
   }
 
@@ -113,7 +103,6 @@ export class AcpBroker {
       return { approved: false, reason: 'Session not found', forcedActorCtx: 'agent' };
     }
 
-    // Fail-closed invariant: Non-human actors can NEVER touch locked=1 entities
     if (req.touchesLockedEntity) {
       return {
         approved: false,
@@ -122,13 +111,12 @@ export class AcpBroker {
       };
     }
 
-    // Gate 8 manufacturing release requires explicit human token
-    if (req.toolName === 'eda_export_fab') {
+    if (HUMAN_GATED_TOOLS.has(req.toolName)) {
       const hasSignToken = Boolean(req.arguments && req.arguments.human_signoff_token);
       if (!hasSignToken) {
         return {
           approved: false,
-          reason: 'VD-GATE-SIGN_REQUIRED: Gate 8 manufacturing export requires explicit human_signoff_token',
+          reason: `VD-GATE-SIGN_REQUIRED: Tool '${req.toolName}' requires explicit human_signoff_token`,
           forcedActorCtx: 'agent',
         };
       }
@@ -140,15 +128,10 @@ export class AcpBroker {
           return { approved: false, reason: 'Mode is PLAN_ONLY: mutations prohibited', forcedActorCtx: 'agent' };
         }
         return { approved: true, forcedActorCtx: 'agent' };
-
       case 'ASK_BEFORE_MUTATE':
-        // In interactive IDE, triggers human prompt
-        return { approved: true, forcedActorCtx: 'agent' };
-
       case 'AUTO_VERIFY_SAFE':
       case 'AUTONOMOUS_SANDBOX':
         return { approved: true, forcedActorCtx: 'agent' };
-
       default:
         return { approved: false, reason: 'Unknown permission mode', forcedActorCtx: 'agent' };
     }
@@ -161,10 +144,9 @@ export class AcpBroker {
     const current = (this.sessionCosts.get(sessionId) ?? 0.0) + costUsd;
     this.sessionCosts.set(sessionId, current);
 
-    const capExceeded = current > session.costCapUsd;
     return {
       currentCostUsd: Number(current.toFixed(4)),
-      capExceeded,
+      capExceeded: current > session.costCapUsd,
     };
   }
 }

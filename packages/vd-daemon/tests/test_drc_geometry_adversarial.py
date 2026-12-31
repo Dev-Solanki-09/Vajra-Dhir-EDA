@@ -13,7 +13,7 @@ if str(_DAEMON_SRC) not in sys.path:
 
 import board_store  # noqa: E402
 import core_routes  # noqa: E402
-import sync_propagator  # noqa: E402
+import propagator  # noqa: E402
 
 
 def test_crossing_traces_with_distant_midpoints_fail_drc() -> None:
@@ -118,7 +118,7 @@ def test_drc_full_endpoint_honest_engine_and_real_bom_cost(tmp_path: pathlib.Pat
     try:
         con.execute(
             "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.execute(
             "INSERT INTO boards (id, project_id, name, board_kind, outline_polygon_nm, thickness_nm, provenance) "
@@ -137,7 +137,7 @@ def test_drc_full_endpoint_honest_engine_and_real_bom_cost(tmp_path: pathlib.Pat
                 (cid, ref, params),
             )
         con.commit()
-        st = sync_propagator.build_canonical_state(con)
+        st = propagator.build_canonical_state(con)
         assert st["bom_summary"]["total_usd"] == 5.75
         assert st["bom_summary"]["unpriced_count"] == 1
     finally:

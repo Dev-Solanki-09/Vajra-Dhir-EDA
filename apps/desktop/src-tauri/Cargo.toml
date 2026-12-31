@@ -1,0 +1,10 @@
+[package]
+name = "vajra-desktop-tauri"
+version = "0.0.8"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Cross-OS Tauri v2 host primitives for Vajra-Dhir EDA (GPU probe, emit_to 30 FPS throttler, keychain, loopback guard)"
+
+[workspace]
+
+[dependencies]

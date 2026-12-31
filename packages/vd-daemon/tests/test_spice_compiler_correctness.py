@@ -21,7 +21,7 @@ def _make_circuit_db() -> sqlite3.Connection:
         """
         INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate,
             target_fab_or_pdk, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
-        VALUES ('p1', 'SpiceTest', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G3_PHYSICS',
+        VALUES ('p1', 'SpiceTest', 'pcb', 'PRIVATE_CLOUD_OK', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK',
             'jlcpcb_4l_7628', '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
         """
     )

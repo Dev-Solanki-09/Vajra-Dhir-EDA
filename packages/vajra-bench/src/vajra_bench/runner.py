@@ -43,7 +43,7 @@ def _new_test_con() -> sqlite3.Connection:
         "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, "
         "current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, "
         "spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) VALUES ('p1', 'bench-board', "
-        "'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l', "
+        "'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l', "
         "25.0, 40.0, '{}', 1, '2026-11-28T00:00:00Z', '2026-11-28T00:00:00Z')",
     )
     con.execute(

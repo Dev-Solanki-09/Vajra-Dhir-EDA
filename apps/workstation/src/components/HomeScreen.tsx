@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { onHomeScreenEnter } from '../runtime/webglBudget';
 import { VajraIcon } from './VajraIcons';
 
 export interface HomeScreenProps {
@@ -63,6 +64,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   useEffect(() => {
     setProjLocation(settings.general.defaultProjectsDir);
   }, [settings.general.defaultProjectsDir]);
+
+  useEffect(() => {
+    if (open) {
+      onHomeScreenEnter();
+    }
+  }, [open]);
 
   const refreshEnvironmentStatus = () => {
     fetch('/api/v1/health')

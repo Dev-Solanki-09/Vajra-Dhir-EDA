@@ -189,6 +189,24 @@ impl FootprintSynthesizer {
         })
     }
 
+    /// Verify minimum edge-to-edge pad clearance meets IPC-7351B floor (default >= 150_000 nm).
+    pub fn verify_pad_clearance_nm(fp: &GeneratedFootprint, min_gap_nm: i64) -> Result<(), FootprintError> {
+        for (i, a) in fp.pads.iter().enumerate() {
+            for b in fp.pads.iter().skip(i + 1) {
+                let dx = (a.x_nm - b.x_nm).abs() - (a.width_nm + b.width_nm) / 2;
+                let dy = (a.y_nm - b.y_nm).abs() - (a.height_nm + b.height_nm) / 2;
+                let gap = dx.max(dy);
+                if gap < min_gap_nm {
+                    return Err(FootprintError::InvalidDimensions(format!(
+                        "Pad {} and {} gap {} nm < {} nm",
+                        a.number, b.number, gap, min_gap_nm
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Synthesizes a QFN/DFN package with perimeter pads and optional central thermal pad
     #[allow(clippy::too_many_arguments)]
     pub fn synthesize_qfn(

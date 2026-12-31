@@ -117,5 +117,5 @@ def test_zero_unwrap_in_nine_gates_and_spdx_parity() -> None:
     assert proc.returncode == 0, f"check-spdx-firewall failed:\n{proc.stdout}\n{proc.stderr}"
     arch = (_ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     rel = (_ROOT / "docs" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
-    assert "AGPL-3.0-only" in arch
-    assert "AGPL-3.0-only" in rel
+    assert "GPL-3.0-or-later" in arch
+    assert "GPL-3.0-or-later" in rel

@@ -1,0 +1,61 @@
+# AGENT_MANIFEST.toml — Vajra-Dhīr EDA Single Source of Agent Governance Truth
+
+[meta]
+schema_version = "1.0.0"
+license = "AGPL-3.0-only"
+physical_status = "NOT_FABRICATED_0_OF_3"
+mcp_protocol_version = "2026-07-28"
+geometry_unit = "i64 nm (1 mm = 1_000_000 nm)"
+angle_unit = "i32 millidegrees"
+entity_id = "UUIDv7"
+authoritative_lock = "ARCHITECTURE_LOCK.md"
+authoritative_plan = "docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md"
+authoritative_phase3_spec = "docs/superpowers/specs/2026-12-10-phase3-unified-spine-design.md"
+authoritative_phase3_plan = "docs/superpowers/plans/2026-12-10-phase3-unified-spine-plan.md"
+
+[versions]
+python = "3.14.7"
+build123d = "0.14.0"
+cadquery_ocp_novtk = "8.0.1.1.0"
+kicad_staged = "10.0.8"
+typst = "0.15.1"
+renode = "1.17.1"
+
+[governor]
+profiles = ["ULTRA_LIGHT", "LIGHT", "STANDARD", "HEAVY_LAB"]
+supported_os = ["windows", "linux", "macos"]
+local_llm_amd_windows_backends = ["vulkan", "rocm"]
+local_llm_linux_backends = ["rocm", "vulkan", "cuda"]
+local_llm_macos_backends = ["metal"]
+
+[harness]
+verify_command = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1"
+bespoke_cli_harnesses = ["vajra", "vault", "kicad"]
+skills_count = 24
+ee_skills_count = 18
+vd_skills_count = 6
+
+[skills]
+max_skill_md_lines = 500
+max_skill_files = 512
+max_skill_bytes = 16777216
+default_unpinned_tier = "TIER_3"
+
+[skills.tier0_pinned_sha256]
+vd-datasheet-vision-extractor = "5ade027b63165b707fcf15ba37938a110c3a9c28977f44698c3dee20edc12eb4"
+vd-cli-anything-meta-harness = "021a84d28a10ebc97dee6dfe52b7a22e949e4cc7b7936063f68a98571e45a822"
+vd-part-selector-vault = "5ae862e39c37af4c38c75b53b8d7969316b66f1b2b85814a781fdc0bf1390d1c"
+vd-spec-architect = "86c64aa34a497758c07e562b0c5c5871f367d2cf84c12e5e607122d913934e1f"
+
+[mcp]
+transport_http = "http://127.0.0.1:41900/mcp"
+transport_stdio = "vd mcp serve --stdio"
+canonical_hw_verbs = [
+  "hw_discover", "hw_inspect", "hw_patch", "hw_lock",
+  "hw_compile", "hw_verify", "hw_simulate", "hw_layout",
+  "hw_signoff", "hw_firmware", "hw_export", "hw_diff"
+]
+canonical_ui_verbs = [
+  "ui_get_state", "ui_navigate", "ui_capture_viewport", "ui_execute_command"
+]
+deprecated_sep2577_forbidden = ["sampling/createMessage", "roots/list", "logging/setLevel"]

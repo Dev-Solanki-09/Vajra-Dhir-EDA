@@ -1,0 +1,11 @@
+{
+  "id": "oshpark",
+  "name": "OSH Park 4-Layer",
+  "currency": "USD",
+  "max_layers": 6,
+  "min_trace_nm": 127000,
+  "min_space_nm": 127000,
+  "min_drill_nm": 254000,
+  "min_annular_ring_nm": 102000,
+  "min_mask_dam_nm": 102000
+}

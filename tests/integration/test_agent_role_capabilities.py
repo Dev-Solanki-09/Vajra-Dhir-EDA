@@ -11,9 +11,9 @@ if str(_SRC) not in sys.path:
 
 import acp_orchestrator  # noqa: E402
 import agent_routes  # noqa: E402
+import broker  # noqa: E402
 import daemon  # noqa: E402
-import mcp_live_server  # noqa: E402
-import sync_propagator  # noqa: E402
+import mcp_protocol_2026  # noqa: E402
 
 
 class _FakeHandler:
@@ -53,12 +53,12 @@ def test_role_capabilities_reject_disallowed_verbs_and_preserve_hwir(tmp_path: p
         refdes, orig_x, orig_y = str(comp_row[0]), int(comp_row[1]), int(comp_row[2])
 
         # 1. Read-only datasheet_researcher can inspect, cannot patch
-        ok_res = mcp_live_server.dispatch_mcp_tool(
+        ok_res = mcp_protocol_2026.dispatch_mcp_tool(
             "hw_inspect", {"agent_role": "datasheet_researcher"}, con=con
         )
         assert ok_res["ok"] is True
 
-        deny_res = mcp_live_server.dispatch_mcp_tool(
+        deny_res = mcp_protocol_2026.dispatch_mcp_tool(
             "hw_patch",
             {
                 "agent_role": "datasheet_researcher",
@@ -72,7 +72,7 @@ def test_role_capabilities_reject_disallowed_verbs_and_preserve_hwir(tmp_path: p
 
         # 2. verification_agent and release_agent cannot mutate or signoff Gate 8
         for role in ("verification_agent", "release_agent", "placement_agent", "routing_agent", "unknown_rogue_role"):
-            signoff_res = mcp_live_server.dispatch_mcp_tool(
+            signoff_res = mcp_protocol_2026.dispatch_mcp_tool(
                 "hw_signoff",
                 {"agent_role": role, "actor": "bot", "human_confirmed": True},
                 con=con,
@@ -82,7 +82,7 @@ def test_role_capabilities_reject_disallowed_verbs_and_preserve_hwir(tmp_path: p
             assert signoff_res["error_code"] == "AGENT_CAPABILITY_DENIED"
 
         # 3. placement_agent cannot SET_LOCK or ADD_TRACE
-        lock_deny_code, lock_deny_body = sync_propagator.commit_tx(
+        lock_deny_code, lock_deny_body = broker.commit_tx(
             con,
             {
                 "agent_role": "placement_agent",
@@ -93,7 +93,7 @@ def test_role_capabilities_reject_disallowed_verbs_and_preserve_hwir(tmp_path: p
         assert lock_deny_code == 403
         assert lock_deny_body["error_code"] == "AGENT_CAPABILITY_DENIED"
 
-        trace_deny_code, trace_deny_body = sync_propagator.commit_tx(
+        trace_deny_code, trace_deny_body = broker.commit_tx(
             con,
             {
                 "agent_role": "placement_agent",
@@ -106,7 +106,7 @@ def test_role_capabilities_reject_disallowed_verbs_and_preserve_hwir(tmp_path: p
 
         # 4. HTTP header X-VD-Agent-Role on /mcp tools/call denies disallowed action cleanly
         handler = _FakeHandler(con, headers={"X-VD-Agent-Role": "verification_agent"})
-        handled = mcp_live_server.handle_mcp_http_post(
+        handled = mcp_protocol_2026.handle_mcp_http_post(
             handler,
             "/api/v1/mcp",
             {

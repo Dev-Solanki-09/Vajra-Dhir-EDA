@@ -5,6 +5,7 @@ Origin + Sec-Fetch-Site CSWSH defense, and one-time exchange code / session toke
 """
 
 from __future__ import annotations
+import logging
 
 import http.cookies
 import json
@@ -258,7 +259,7 @@ def check_request_security(
             if "vd_session" in ck:
                 cookie_tok = ck["vd_session"].value.strip()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 261)
 
     for candidate in (bearer, x_tok, cookie_tok):
         if expected and candidate and secrets.compare_digest(candidate, expected):

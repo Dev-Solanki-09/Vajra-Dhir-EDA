@@ -5,6 +5,7 @@ masked client frames, and bounded payload sizes.
 """
 
 from __future__ import annotations
+import logging
 
 import base64
 import hashlib
@@ -73,7 +74,7 @@ def read_ws_frame(
         try:
             sock.sendall(encode_ws_frame(0x8, struct.pack("!H", 1009) + b"Message Too Big"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 76)
         raise WebSocketProtocolError(f"WebSocket payload {plen} > max {max_payload_bytes}")
     mask_key = _recv_exact(sock, 4) if masked else b""
     payload = bytearray(_recv_exact(sock, plen)) if plen else bytearray()
@@ -107,7 +108,7 @@ def read_ws_message(
             try:
                 sock.sendall(encode_ws_frame(0x8, payload[:125]))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 110)
             return None
         if opcode == 0x9:  # Ping -> immediate Pong even inside fragmented stream
             sock.sendall(encode_ws_frame(0xA, payload[:125]))
@@ -130,7 +131,7 @@ def read_ws_message(
             try:
                 sock.sendall(encode_ws_frame(0x8, struct.pack("!H", 1009) + b"Message Too Big"))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 133)
             raise WebSocketProtocolError(f"Fragmented message {total_len} > max {max_payload_bytes}")
         chunks.append(payload)
         if fin:
@@ -182,6 +183,6 @@ def handle_ws_sync_upgrade(
                     break
                 continue
     except (EOFError, OSError, WebSocketProtocolError):
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 185)
     finally:
         unregister_ws_client(sock, tab_id=tab_id)

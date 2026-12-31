@@ -1,0 +1,102 @@
+name: CI Hygiene & Anti-Fake Gate
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Hygiene, Policy, Parity & Anti-Fake Checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js (v26.13.1 LTS)
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '26.13.1'
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.14'
+
+      - name: Install minimal test dependencies (offline-safe stdlib + pytest/pyyaml/pint/z3/jsonschema)
+        run: |
+          python -m pip install --quiet pytest pyyaml jsonschema pint z3-solver pypdfium2 numpy
+
+      - name: Action pin lock, release sync & license compatibility
+        run: |
+          node scripts/check-actions-lock.mjs
+          node scripts/check-release-sync.mjs
+          node scripts/check-spdx-firewall.mjs
+          node scripts/check-agpl3-compat.mjs
+          python scripts/check_licenses.py
+
+      - name: Repo hygiene, links, claims honesty, secrets & agent configs
+        run: |
+          python scripts/check_repo_hygiene.py
+          python scripts/check_parity.py --release
+          python scripts/validate-skills.py
+          python scripts/sync-agent-configs.py --check
+          python scripts/audit-secrets-and-paths.py
+          python scripts/audit-claims-honesty.py
+          python scripts/verify_task.py --self-test
+
+      - name: Anti-fake diff scan against real base commit
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA="${{ github.event.before }}"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            BASE_SHA="HEAD~1"
+          else
+            BASE_SHA="HEAD"
+          fi
+          python scripts/audit_no_fakes.py --base "$BASE_SHA"
+
+      - name: Enforce DCO Signed-off-by on Pull Requests
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          MISSING=0
+          for c in $(git rev-list "${BASE}..${HEAD}"); do
+            if ! git log -1 --pretty=%B "$c" | grep -qE '^Signed-off-by: .+ <.+@.+>$'; then
+              echo "::error::Commit $c is missing a DCO Signed-off-by trailer. Run: git commit --amend -s"
+              MISSING=1
+            fi
+          done
+          exit $MISSING
+
+      - name: Run desktop pure-TS unit tests (zero DOM mocks)
+        run: |
+          node --test \
+            apps/desktop/src/shell.test.mjs \
+            apps/desktop/src/vertical_slice.test.mjs \
+            apps/desktop/src/s602_deep.test.mjs \
+            apps/desktop/src/s603_deep.test.mjs
+
+      - name: Run strict repo integrity, unit & release honesty tests
+        run: |
+          python -m pytest \
+            tests/unit \
+            tests/integration/test_github_repo_integrity.py \
+            tests/integration/test_release_v009_honesty.py \
+            -q

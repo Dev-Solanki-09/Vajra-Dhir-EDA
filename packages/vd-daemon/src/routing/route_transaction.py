@@ -1,6 +1,7 @@
 """Crash-safe Prepare -> Validate -> Stage -> Commit -> Reconcile transaction coordinator."""
 
 from __future__ import annotations
+import logging
 
 import datetime
 import hashlib
@@ -318,4 +319,4 @@ def cleanup_tx_artifacts(rec: dict[str, Any]) -> None:
             try:
                 pathlib.Path(raw).unlink(missing_ok=True)
             except OSError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 321)

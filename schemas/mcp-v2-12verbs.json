@@ -1,14 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vajra-dhir.org/schemas/mcp-v2-12verbs.json",
-  "title": "Vajra-Dhīr EDA Harness MCP v2 12-Verb Protocol Schema",
-  "description": "Canonical 12-verb JSON-RPC tool schemas spanning P1..P17 across vd-mcp and vd-daemon (Wasmtime 51 Code Mode)",
+  "title": "Vajra-Dhīr EDA Harness MCP v2 (2026-07-28) Verb Schema",
+  "description": "Canonical 12 hw_* + 4 ui_* JSON-RPC tool schemas spanning P1..P17 across mcp_protocol_2026.py and mcp-gateway v2",
   "type": "object",
-  "required": ["version", "verbs"],
+  "required": ["version", "protocolVersion", "verbs", "uiVerbs"],
   "properties": {
     "version": {
       "type": "string",
       "const": "2.0.0"
+    },
+    "protocolVersion": {
+      "type": "string",
+      "const": "2026-07-28"
     },
     "verbs": {
       "type": "array",
@@ -16,7 +20,7 @@
       "maxItems": 12,
       "items": {
         "type": "object",
-        "required": ["name", "description", "inputSchema"],
+        "required": ["name", "description", "policyTier", "inputSchema"],
         "properties": {
           "name": {
             "type": "string",
@@ -36,9 +40,139 @@
             ]
           },
           "description": { "type": "string" },
+          "policyTier": {
+            "type": "string",
+            "enum": ["read_only", "edit", "verify", "release_human_gated"]
+          },
+          "inputSchema": { "type": "object" }
+        }
+      }
+    },
+    "uiVerbs": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "policyTier", "inputSchema"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "ui_get_state",
+              "ui_navigate",
+              "ui_capture_viewport",
+              "ui_execute_command"
+            ]
+          },
+          "description": { "type": "string" },
+          "policyTier": {
+            "type": "string",
+            "enum": ["read_only", "edit"]
+          },
           "inputSchema": { "type": "object" }
         }
       }
     }
-  }
+  },
+  "verbs": [
+    {
+      "name": "hw_discover",
+      "description": "Search workspace components, tools, and parts/datasheets.",
+      "policyTier": "read_only",
+      "inputSchema": { "type": "object", "properties": { "query": { "type": "string" } } }
+    },
+    {
+      "name": "hw_inspect",
+      "description": "Read canonical live HW-IR state, rev_id, and metrics.",
+      "policyTier": "read_only",
+      "inputSchema": { "type": "object", "properties": { "refdes": { "type": "string" } } }
+    },
+    {
+      "name": "hw_patch",
+      "description": "Commit atomic HardwarePatch ops via broker with lock protection.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "ops": { "type": "array" }, "summary": { "type": "string" }, "actor_kind": { "type": "string" } } }
+    },
+    {
+      "name": "hw_lock",
+      "description": "Set human lock state on an entity (requires human principal to unlock).",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "refdes": { "type": "string" }, "locked": { "type": "boolean" } } }
+    },
+    {
+      "name": "hw_compile",
+      "description": "Compile active design schematics / atopile / enclosures.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "target": { "type": "string" } } }
+    },
+    {
+      "name": "hw_verify",
+      "description": "Run ERC/DRC/EE Audit/2581check deterministic verification.",
+      "policyTier": "verify",
+      "inputSchema": { "type": "object", "properties": { "suite": { "type": "string" } } }
+    },
+    {
+      "name": "hw_simulate",
+      "description": "Run SPICE behavioral or PI/thermal simulation.",
+      "policyTier": "verify",
+      "inputSchema": { "type": "object", "properties": { "mode": { "type": "string" } } }
+    },
+    {
+      "name": "hw_layout",
+      "description": "Invoke routing / Gerber inspection.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "mode": { "type": "string" } } }
+    },
+    {
+      "name": "hw_signoff",
+      "description": "Gate 8 Human Cryptographic Signoff (fails closed unless human principal).",
+      "policyTier": "release_human_gated",
+      "inputSchema": { "type": "object", "properties": { "actor": { "type": "string" }, "actor_role": { "type": "string" }, "human_confirmed": { "type": "boolean" } } }
+    },
+    {
+      "name": "hw_firmware",
+      "description": "Inspect/verify MCU co-sim firmware status.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "action": { "type": "string" } } }
+    },
+    {
+      "name": "hw_export",
+      "description": "Build manufacturing bundle (human-gated release).",
+      "policyTier": "release_human_gated",
+      "inputSchema": { "type": "object", "properties": { "format": { "type": "string" } } }
+    },
+    {
+      "name": "hw_diff",
+      "description": "Compute revision delta since rev_id.",
+      "policyTier": "read_only",
+      "inputSchema": { "type": "object", "properties": { "since_rev": { "type": "integer" } } }
+    }
+  ],
+  "uiVerbs": [
+    {
+      "name": "ui_get_state",
+      "description": "Read live GUI state over multiplexed /ws/session.",
+      "policyTier": "read_only",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "ui_navigate",
+      "description": "Navigate workstation GUI to a workspace preset or Dockview panel.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "panelId": { "type": "string" }, "workspace": { "type": "string" } } }
+    },
+    {
+      "name": "ui_capture_viewport",
+      "description": "Capture current viewport metadata & PNG (<=1280px).",
+      "policyTier": "read_only",
+      "inputSchema": { "type": "object", "properties": { "maxWidthPx": { "type": "integer" } } }
+    },
+    {
+      "name": "ui_execute_command",
+      "description": "Execute a CommandBus action inside running GUI workstation.",
+      "policyTier": "edit",
+      "inputSchema": { "type": "object", "properties": { "commandId": { "type": "string" }, "args": { "type": "object" } } }
+    }
+  ]
 }

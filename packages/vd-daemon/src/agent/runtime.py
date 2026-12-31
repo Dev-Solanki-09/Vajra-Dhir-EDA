@@ -10,6 +10,7 @@ Hermes-Core Agent Runtime for Vajra-Dhir EDA:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import pathlib
@@ -115,7 +116,7 @@ def _ensure_memory_db() -> sqlite3.Connection:
             "CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(entry_id UNINDEXED, title, content)"
         )
     except sqlite3.OperationalError:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 118)
     con.commit()
     return con
 
@@ -132,7 +133,7 @@ def _current_git_tree_sha(repo_root: pathlib.Path) -> str:
             elif len(head) >= 16:
                 return head[:16]
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 135)
     return "untracked"
 
 
@@ -331,7 +332,7 @@ class HermesRuntime:
             try:
                 m_con.execute("INSERT INTO memory_fts (entry_id, title, content) VALUES (?, ?, ?)", (entry["id"], entry["title"], entry["content"]))
             except sqlite3.OperationalError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 334)
             m_con.commit()
         finally:
             m_con.close()

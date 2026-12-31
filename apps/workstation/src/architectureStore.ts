@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import ELK from 'elkjs/lib/elk.bundled.js';
+import { computeSugiyamaPositions } from './engines/elkLayout';
 import {
   analyzeSystemArchitecture,
   createGoldenBuckArchitecture,
@@ -25,7 +25,7 @@ export interface ArchStoreSnapshot {
   statusNote: string;
 }
 
-const elk = new ELK();
+// Sugiyama layered layout engine (no external ELK runtime)
 
 class ArchitectureStore {
   private undoStack: SystemArchitecture[] = [];
@@ -235,21 +235,15 @@ class ArchitectureStore {
 
   async autoLayoutWithElk(): Promise<void> {
     const arch = this.snapshot.architecture;
-    const graph = {
-      id: 'arch-root',
-      layoutOptions: {
-        'elk.algorithm': 'layered',
-        'elk.direction': 'RIGHT',
-        'elk.spacing.nodeNode': '48',
-        'elk.layered.spacing.nodeNodeBetweenLayers': '90',
-      },
-      children: arch.blocks.map((b) => ({ id: b.id, width: 240, height: 120 })),
-      edges: arch.buses.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
-    };
-    const laidOut = await elk.layout(graph);
+    const { positions } = computeSugiyamaPositions(
+      arch.blocks.map((b) => ({ id: b.id, width: 240, height: 120, tier: 'signal' })),
+      arch.buses.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+      90,
+      48
+    );
     const posMap: Record<string, { x: number; y: number }> = {};
-    for (const child of laidOut.children ?? []) {
-      posMap[child.id] = { x: Math.round(child.x ?? 40), y: Math.round(child.y ?? 80) };
+    for (const [id, pos] of Object.entries(positions)) {
+      posMap[id] = { x: Math.round(pos.x), y: Math.round(pos.y) };
     }
     this.updateBlockPositions(posMap, true);
   }

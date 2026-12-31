@@ -1,8 +1,8 @@
 [package]
 name = "vd-transcoder"
-version = "0.0.6"
+version = "0.0.8"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Deterministic KiCad 10 3-Channel Bridge, S-Expression Transcoder & 5-Second Echo Suppression Ring"
 
 [dependencies]

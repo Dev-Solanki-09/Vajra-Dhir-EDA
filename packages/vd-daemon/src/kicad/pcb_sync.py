@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import pathlib
 import sqlite3
+import uuid
 from typing import Any
 from .cst_store import (
     EchoSuppressionRing, _ensure_external_mapping, _extract_fp_ref_and_val,
@@ -10,9 +11,22 @@ from .cst_store import (
     _store_cst_passthrough, _table_columns, deg_to_mdeg, ensure_external_id_map,
     mdeg_to_deg_str, mm_to_nm, new_uuidv7, nm_to_mm_str, sha256_text, write_text_atomic,
 )
+from .geometry_extract import (
+    extract_courtyard_nm as _extract_courtyard_nm,
+    extract_edge_cuts_polygon_nm as _extract_edge_cuts_polygon_nm,
+    infer_net_role_and_voltage,
+    sync_footprint_pads_to_hwir as _sync_footprint_pads_to_hwir,
+)
 from .sexpr import (
     SAtom, SStr, _atom_or_str_val, _find_child, _find_children, _head_tag, format_sexpr, parse_sexpr,
 )
+
+
+def _is_valid_uuidv7(raw: str) -> bool:
+    try:
+        return uuid.UUID(str(raw)).version == 7
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 def sync_hwir_to_kicad_pcb(
     con: sqlite3.Connection,
@@ -471,30 +485,47 @@ def sync_kicad_pcb_to_hwir(
         (actor_kind,),
     )
 
-    # Sync nets
+    # Sync Edge.Cuts outline polygon into HW-IR boards
+    edge_poly = _extract_edge_cuts_polygon_nm(root)
+    if edge_poly is not None:
+        cur.execute(
+            "UPDATE boards SET outline_polygon_nm = ?, rev_lamport = rev_lamport + 1 WHERE id = ? AND locked = 0",
+            (json.dumps(edge_poly), board_id),
+        )
+
+    # Sync nets with inferred electrical roles & nominal voltages
     kicad_nets: dict[int, str] = {}
     for net_node in _find_children(root, "net"):
         if len(net_node) >= 3:
             net_idx = int(_atom_or_str_val(net_node[1]))
             net_name = _atom_or_str_val(net_node[2]) or f"NET_{net_idx}"
+            role, nom_v, is_hs = infer_net_role_and_voltage(net_name)
             existing_net = cur.execute(
-                "SELECT id FROM nets WHERE board_id = ? AND name = ?",
+                "SELECT id, signal_role, nominal_voltage_v FROM nets WHERE board_id = ? AND name = ?",
                 (board_id, net_name),
             ).fetchone()
             if existing_net:
                 nid = str(existing_net[0])
+                if str(existing_net[1] or "generic") == "generic" and role != "generic":
+                    cur.execute(
+                        "UPDATE nets SET signal_role = ?, nominal_voltage_v = ?, is_high_speed = ? WHERE id = ? AND locked = 0",
+                        (role, nom_v, is_hs, nid),
+                    )
             else:
                 nid = new_uuidv7()
                 cur.execute(
                     """
                     INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked, rev_lamport)
-                    VALUES (?, ?, ?, ?, 'generic', 0.0, 0, ?, 0, 1)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)
                     """,
                     (
                         nid,
                         board_id,
                         net_name,
                         default_nc_id,
+                        role,
+                        nom_v,
+                        is_hs,
                         "human" if actor_kind == "human" else "import",
                     ),
                 )
@@ -537,6 +568,7 @@ def sync_kicad_pcb_to_hwir(
         )
         side = "bottom" if layer_str.startswith("B.") else "top"
         locked_in_file = 1 if _find_child(fp, "locked") is not None else 0
+        extracted_cw_ch = _extract_courtyard_nm(fp)
 
         existing_map = cur.execute(
             "SELECT hwir_uuid FROM external_id_map WHERE external_system = 'kicad_pcb' AND external_key = ?",
@@ -545,17 +577,19 @@ def sync_kicad_pcb_to_hwir(
         existing_comp = None
         if existing_map:
             existing_comp = cur.execute(
-                "SELECT id, x_nm, y_nm, rot_mdeg, side, value_str, footprint_ref, locked FROM components WHERE id = ?",
+                "SELECT id, x_nm, y_nm, rot_mdeg, side, value_str, footprint_ref, locked, courtyard_w_nm, courtyard_h_nm FROM components WHERE id = ?",
                 (existing_map[0],),
             ).fetchone()
         if existing_comp is None:
             existing_comp = cur.execute(
-                "SELECT id, x_nm, y_nm, rot_mdeg, side, value_str, footprint_ref, locked FROM components WHERE board_id = ? AND refdes = ?",
+                "SELECT id, x_nm, y_nm, rot_mdeg, side, value_str, footprint_ref, locked, courtyard_w_nm, courtyard_h_nm FROM components WHERE board_id = ? AND refdes = ?",
                 (board_id, refdes),
             ).fetchone()
 
         if existing_comp is not None:
             cid = str(existing_comp[0])
+            cw_nm = extracted_cw_ch[0] if extracted_cw_ch is not None else int(existing_comp[8] or 2_000_000)
+            ch_nm = extracted_cw_ch[1] if extracted_cw_ch is not None else int(existing_comp[9] or 2_000_000)
             changed = (
                 int(existing_comp[1]) != x_nm
                 or int(existing_comp[2]) != y_nm
@@ -563,23 +597,28 @@ def sync_kicad_pcb_to_hwir(
                 or str(existing_comp[4]) != side
                 or str(existing_comp[5]) != (value_str or refdes)
                 or str(existing_comp[6]) != fp_ref
+                or (
+                    extracted_cw_ch is not None
+                    and (int(existing_comp[8] or 0) != cw_nm or int(existing_comp[9] or 0) != ch_nm)
+                )
             )
             if changed:
                 # SQLite trigger trg_protect_locked_components_upd fires here if existing locked == 1 and actor != human
                 cur.execute(
                     """
                     UPDATE components
-                    SET x_nm = ?, y_nm = ?, rot_mdeg = ?, side = ?, value_str = ?, footprint_ref = ?, rev_lamport = rev_lamport + 1
+                    SET x_nm = ?, y_nm = ?, rot_mdeg = ?, side = ?, value_str = ?, footprint_ref = ?, courtyard_w_nm = ?, courtyard_h_nm = ?, rev_lamport = rev_lamport + 1
                     WHERE id = ?
                     """,
-                    (x_nm, y_nm, rot_mdeg, side, value_str or refdes, fp_ref, cid),
+                    (x_nm, y_nm, rot_mdeg, side, value_str or refdes, fp_ref, cw_nm, ch_nm, cid),
                 )
                 updated_comps += 1
             _ensure_external_mapping(
                 con, cid, "components", "kicad_pcb", k_uuid, digest
             )
         else:
-            cid = new_uuidv7()
+            cw_nm, ch_nm = extracted_cw_ch if extracted_cw_ch is not None else (2_000_000, 2_000_000)
+            cid = k_uuid if _is_valid_uuidv7(k_uuid) else new_uuidv7()
             pkg = fp_ref.split(":")[-1] if ":" in fp_ref else fp_ref
             comp_cols = _table_columns(con, "components")
             if "symbol_ref" in comp_cols:
@@ -589,7 +628,7 @@ def sync_kicad_pcb_to_hwir(
                         id, board_id, refdes, value_str, mpn, package_name, footprint_ref, symbol_ref,
                         functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm,
                         power_diss_mw, unit_cost_usd, params_json, provenance, locked, lock_owner, lock_reason, rev_lamport
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, ?, 2000000, 2000000, 0.0, 0.0, '{}', ?, ?, ?, ?, 1)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, ?, ?, ?, 0.0, 0.0, '{}', ?, ?, ?, ?, 1)
                     """,
                     (
                         cid,
@@ -604,6 +643,8 @@ def sync_kicad_pcb_to_hwir(
                         y_nm,
                         rot_mdeg,
                         side,
+                        cw_nm,
+                        ch_nm,
                         "human" if actor_kind == "human" else "import",
                         locked_in_file,
                         "human" if locked_in_file else None,
@@ -617,7 +658,7 @@ def sync_kicad_pcb_to_hwir(
                         id, board_id, refdes, value_str, mpn, package_name, footprint_ref,
                         functional_group, x_nm, y_nm, rot_mdeg, side, courtyard_w_nm, courtyard_h_nm,
                         power_diss_mw, unit_cost_usd, params_json, provenance, locked, lock_owner, lock_reason, rev_lamport
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, ?, 2000000, 2000000, 0.0, 0.0, '{}', ?, ?, ?, ?, 1)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'general', ?, ?, ?, ?, ?, ?, 0.0, 0.0, '{}', ?, ?, ?, ?, 1)
                     """,
                     (
                         cid,
@@ -631,6 +672,8 @@ def sync_kicad_pcb_to_hwir(
                         y_nm,
                         rot_mdeg,
                         side,
+                        cw_nm,
+                        ch_nm,
                         "human" if actor_kind == "human" else "import",
                         locked_in_file,
                         "human" if locked_in_file else None,
@@ -641,6 +684,16 @@ def sync_kicad_pcb_to_hwir(
                 con, cid, "components", "kicad_pcb", k_uuid, digest
             )
             imported_comps += 1
+        _sync_footprint_pads_to_hwir(
+            cur,
+            fp_node=fp,
+            component_id=cid,
+            comp_x_nm=x_nm,
+            comp_y_nm=y_nm,
+            comp_rot_mdeg=rot_mdeg,
+            comp_side=side,
+            kicad_nets=kicad_nets,
+        )
 
     # Sync segments (traces)
     imported_traces = 0

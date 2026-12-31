@@ -6,6 +6,7 @@ CommandBus commands, and ui:// panel definitions, and emits notifications/tools/
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -42,7 +43,7 @@ def _emit_tools_list_changed() -> None:
         try:
             cb()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 45)
 
 
 _RUNTIME_FROM_KIND = {
@@ -103,6 +104,7 @@ def scan_plugins(extra_dirs: Optional[List[pathlib.Path]] = None) -> List[Dict[s
     data_dir = pathlib.Path(os.environ.get("VD_DATA_DIR") or (_REPO_ROOT / (".vd-portable" if (_REPO_ROOT / "portable.flag").is_file() else ".vd-runtime")))
     dirs = [
         _REPO_ROOT / ".vd-plugins",
+        _REPO_ROOT / "plugins",
         data_dir / "packs" / "plugins",
         data_dir / "packs" / "official-plugins",
         _REPO_ROOT / ".vd-portable" / "packs" / "plugins",
@@ -132,8 +134,20 @@ def scan_plugins(extra_dirs: Optional[List[pathlib.Path]] = None) -> List[Dict[s
                     seen_ids.add(rec["id"])
                     loaded.append(rec)
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 136)
     return loaded
+
+
+def unload_plugin(plugin_id: str) -> bool:
+    """Hot-unload a loaded plugin and notify MCP subscribers via notifications/tools/list_changed."""
+    pid = str(plugin_id or "").strip()
+    if not pid:
+        return False
+    with _PLUGIN_LOCK:
+        removed = _PLUGINS.pop(pid, None) is not None
+    if removed:
+        _emit_tools_list_changed()
+    return removed
 
 
 def list_loaded_plugins() -> List[Dict[str, Any]]:
@@ -285,6 +299,16 @@ def handle_plugin_post(handler: Any, path: str, req: Dict[str, Any]) -> bool:
         except Exception as exc:
             handler.send_response(400)
             body = {"success": False, "error": str(exc)}
+        handler.send_header("Content-Type", "application/json")
+        handler._send_cors()
+        handler.end_headers()
+        handler.wfile.write(json.dumps(body).encode("utf-8"))
+        return True
+    if path == "/api/v1/plugins/unload":
+        pid = str(req.get("plugin_id") or req.get("id") or "")
+        ok = unload_plugin(pid)
+        handler.send_response(200 if ok else 404)
+        body = {"success": ok, "plugin_id": pid, "notification": "notifications/tools/list_changed" if ok else None}
         handler.send_header("Content-Type", "application/json")
         handler._send_cors()
         handler.end_headers()

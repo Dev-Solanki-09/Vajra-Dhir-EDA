@@ -16,6 +16,7 @@ import {
   PinmuxMatrixWindow, SimStudioWindow,
 } from '../components/BespokeStudioWindows';
 import { CalculatorDrawer } from '../components/CalculatorDrawer';
+import { MigrationRepairModal } from '../components/MigrationRepairModal';
 import { disposeProjectWebGLRenderer } from '../engines/threeRendererPool';
 import { globalKiCadSyncStore } from '../kicadSyncClient';
 import { globalIdeWorkspaceStore } from '../ideFileStore';
@@ -41,6 +42,7 @@ export const WorkstationOverlays: React.FC<{ ctx: Record<string, any> }> = ({ ct
     setEnterpriseDrawer, setActiveWorkspace, contextMenu, setContextMenu, setBottomDrawerTab,
     setBottomDrawerOpen, dockApiRef, pushNotification, showCalculators, setShowCalculators,
     customLayouts, deleteCustomLayout, applyPresetSelection,
+    showMigrationModal, setShowMigrationModal,
   } = ctx;
   return (
     <>
@@ -307,6 +309,14 @@ export const WorkstationOverlays: React.FC<{ ctx: Record<string, any> }> = ({ ct
         <ToastStack
           onOpenDiagnostics={() => { setBottomDrawerTab('diagnostics'); setBottomDrawerOpen(true); }}
           onOpenSettings={() => setShowSettingsModal(true)}
+        />
+        <MigrationRepairModal
+          open={Boolean(showMigrationModal)}
+          onClose={() => setShowMigrationModal?.(false)}
+          onImported={(res) => {
+            setStatusMessage(`Imported ${res.format.toUpperCase()}: ${res.imported_components} components`);
+            void useDesignStore.getState().hydrateFromDaemon();
+          }}
         />
     </>
   );

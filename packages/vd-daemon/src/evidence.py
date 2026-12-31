@@ -1,6 +1,7 @@
 """Epistemic Truth Engine — enforces UNKNOWN != SAFE and structured EvidenceRecords (<300 LOC)."""
 
 from __future__ import annotations
+import logging
 
 import os
 import time
@@ -106,7 +107,7 @@ def require_known_param(
         try:
             return float(raw_value), None
         except (TypeError, ValueError):
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 109)
 
     rec = make_evidence(
         epistemic_class="UNKNOWN",

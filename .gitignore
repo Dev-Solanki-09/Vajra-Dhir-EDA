@@ -6,12 +6,17 @@ dist/
 build/
 # Python & test caches
 *.pyc
+*.egg-info/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 *.tmp
 *.bak
+
+# Personal local tool configs (not relevant to wider GitHub audience)
+.agents/rules/graphify.md
+.agents/workflows/graphify.md
 
 # Dependencies
 node_modules/
@@ -30,6 +35,7 @@ env/
 *.sqlite-wal
 *.sqlite-shm
 *.kicad_prl
+!tests/frozen-oracle/**/*.kicad_prl
 .vajradhir/
 .vd-dev/
 .vd-cache/
@@ -65,6 +71,8 @@ design.md
 task_plan.md
 scripts/verify-handoff.mjs
 docs/REVERSE_ENGINEERED_ENGINES.md
+.superpowers
+projects/
 
 # Local Rust/cargo caches & Hallmark redesign records
 .hallmark/
@@ -92,3 +100,13 @@ DECISIONS.md
 .review-packet.md
 .spec-sandbox/
 graphify-out/
+
+# Unified 211+ staging & local histories
+.harvest/
+.vd-history/
+third_party/*
+!third_party/MANIFEST.lock.json
+!third_party/patches/
+!third_party/patches/.gitkeep
+!third_party/fonts/
+!third_party/fonts/*

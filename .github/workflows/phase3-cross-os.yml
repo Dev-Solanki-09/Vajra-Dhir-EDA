@@ -1,0 +1,99 @@
+name: Phase 3 Cross-OS Matrix (Windows + macOS + Linux)
+
+on:
+  push:
+    branches: [main, feat/v0.0.9-frontier]
+  pull_request:
+    branches: [main, feat/v0.0.9-frontier]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  phase3-cross-os:
+    name: ${{ matrix.os }} (KiCad 10 + Rust + Python + TS + Tauri)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js (v26.13.1 LTS)
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '26.13.1'
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.14'
+
+      - name: Setup Rust Toolchain (1.100.0)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.0
+          components: clippy, rustfmt
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2.7.8
+
+      - name: Install KiCad 10 & system Tauri prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y kicad libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Install KiCad 10 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install --cask kicad || true
+
+      - name: Install KiCad 10 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install kicad --no-progress -y || true
+
+      - name: Install Python dependencies (uv frozen)
+        run: |
+          python -m pip install uv==0.6.5
+          uv sync --frozen --extra dev
+
+      - name: Run Python, Rust, and KiCad bridge checks
+        shell: bash
+        env:
+          OTEL_SDK_DISABLED: "true"
+          OTEL_TRACES_EXPORTER: "none"
+        run: |
+          uv run --extra dev python -m pytest scripts/tests/test_offline_deps.py packages/vd-daemon/tests/test_airgap_and_safe_io.py -q
+          cargo metadata --locked --format-version 1 > /dev/null
+          cargo test -p vd-cad-geom --test sugiyama_drc_test
+          cargo test -p vd-transcoder --test prism_cst_test
+          cargo test -p vd-nine-gates
+          cargo test -p vd-hid
+
+      - name: Verify TS MCP v2 workspace, SPDX firewall, and workstation build
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.6.0 --activate
+          pnpm install --frozen-lockfile
+          node scripts/check-actions-lock.mjs
+          node scripts/check-spdx-firewall.mjs
+          node scripts/check-agpl3-compat.mjs
+          pnpm --filter './packages/*' build
+          pnpm --filter @vajradhir/workstation exec tsc --noEmit
+          pnpm --filter @vajradhir/workstation build
+          node --test packages/crossprobe-bus/tests/crossprobe.test.mjs packages/mcp-gateway/tests/mcp_server.test.mjs
+
+      - name: Check Tauri shell Rust crate
+        working-directory: apps/tauri-shell/src-tauri
+        run: |
+          cargo check --locked

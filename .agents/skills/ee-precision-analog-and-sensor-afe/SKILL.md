@@ -1,7 +1,7 @@
 ---
 name: ee-precision-analog-and-sensor-afe
 title: Precision Analog, Op-Amp Stability, ADC Driving & Sensor AFEs
-description: Architect low-noise sensor analog front ends: op-amp GBWP & phase margin with capacitive loads, Kelvin 4-wire shunts, anti-aliasing filters, VREF decoupling, and guard rings.
+description: "Architect low-noise sensor analog front ends: op-amp GBWP & phase margin with capacitive loads, Kelvin 4-wire shunts, anti-aliasing filters, VREF decoupling, and guard rings."
 license: Apache-2.0
 tags: [analog, opamp, adc, afe, shunt, kelvin, vref, noise]
 version: 1.0.0

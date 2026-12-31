@@ -9,6 +9,11 @@ import sqlite3
 import tomllib
 from typing import Any, Dict, List
 
+try:
+    from .security.safe_io import atomic_write_text
+except ImportError:
+    from security.safe_io import atomic_write_text  # type: ignore[no-redef]
+
 
 def _toml_str(val: str) -> str:
     escaped = str(val).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
@@ -163,8 +168,8 @@ def serialize_git_truth(con: sqlite3.Connection, project_dir: pathlib.Path) -> D
     locks_path = project_dir / "locks.toml"
     vajra_text = "\n".join(v_lines)
     locks_text = "\n".join(l_lines)
-    vajra_path.write_text(vajra_text, encoding="utf-8", newline="\n")
-    locks_path.write_text(locks_text, encoding="utf-8", newline="\n")
+    atomic_write_text(vajra_path, vajra_text)
+    atomic_write_text(locks_path, locks_text)
     return {
         "ok": True,
         "vajra_toml": str(vajra_path),

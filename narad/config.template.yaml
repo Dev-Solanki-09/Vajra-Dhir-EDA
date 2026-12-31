@@ -1,0 +1,43 @@
+# Managed by Vajra-Dhir EDA — HERMES_HOME=${HERMES_HOME}
+# Wraps unmodified NousResearch/hermes-agent v1.1.2 (d8778557d325ba4ad5c7da02ec9717c7e7b72e66)
+# Fixes #44299 (aux vision omission), #47742 (tool-msg image fallback), #177635 (webapp disabled)
+
+auto_update: false
+
+display:
+  skin: "vajra-darkroom"
+
+model:
+  provider: "${NARAD_PROVIDER}"
+  name: "${NARAD_MODEL}"
+  supports_vision: ${NARAD_SUPPORTS_VISION}
+  supports_vision_tool_messages: ${NARAD_TOOL_VISION}
+
+skills:
+  creation_nudge_interval: 0
+  external_dirs:
+    - "${VAJRA_HOME}/vault/skills-verified"
+
+evolution:
+  max_skill_chars: 50000
+  max_prompt_growth: 1.5
+
+terminal:
+  backend: "${NARAD_COMPUTE_BACKEND}"
+  home_mode: "profile"
+  docker_mount_cwd_to_workspace: false
+
+webapp:
+  enabled: false
+
+proxy:
+  enabled: ${NARAD_EGRESS_ENABLED}
+
+mcp_servers:
+  vajra:
+    transport: "streamable-http"
+    url: "http://127.0.0.1:${VD_PORT}/mcp"
+    protocol_version: "2026-07-28"
+    headers:
+      Authorization: "Bearer ${VD_NARAD_TOKEN}"
+${AUX_VISION_BLOCK}

@@ -5,6 +5,7 @@ core routes, calculator routes, and domain routers (<350 LOC).
 """
 
 from __future__ import annotations
+import logging
 
 import atexit
 import http.server
@@ -20,12 +21,8 @@ import threading
 import time
 import urllib.parse
 
-_DAEMON_SRC_DIR = str(pathlib.Path(__file__).resolve().parent)
-if _DAEMON_SRC_DIR not in sys.path:
-    sys.path.insert(0, _DAEMON_SRC_DIR)
-
 try:
-    from .db_tx import DB_LOCK, reset_actor_ctx
+    from .broker import DB_LOCK, reset_actor_ctx
     from .auth_middleware import (
         check_request_security,
         get_session_token as _get_session_token,
@@ -67,7 +64,7 @@ try:
     )
     from .ws_framing import handle_ws_sync_upgrade
 except ImportError:
-    from db_tx import DB_LOCK, reset_actor_ctx
+    from broker import DB_LOCK, reset_actor_ctx
     from auth_middleware import (
         check_request_security,
         get_session_token as _get_session_token,
@@ -214,7 +211,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30.0)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 213)
 
     def _read_bounded_json_body(self, *, max_bytes: int) -> dict[str, object] | None:
         raw_cl = (self.headers.get("Content-Length") or "0").strip()
@@ -314,7 +311,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             try:
                 self.connection.settimeout(None)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 313)
 
         ro_con = None
         # /api/v1/kicad/events polls external edits and writes sync updates to HW-IR on file change
@@ -343,6 +340,11 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             ):
                 return
 
+        if path in ("/ws/session", "/api/v1/ws/session"):
+            _lazy_fn("propagator", "handle_ws_session")(
+                self, parsed, shutdown_event=_SHUTDOWN_REQUESTED, host=HOST, default_port=PORT,
+            )
+            return
         if path in ("/api/v1/ws", "/api/ws", "/ws/sync"):
             handle_ws_sync_upgrade(
                 self, parsed,
@@ -380,7 +382,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             (("/api/v1/fab/", "/api/fab/"), "fab_routes", "handle_fab_get", True),
             (("/api/v1/report/", "/api/report/"), "report_routes", "handle_report_get", True),
             (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_get", True),
-            (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_get", True),
+            (("/api/v1/tx/", "/api/tx/"), "propagator", "handle_tx_get", True),
             (("/api/v1/polish/", "/api/polish/"), "polish_routes", "handle_polish_get", True),
             (("/api/v1/narad/",), "narad_routes", "handle_narad_get", True),
             (("/api/v1/board-packs/",), "board_pack_routes", "handle_board_pack_get", True),
@@ -446,10 +448,10 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
 
                 for prefixes, mod_name, fn_name, args in (
                     (("/api/v1/agent/", "/api/agent/"), "agent_routes", "handle_agent_post", (self, path, req, DB_DIR, write_autosave_shadow, maybe_checkpoint_wal)),
-                    (("/api/v1/tx/", "/api/tx/"), "sync_propagator", "handle_tx_post", (self, path, req, self.con)),
+                    (("/api/v1/tx/", "/api/tx/"), "propagator", "handle_tx_post", (self, path, req, self.con)),
                     (("/api/bootstrap/", "/api/v1/bootstrap/"), "bootstrap_routes", "handle_bootstrap_post", (self, path, req)),
                     (("/api/v1/jobs",), "job_runner", "handle_jobs_post", (self, path, req, self.con)),
-                    (("/api/v1/kicad/", "/api/kicad/"), "kicad_routes", "handle_kicad_post", (self, path, req, self.con)),
+                    (("/api/v1/kicad/", "/api/kicad/", "/api/v1/import/", "/api/import/"), "kicad_routes", "handle_kicad_post", (self, path, req, self.con)),
                     (("/api/v1/fs/", "/api/fs/", "/api/v1/pty/", "/api/pty/"), "fs_pty_routes", "handle_fs_pty_post", (self, path, req, self.con)),
                     (("/api/v1/ato/", "/api/ato/"), "atopile_engine", "handle_ato_post", (self, path, req, self.con)),
                     (("/api/v1/blocks/", "/api/blocks/", "/api/v1/parts/", "/api/parts/"), "kg_routes", "handle_kg_post", (self, path, req, self.con)),
@@ -467,7 +469,8 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                     (("/api/v1/narad/",), "narad_routes", "handle_narad_post", (self, path, req, self.con)),
                     (("/api/v1/board-packs/",), "board_pack_routes", "handle_board_pack_post", (self, path, req, self.con)),
                     (("/api/v1/settings/", "/api/settings/", "/api/v1/project/", "/api/v1/projects/"), "settings_store", "handle_settings_post", (self, path, req, self.con)),
-                    (("/mcp", "/api/v1/mcp"), "mcp_live_server", "handle_mcp_http_post", (self, path, req, self.con)),
+                    (("/mcp", "/api/v1/mcp"), "mcp_protocol_2026", "handle_mcp_http_post", (self, path, req, self.con)),
+                    (("/approve/", "/api/v1/approve/"), "mcp_protocol_2026", "handle_approve_http_post", (self, path, req, self.con)),
                     (("/api/v1/acp", "/api/acp"), "acp_broker", "handle_acp_http_post", (self, path, req, self.con)),
                     (("/api/v1/plugins/", "/api/plugins/"), "plugin_host", "handle_plugin_post", (self, path, req)),
                     (("/api/v1/constraints/", "/api/constraints/", "/api/v1/bom/", "/api/bom/", "/api/v1/dfm/", "/api/dfm/"), "x1_routes", "handle_x1_post", (self, path, req)),
@@ -500,7 +503,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                 sys.stderr.write(json.dumps(entry) + "\n")
                 sys.stderr.flush()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 505)
 
 
 def _ensure_utf8_console() -> None:
@@ -510,7 +513,7 @@ def _ensure_utf8_console() -> None:
             try:
                 stream.reconfigure(encoding="utf-8", errors="replace")
             except (ValueError, OSError):
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 515)
 
 
 def _write_pid_lockfile(port: int) -> None:
@@ -523,7 +526,7 @@ def _write_pid_lockfile(port: int) -> None:
             pf.parent.mkdir(parents=True, exist_ok=True)
             pf.write_text(str(port), encoding="utf-8")
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 528)
 
 
 def _cleanup_runtime_files() -> None:
@@ -536,7 +539,7 @@ def _cleanup_runtime_files() -> None:
             except Exception:
                 PID_PATH.unlink(missing_ok=True)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 541)
 
 
 def _shutdown_loaded_supervisors() -> None:
@@ -547,14 +550,14 @@ def _shutdown_loaded_supervisors() -> None:
                 try:
                     sup.close()
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 552)
     try:
         if "bootstrap_routes" in _MOD_CACHE:
             cancel_fn = getattr(_MOD_CACHE["bootstrap_routes"], "cancel_active_sync", None)
             if callable(cancel_fn):
                 cancel_fn()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 559)
 
 
 def _pick_free_port(preferred_port: int, strict_port: bool) -> int:
@@ -571,7 +574,7 @@ def _pick_free_port(preferred_port: int, strict_port: bool) -> int:
             try:
                 s.close()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 576)
     if strict_port and last_err is not None:
         raise last_err
     return preferred_port
@@ -592,7 +595,7 @@ def _start_parent_watchdog(stop_watch: threading.Event, httpd_ref: list[socketse
             try:
                 httpd_ref[0].shutdown()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 597)
 
     def _watch() -> None:
         if sys.platform == "win32":
@@ -612,7 +615,7 @@ def _start_parent_watchdog(stop_watch: threading.Event, httpd_ref: list[socketse
                 _trigger_shutdown()
                 return
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 617)
         while not stop_watch.wait(0.5) and not _SHUTDOWN_REQUESTED.is_set():
             try:
                 os.kill(ppid, 0)
@@ -655,7 +658,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
                 with DB_LOCK:
                     kr(con)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 660)
 
     threading.Thread(target=_watch_external_files, daemon=True).start()
 
@@ -679,7 +682,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
             try:
                 signal.signal(sig, _on_signal)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 684)
 
     atexit.register(_cleanup_runtime_files)
     atexit.register(_shutdown_loaded_supervisors)
@@ -704,7 +707,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
             try:
                 maybe_checkpoint_wal(con, 0, idle=True)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 709)
 
 
 if __name__ == "__main__":

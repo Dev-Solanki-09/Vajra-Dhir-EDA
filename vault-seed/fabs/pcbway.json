@@ -1,0 +1,18 @@
+{
+  "id": "pcbway",
+  "name": "PCBWay 2L/4L FR-4",
+  "region": "Global",
+  "currency": "USD",
+  "layers": [
+    2,
+    4,
+    6
+  ],
+  "min_trace_mm": 0.1,
+  "min_space_mm": 0.1,
+  "min_drill_mm": 0.2,
+  "base_usd": 5.0,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 0
+  }
+}

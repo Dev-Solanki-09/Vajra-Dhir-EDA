@@ -1,6 +1,6 @@
 ---
 name: vd-atopile-kicad-spice-bridge-craft
-title: Universal Semantic Hub: atopile <-> KiCad 10 <-> SPICE Bridge Craft
+title: "Universal Semantic Hub: atopile <-> KiCad 10 <-> SPICE Bridge Craft"
 description: Author clean surgical atomic TX_COMMIT patches keeping atopile `.ato` source, KiCad 10 `.kicad_pcb`/`.kicad_sch`, SQLite `i64` nm tables, Firmware headers, and SPICE netlists synchronized.
 license: Apache-2.0
 tags: [atopile, kicad10, tx-commit, sync-propagator, uuidv7, i64-nm]

@@ -226,3 +226,180 @@ def test_vdz_roundtrip_preserves_zones_vias_rules(tmp_path: pathlib.Path) -> Non
     assert unpacked["ok"] and unpacked["file_count"] == 2
     assert (dst_dir / "board.kicad_pcb").read_text(encoding="utf-8") == board_sexp
     assert "(rule min_clearance" in (dst_dir / "rules.kicad_dru").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "case_id,poison_kind,expected_code",
+    [
+        ("P38_trace_tht_pad_short", "trace_pad_short", "TRACE_PAD_SHORT"),
+        ("P39_mounting_hole_drills_smd_pad", "drill_pad_collision", "DRILL_PAD_COLLISION"),
+        ("P40_floating_fcu_gnd_pad_with_bcu_zone", "floating_gnd_fcu", "GND_SPLIT_ISLANDS"),
+        ("P41_unplugged_via_in_pad", "unplugged_vippo", "FG15_UNPLUGGED_VIA_IN_PAD"),
+        ("P42_rotated_courtyard_edge_cuts_overhang", "edge_overhang", "EDGE_CUTS_OVERHANG"),
+        ("P43_fake_gate_insert_rejected", "fake_gate_insert", "GATE_PROOF_REQUIRED"),
+        ("P44_fake_gate_update_rejected", "fake_gate_update", "GATE_PROOF_REQUIRED"),
+        ("P45_one_byte_stale_gate_reset", "stale_gate_reset", "G1_SPEC_LOCK"),
+        ("P46_skip_g2_to_g3_refused", "skip_g2_gate", "GATE_SKIP_FORBIDDEN"),
+        ("P47_sch_pcb_netlist_pin_swap", "sch_pcb_pin_swap", "SCH_PCB_NETLIST_MISMATCH"),
+        ("P48_90deg_trace_bend_acid_trap", "trace_90deg_bend", "ACID_TRAP_90_DEG"),
+        ("P49_missing_kicad_cli_tool_unverified", "missing_kicad_cli", "TOOL_MISSING_UNVERIFIED"),
+    ],
+)
+def test_phase2_12_new_poison_cases(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case_id: str,
+    poison_kind: str,
+    expected_code: str,
+) -> None:
+    """Cases P38..P49: Phase 2.3 full-copper DRC, gate ledger, netlist parity & fail-closed checks."""
+    if poison_kind == "trace_pad_short":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[{"id": "p1", "net_id": "NET_A", "layer": "*.Cu", "x_nm": 10_000_000, "y_nm": 10_000_000, "size_x_nm": 1_600_000, "size_y_nm": 1_600_000, "drill_nm": 800_000, "is_smd": False}],
+            traces=[{"id": "t1", "net_id": "NET_B", "layer_name": "F.Cu", "x1_nm": 8_000_000, "y1_nm": 10_000_000, "x2_nm": 12_000_000, "y2_nm": 10_000_000, "width_nm": 250_000}],
+            vias=[],
+            zones=[],
+            components=[],
+        )
+        assert expected_code in {v["code"] for v in rep["violations"]}
+        return
+
+    if poison_kind == "drill_pad_collision":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[
+                {"id": "p_smd", "net_id": "NET_SIG", "layer": "F.Cu", "x_nm": 15_000_000, "y_nm": 15_000_000, "size_x_nm": 1_200_000, "size_y_nm": 1_200_000, "drill_nm": 0, "is_smd": True},
+                {"id": "p_mnt", "net_id": "GND", "layer": "*.Cu", "x_nm": 15_200_000, "y_nm": 15_000_000, "size_x_nm": 3_600_000, "size_y_nm": 3_600_000, "drill_nm": 3_200_000, "is_smd": False},
+            ],
+            traces=[],
+            vias=[],
+            zones=[],
+            components=[],
+        )
+        codes = {v["code"] for v in rep["violations"]}
+        assert "DRILL_PAD_COLLISION" in codes and "PAD_PAD_SHORT" in codes
+        return
+
+    if poison_kind == "floating_gnd_fcu":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[
+                {"id": "p_gnd_fcu", "net_id": "GND", "layer": "F.Cu", "x_nm": 10_000_000, "y_nm": 10_000_000, "size_x_nm": 1_000_000, "size_y_nm": 1_000_000, "drill_nm": 0, "is_smd": True},
+                {"id": "p_gnd_bcu", "net_id": "GND", "layer": "B.Cu", "x_nm": 30_000_000, "y_nm": 10_000_000, "size_x_nm": 1_000_000, "size_y_nm": 1_000_000, "drill_nm": 0, "is_smd": True},
+            ],
+            traces=[],
+            vias=[],
+            zones=[{"id": "z_bcu", "net_id": "GND", "layer": "B.Cu", "min_x_nm": 0, "min_y_nm": 0, "max_x_nm": 50_000_000, "max_y_nm": 40_000_000}],
+            components=[],
+        )
+        assert rep["split_nets"].get("GND") == 2
+        return
+
+    if poison_kind == "unplugged_vippo":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[{"id": "p_smd", "net_id": "GND", "layer": "F.Cu", "x_nm": 20_000_000, "y_nm": 20_000_000, "size_x_nm": 1_200_000, "size_y_nm": 1_200_000, "drill_nm": 0, "is_smd": True}],
+            traces=[],
+            vias=[{"id": "v1", "net_id": "GND", "x_nm": 20_000_000, "y_nm": 20_000_000, "diameter_nm": 600_000, "drill_nm": 300_000, "start_layer": "F.Cu", "end_layer": "B.Cu", "plugged": False}],
+            zones=[],
+            components=[],
+        )
+        assert expected_code in {v["code"] for v in rep["violations"]}
+        return
+
+    if poison_kind == "edge_overhang":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[],
+            traces=[],
+            vias=[],
+            zones=[],
+            components=[{"id": "U1", "refdes": "U1", "side": "top", "x_nm": 59_500_000, "y_nm": 20_000_000, "rot_mdeg": 45_000, "courtyard_w_nm": 4_000_000, "courtyard_h_nm": 4_000_000}],
+            outline={"min_x_nm": 0, "min_y_nm": 0, "max_x_nm": 60_000_000, "max_y_nm": 40_000_000},
+        )
+        assert expected_code in {v["code"] for v in rep["violations"]}
+        return
+
+    if poison_kind == "trace_90deg_bend":
+        rep = drc_geometry.run_full_copper_drc(
+            pads=[],
+            traces=[
+                {"id": "t1", "net_id": "SIG", "layer_name": "F.Cu", "x1_nm": 10_000_000, "y1_nm": 10_000_000, "x2_nm": 20_000_000, "y2_nm": 10_000_000, "width_nm": 250_000},
+                {"id": "t2", "net_id": "SIG", "layer_name": "F.Cu", "x1_nm": 20_000_000, "y1_nm": 10_000_000, "x2_nm": 20_000_000, "y2_nm": 20_000_000, "width_nm": 250_000},
+            ],
+            vias=[],
+            zones=[],
+            components=[],
+        )
+        assert expected_code in {v["code"] for v in rep["violations"]}
+        return
+
+    if poison_kind == "sch_pcb_pin_swap":
+        res = drc_geometry.check_sch_pcb_netlist_parity(
+            sch_pin_nets={("U1", "1"): "TX", ("U1", "2"): "RX"},
+            pcb_pad_nets={("U1", "1"): "RX", ("U1", "2"): "TX"},
+        )
+        assert res["passed"] is False
+        assert expected_code in {v["code"] for v in res["violations"]}
+        return
+
+    if poison_kind == "missing_kicad_cli":
+        from kicad import cli_runner
+        monkeypatch.setattr(
+            cli_runner,
+            "find_kicad_cli",
+            lambda **_kw: {"installed": False, "path": None, "tier": "missing", "error_code": "TOOL_MISSING_UNVERIFIED"},
+        )
+        bridge = cli_runner.KiCad10Bridge(cas_dir=tmp_path / "cas")
+        out = bridge.run_drc(_ROOT / "fixtures" / "golden-buck-mcu" / "golden-buck-mcu.kicad_pcb")
+        assert out["passed"] is False and out["error_code"] == expected_code
+        return
+
+    import gate_ledger
+    con = _make_board(tmp_path, case_id)
+    try:
+        pid = con.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
+        if poison_kind == "fake_gate_insert":
+            with pytest.raises(sqlite3.IntegrityError, match=expected_code):
+                con.execute(
+                    "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
+                    "VALUES ('p_fake', 'Fake', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G6_PHYSICAL_DRC', 'jlcpcb_4l', '{}', 1, '2026-12-10T00:00:00Z', '2026-12-10T00:00:00Z')"
+                )
+        elif poison_kind == "fake_gate_update":
+            with pytest.raises(sqlite3.IntegrityError, match=expected_code):
+                con.execute("UPDATE projects SET current_gate = 'G2_SCHEMATIC_FORMAL' WHERE id = ?", (pid,))
+        elif poison_kind == "skip_g2_gate":
+            with pytest.raises(gate_ledger.GateLedgerError, match=expected_code):
+                gate_ledger.advance_gate(con, pid, "G3_PHYSICS_SANITY", "a" * 64)
+        elif poison_kind == "stale_gate_reset":
+            sha1 = "1" * 64
+            gate_ledger.update_artifact_sha256(con, pid, sha1)
+            for gid in ("G2_SCHEMATIC_FORMAL", "G3_PHYSICS_SANITY", "G4_PLACEMENT_SOLVED"):
+                gate_ledger.record_gate_receipt(
+                    con, project_id=pid, gate_id=gid, artifact_sha256=sha1,
+                    solver_tool="ci", passed=True, error_count=0, report={},
+                )
+                gate_ledger.advance_gate(con, pid, gid, sha1)
+            new_g = gate_ledger.update_artifact_sha256(con, pid, "2" * 64)
+            assert new_g == expected_code
+    finally:
+        con.close()
+
+
+def test_elkjs_removed_and_golden_fixtures_verified(tmp_path: pathlib.Path) -> None:
+    """Case P50: elkjs purged from package.json & both golden-buck-mcu + golden-mixed-mcu pass hardware_tests."""
+    import hardware_test_runner
+
+    root_pkg = json.loads((_ROOT / "package.json").read_text(encoding="utf-8"))
+    ws_pkg = json.loads((_ROOT / "apps" / "workstation" / "package.json").read_text(encoding="utf-8"))
+    assert "elkjs" not in (root_pkg.get("dependencies") or {})
+    assert "elkjs" not in (ws_pkg.get("dependencies") or {})
+
+    for fx_name in ("golden-buck-mcu", "golden-mixed-mcu"):
+        fx_dir = _ROOT / "fixtures" / fx_name
+        assert (fx_dir / f"{fx_name}.kicad_pcb").is_file()
+        assert (fx_dir / f"{fx_name}.kicad_sch").is_file()
+        assert (fx_dir / "hardware_tests.yaml").is_file()
+        con = _make_board(tmp_path, fx_name)
+        try:
+            res = hardware_test_runner.run_hardware_tests(con, fx_dir / "hardware_tests.yaml")
+            assert res["passed"] is True, f"{fx_name} failed: {res}"
+        finally:
+            con.close()
+

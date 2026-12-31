@@ -1,6 +1,7 @@
 """Genuine Circuit-Graph HW-IR -> ngspice Compiler & 5-Tier Fidelity Classifier."""
 
 from __future__ import annotations
+import logging
 
 import math
 import re
@@ -313,7 +314,7 @@ def compile_hwir_to_spice(
         ).fetchall():
             pec_net_max_ma[_spice_node(str(row[0]))] = int(row[1])
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 316)
 
     # Collect passive resistors first so regulator feedback divider math uses real R values
     resistor_info: list[tuple[str, str, str, float]] = []

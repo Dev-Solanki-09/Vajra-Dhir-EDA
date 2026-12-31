@@ -4,6 +4,7 @@ extracted cleanly from daemon.py (/stitch/* and /api/v1/{pinmux,smps,pdn,harness
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import math
@@ -102,7 +103,7 @@ def handle_calc_post(handler: Any, path: str, req: Dict[str, Any], *, mod_cache:
                         if m:
                             smps_cfg["l_uh"] = float(m.group(1))
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 105)
             bode = analyze_smps_loop(
                 l_uh=float(req.get("l_uh", smps_cfg.get("l_uh", 10.0))),
                 c_eff_uf=float(req.get("c_eff_uf", smps_cfg.get("c_eff_uf", 33.0))),

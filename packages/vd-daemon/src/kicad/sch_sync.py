@@ -145,6 +145,11 @@ def sync_hwir_to_kicad_sch(
 
     root[:] = [item for item in root if not _should_prune_symbol(item)]
 
+    ext_sch_rows = cur.execute(
+        "SELECT hwir_uuid, external_key FROM external_id_map WHERE external_system = 'kicad_sch'"
+    ).fetchall()
+    hwir_to_sch_uuid = {str(r[0]): str(r[1]) for r in ext_sch_rows}
+
     added_syms = 0
     for idx, (cid, refdes, val, fp_ref, _x_nm, _y_nm) in enumerate(comps):
         sx = round(50.0 + (idx % 5) * 35.0, 2)
@@ -170,7 +175,7 @@ def sync_hwir_to_kicad_sch(
                 )
             )
         )
-        sym_uuid = new_uuidv7()
+        sym_uuid = hwir_to_sch_uuid.get(str(cid)) or new_uuidv7()
         sym_pos_by_ref[refdes] = (sx, sy)
         new_sym = [
             SAtom("symbol"),

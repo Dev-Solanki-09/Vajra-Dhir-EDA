@@ -5,15 +5,20 @@ requires-python = "==3.14.*"
 [manifest]
 members = [
     "ambient-knowledge",
+    "narad-core",
     "vajra-dhir-cubo-engine",
     "vajra-dhir-eda-py",
     "vajra-dhir-kg-brain",
     "vajra-dhir-symbolic-verifier",
+    "vd-board-packs",
+    "vd-cli-anything",
+    "vd-daemon",
+    "vd-part-vault",
 ]
 
 [[package]]
 name = "ambient-knowledge"
-version = "0.0.6"
+version = "0.0.8"
 source = { editable = "packages/ambient-knowledge" }
 dependencies = [
     { name = "duckdb" },
@@ -601,6 +606,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/64/a4/f71d9cf3a5ac257c993b5ca3f93df5f7fb395c725e7f1e6479d2514173c3/dataclasses_json-0.6.7.tar.gz", hash = "sha256:b6b3e528266ea45b9535223bc53ca645f5208833c29229e847b3f26a1cc55fc0", size = 32227, upload-time = "2024-06-09T16:20:19.103Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/be/d0d44e092656fe7a06b55e6103cbce807cdbdee17884a5367c68c9860853/dataclasses_json-0.6.7-py3-none-any.whl", hash = "sha256:0dbf33f26c8d5305befd61b39d2b3414e8a407bedc2834dea9b8d642666fb40a", size = 28686, upload-time = "2024-06-09T16:20:16.715Z" },
+]
+
+[[package]]
+name = "defusedxml"
+version = "0.7.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/d5/c66da9b79e5bdb124974bfe172b4daf3c984ebd9c2a06e2b8a4dc7331c72/defusedxml-0.7.1.tar.gz", hash = "sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69", size = 75520, upload-time = "2021-03-08T10:59:26.269Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl", hash = "sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61", size = 25604, upload-time = "2021-03-08T10:59:24.45Z" },
 ]
 
 [[package]]
@@ -1372,6 +1386,11 @@ wheels = [
 ]
 
 [[package]]
+name = "narad-core"
+version = "0.0.1"
+source = { editable = "packages/narad-core" }
+
+[[package]]
 name = "natsort"
 version = "8.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1436,33 +1455,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/19/14/cf3a6b6448849656e1e5f4e2101f3988dc6789724050096aba1bc5ccf592/opentelemetry_api-1.45.2.tar.gz", hash = "sha256:d7b0008e21e5fd61cbe7a7f34ca3b6905a78ab677d9bc395e299359c75cda6b4", size = 73277, upload-time = "2026-10-29T17:29:37.888Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl", hash = "sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34", size = 60335, upload-time = "2026-10-29T17:29:06.955Z" },
-]
-
-[[package]]
-name = "opentelemetry-sdk"
-version = "1.45.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "opentelemetry-api" },
-    { name = "opentelemetry-semantic-conventions" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/7b/1a/74a21d4d6969fb8b432ac397e66112a8167a6deb267ea4559dbaf2fe91ef/opentelemetry_sdk-1.45.2.tar.gz", hash = "sha256:7eec4de13dd21ff3a1670dcb0e02079e692736f94d733dfdce5af461d884248d", size = 221705, upload-time = "2026-10-29T17:29:54.685Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/a5/9a3b793ef48245f2336a16beb2324c2397dbb3f987cd68942f77cca06156/opentelemetry_sdk-1.45.2-py3-none-any.whl", hash = "sha256:ff974ea70ee4f1d51e2ec152db37c2b626c7bf82bb3f7d86114fd8704e7199c6", size = 141756, upload-time = "2026-10-29T17:29:33.722Z" },
-]
-
-[[package]]
-name = "opentelemetry-semantic-conventions"
-version = "0.66b2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "opentelemetry-api" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/37/3f/50f95972b50e8e353f5b9342034c9cd17730f1956f009ce6a3fbbd89f9ce/opentelemetry_semantic_conventions-0.66b2.tar.gz", hash = "sha256:7da5f1a5dc4383eb66711d4d3d3e71824d9403ac1559fea021cc103c1a4c4976", size = 150246, upload-time = "2026-10-29T17:29:55.682Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/67/bd/6bf33ed31521c565931c037e9e81bac47c1acb000e850c6e24220e2a0c00/opentelemetry_semantic_conventions-0.66b2-py3-none-any.whl", hash = "sha256:4cbe61e5f9275d57ab31708446e7938ef4291ebbe6a7fca6f7a629c5acae87d8", size = 206280, upload-time = "2026-10-29T17:29:35.062Z" },
 ]
 
 [[package]]
@@ -2382,7 +2374,7 @@ wheels = [
 
 [[package]]
 name = "vajra-dhir-cubo-engine"
-version = "0.0.6"
+version = "0.0.8"
 source = { virtual = "packages/cubo-engine" }
 dependencies = [
     { name = "atopile" },
@@ -2399,17 +2391,20 @@ requires-dist = [
 
 [[package]]
 name = "vajra-dhir-eda-py"
-version = "0.0.6"
+version = "0.0.8"
 source = { virtual = "." }
 dependencies = [
     { name = "atopile" },
+    { name = "click" },
     { name = "control" },
+    { name = "defusedxml" },
     { name = "duckdb" },
+    { name = "httpx" },
     { name = "kikit" },
-    { name = "opentelemetry-api" },
-    { name = "opentelemetry-sdk" },
+    { name = "mcp" },
     { name = "pdfplumber" },
     { name = "pint" },
+    { name = "prompt-toolkit" },
     { name = "pydantic" },
     { name = "pypdfium2" },
     { name = "sympy" },
@@ -2429,15 +2424,18 @@ pcb-lib = [
 [package.metadata]
 requires-dist = [
     { name = "atopile", specifier = ">=0.3.0" },
+    { name = "click", specifier = ">=8.1.8" },
     { name = "control", specifier = ">=0.10.1" },
+    { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "duckdb", specifier = ">=1.2.0" },
+    { name = "httpx", specifier = ">=0.28.0" },
     { name = "kicad-python", marker = "extra == 'pcb-lib'", specifier = ">=0.4.0" },
     { name = "kikit", specifier = ">=1.6.0" },
+    { name = "mcp", specifier = ">=2.3.0,<3" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.15.0" },
-    { name = "opentelemetry-api", specifier = ">=1.30.0" },
-    { name = "opentelemetry-sdk", specifier = ">=1.30.0" },
     { name = "pdfplumber", specifier = ">=0.11.0" },
     { name = "pint", specifier = ">=0.24.4" },
+    { name = "prompt-toolkit", specifier = ">=3.0.50" },
     { name = "pydantic", specifier = ">=2.10.0" },
     { name = "pypdfium2", specifier = ">=4.30.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
@@ -2449,7 +2447,7 @@ provides-extras = ["dev", "pcb-lib"]
 
 [[package]]
 name = "vajra-dhir-kg-brain"
-version = "0.0.6"
+version = "0.0.8"
 source = { virtual = "packages/kg-brain" }
 dependencies = [
     { name = "duckdb" },
@@ -2468,7 +2466,7 @@ requires-dist = [
 
 [[package]]
 name = "vajra-dhir-symbolic-verifier"
-version = "0.0.6"
+version = "0.0.8"
 source = { virtual = "packages/symbolic-verifier" }
 dependencies = [
     { name = "control" },
@@ -2486,6 +2484,42 @@ requires-dist = [
     { name = "sympy", specifier = ">=1.13.3" },
     { name = "z3-solver", specifier = ">=4.14.0" },
 ]
+
+[[package]]
+name = "vd-board-packs"
+version = "0.0.8"
+source = { virtual = "packages/vd-board-packs" }
+
+[[package]]
+name = "vd-cli-anything"
+version = "0.0.8"
+source = { editable = "packages/vd-cli-anything" }
+dependencies = [
+    { name = "click" },
+    { name = "prompt-toolkit" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "click", specifier = ">=8.1.8" },
+    { name = "prompt-toolkit", specifier = ">=3.0.50" },
+]
+
+[[package]]
+name = "vd-daemon"
+version = "0.0.8"
+source = { editable = "packages/vd-daemon" }
+
+[[package]]
+name = "vd-part-vault"
+version = "0.0.8"
+source = { editable = "packages/part-vault" }
+dependencies = [
+    { name = "duckdb" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "duckdb", specifier = ">=1.2.0" }]
 
 [[package]]
 name = "watchdog"

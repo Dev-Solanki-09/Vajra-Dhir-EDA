@@ -90,6 +90,7 @@ export class SpiceWasmHost {
   private cache = new Map<string, SpiceWorkerResponse>();
   private factory: () => Worker;
   private activeReject: ((err: Error) => void) | null = null;
+  private requestSeq = 0;
 
   constructor(workerFactory: () => Worker) {
     this.factory = workerFactory;
@@ -121,7 +122,10 @@ export class SpiceWasmHost {
       return { ...cached, casCached: true };
     }
 
-    const reqId = `spice-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+    const reqId =
+      typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function'
+        ? `spice-${globalThis.crypto.randomUUID().slice(0, 12)}`
+        : `spice-${Date.now()}-${++this.requestSeq}`;
     const worker = this.ensureWorker();
 
     return new Promise((resolve, reject) => {

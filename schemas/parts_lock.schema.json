@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/parts_lock.schema.json",
+  "title": "Vajra-Dhir Parts Lockfile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "vault_sha256", "parts"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "vault_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mpn", "footprint", "pin_count", "lifecycle", "sha256"],
+        "properties": {
+          "mpn": { "type": "string", "minLength": 1 },
+          "manufacturer": { "type": "string" },
+          "footprint": { "type": "string", "minLength": 1 },
+          "pin_count": { "type": "integer", "minimum": 1 },
+          "lifecycle": { "enum": ["ACTIVE", "NRND", "EOL", "UNKNOWN"] },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    }
+  }
+}

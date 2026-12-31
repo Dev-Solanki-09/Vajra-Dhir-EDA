@@ -1,7 +1,7 @@
 ---
 name: ee-motor-control-inductive-and-high-power
 title: BLDC/Stepper Motor Drivers, Flyback Protection & High-Power Switching
-description: Design robust inductive load & 3-phase inverter stages: bootstrap gate drivers, dead-time shoot-through prevention, TVS/flyback clamping, thick copper/busbar current density, and snubbers.
+description: "Design robust inductive load & 3-phase inverter stages: bootstrap gate drivers, dead-time shoot-through prevention, TVS/flyback clamping, thick copper/busbar current density, and snubbers."
 license: Apache-2.0
 tags: [motor, bldc, mosfet, gate-driver, flyback, inductive, snubber, high-power]
 version: 1.0.0

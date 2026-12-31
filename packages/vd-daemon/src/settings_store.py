@@ -1,6 +1,7 @@
 """Persistent Global Settings, Project Settings & Sanitized Diagnostic Bundle store (loopback only)."""
 
 from __future__ import annotations
+import logging
 
 import copy
 import json
@@ -192,13 +193,12 @@ def _discover_repo_projects() -> List[Dict[str, Any]]:
     candidates: List[tuple[str, pathlib.Path, str]] = [
         ("golden-buck-mcu", root / "fixtures" / "golden-buck-mcu", "Reference PCB + SCH"),
     ]
-    designs_dir = root / "designs"
-    if designs_dir.is_dir():
-        for d in sorted(designs_dir.iterdir()):
-            if d.is_dir() and (list(d.glob("*.kicad_pcb")) or (d / "README.md").is_file()):
-                candidates.append((d.name, d, "Built-in Design"))
+    host_mech_dir = root / "templates" / "host-mechanics"
+    if host_mech_dir.is_dir():
+        for tpl_file in sorted(host_mech_dir.glob("*.kicad_pcb")):
+            candidates.append((tpl_file.stem, tpl_file, "Host Mechanics Template"))
     for name, p, kind in candidates:
-        if p.is_dir():
+        if p.exists():
             found.append({
                 "name": name,
                 "kind": kind,
@@ -235,7 +235,7 @@ def build_projects_catalog() -> Dict[str, Any]:
                     "location": "packages/" if in_packages else ("vendor/ring1-refs/" if in_vendor else "sync via `pnpm setup:projects`"),
                 })
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 237)
     return {
         "boards": boards,
         "integrated_projects": integrated,
@@ -282,7 +282,7 @@ def _reset_hwir_for_project(
         try:
             cur.execute(f"DELETE FROM {tbl}")
         except sqlite3.OperationalError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 284)
 
     pid = new_uuidv7()
     bid = new_uuidv7()
@@ -333,7 +333,7 @@ def _persist_project_jsonl(con: sqlite3.Connection, jsonl_path: pathlib.Path) ->
         jsonl_path.parent.mkdir(parents=True, exist_ok=True)
         jsonl_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 335)
 
 
 def open_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
@@ -374,12 +374,12 @@ def open_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection] 
             try:
                 sync_kicad_sch_to_hwir(con, sch_p, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 376)
         if pcb_p.is_file():
             try:
                 sync_kicad_pcb_to_hwir(con, pcb_p, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 381)
 
     broadcast_ws_event({
         "type": "PROJECT_SWITCHED",
@@ -409,7 +409,7 @@ def load_global_settings() -> Dict[str, Any]:
             if isinstance(raw, dict):
                 return _deep_merge(DEFAULT_GLOBAL_SETTINGS, raw)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 411)
     return copy.deepcopy(DEFAULT_GLOBAL_SETTINGS)
 
 
@@ -434,7 +434,7 @@ def load_project_settings() -> Dict[str, Any]:
             if isinstance(raw, dict):
                 return _deep_merge(DEFAULT_PROJECT_SETTINGS, raw)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 436)
     return copy.deepcopy(DEFAULT_PROJECT_SETTINGS)
 
 
@@ -511,34 +511,63 @@ def create_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection
     if not ato_file.exists():
         ato_file.write_text(f'# Vajra-Dhir .ato entry for {name}\nmodule Main:\n    pass\n', encoding="utf-8")
 
-    (project_dir / "hw.lock").write_text(json.dumps({"project": name, "rev_lamport": 1, "sha256": sha256_text(name)}, indent=2), encoding="utf-8")
+    pcb_sha = sha256_text(pcb_file.read_text(encoding="utf-8"))
+    sch_sha = sha256_text(sch_file.read_text(encoding="utf-8"))
+
+    if starter_kind not in ("blank", "blank_2l", "blank_4l"):
+        tpl_map = {
+            "buck_pd": _repo_root() / "fixtures" / "golden-buck-mcu",
+            "golden-buck-mcu": _repo_root() / "fixtures" / "golden-buck-mcu",
+            "rpi_hat": _repo_root() / "templates" / "host-mechanics" / "rpi5_hat_65x56.kicad_pcb",
+            "rpi5_hat_65x56": _repo_root() / "templates" / "host-mechanics" / "rpi5_hat_65x56.kicad_pcb",
+            "arduino_uno_r3": _repo_root() / "templates" / "host-mechanics" / "arduino_uno_r3.kicad_pcb",
+            "feather": _repo_root() / "templates" / "host-mechanics" / "feather.kicad_pcb",
+            "pcie_half_height": _repo_root() / "templates" / "host-mechanics" / "pcie_half_height.kicad_pcb",
+            "eurocard_100x160": _repo_root() / "templates" / "host-mechanics" / "eurocard_100x160.kicad_pcb",
+        }
+        tpl_target = tpl_map.get(starter_kind)
+        if tpl_target is None or not tpl_target.exists():
+            raise FileNotFoundError(
+                f"TEMPLATE_DIR_MISSING: starter template {starter_kind!r} not found at {tpl_target}"
+            )
+        if tpl_target.is_file() and tpl_target.suffix == ".kicad_pcb":
+            pcb_file.write_text(tpl_target.read_text(encoding="utf-8"), encoding="utf-8")
+        elif tpl_target.is_dir():
+            for ext, dest in ((".kicad_pcb", pcb_file), (".kicad_sch", sch_file)):
+                src_files = sorted(tpl_target.glob(f"*{ext}"))
+                if src_files:
+                    dest.write_text(src_files[0].read_text(encoding="utf-8"), encoding="utf-8")
+        pcb_sha = sha256_text(pcb_file.read_text(encoding="utf-8"))
+        sch_sha = sha256_text(sch_file.read_text(encoding="utf-8"))
+
+    (project_dir / "hw.lock").write_text(
+        json.dumps(
+            {
+                "project": name,
+                "rev_lamport": 1,
+                "sha256": sha256_text(name),
+                "pcb_sha256": pcb_sha,
+                "sch_sha256": sch_sha,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     (project_dir / "design.vd-ir.jsonl").write_text("", encoding="utf-8")
 
     _ACTIVE_STATE["project_dir"] = str(project_dir)
     _ACTIVE_STATE["pcb_path"] = str(pcb_file)
     _ACTIVE_STATE["sch_path"] = str(sch_file)
-    _ACTIVE_STATE["last_pcb_sha256"] = sha256_text(pcb_file.read_text(encoding="utf-8"))
-    _ACTIVE_STATE["last_sch_sha256"] = sha256_text(sch_file.read_text(encoding="utf-8"))
+    _ACTIVE_STATE["last_pcb_sha256"] = pcb_sha
+    _ACTIVE_STATE["last_sch_sha256"] = sch_sha
     _ACTIVE_STATE["revision"] = 1
 
     if con is not None:
         _reset_hwir_for_project(con, name=name, fab_preset=fab_preset, dlp_class=dlp_class, layers=layers)
-        if starter_kind in ("buck_pd", "stm32_can", "esp32_sensor", "rpi_hat"):
-            tpl_map = {
-                "buck_pd": _repo_root() / "designs" / "board-1-buck-pd",
-                "esp32_sensor": _repo_root() / "designs" / "board-2-esp32s3-node",
-                "stm32_can": _repo_root() / "designs" / "board-3-stm32g4-motor",
-            }
-            tpl_dir = tpl_map.get(starter_kind)
-            if tpl_dir and tpl_dir.is_dir():
-                for ext, dest in ((".kicad_pcb", pcb_file), (".kicad_sch", sch_file)):
-                    src_files = sorted(tpl_dir.glob(f"*{ext}"))
-                    if src_files:
-                        dest.write_text(src_files[0].read_text(encoding="utf-8"), encoding="utf-8")
-                        if ext == ".kicad_pcb":
-                            sync_kicad_pcb_to_hwir(con, dest, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
-                        else:
-                            sync_kicad_sch_to_hwir(con, dest, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
+        if sch_file.is_file() and starter_kind in ("buck_pd", "golden-buck-mcu"):
+            sync_kicad_sch_to_hwir(con, sch_file, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
+        if pcb_file.is_file():
+            sync_kicad_pcb_to_hwir(con, pcb_file, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
 
     broadcast_ws_event({
         "type": "PROJECT_SWITCHED",
@@ -561,7 +590,13 @@ def create_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection
     })
     save_global_settings({"general": {"recentProjects": recents[:12], "recentSeeded": True}})
 
-    return {"created": True, "name": name, "path": str(project_dir), "project": proj_meta}
+    return {
+        "created": True,
+        "name": name,
+        "path": str(project_dir),
+        "project": proj_meta,
+        "sha256": {"pcb": pcb_sha, "sch": sch_sha},
+    }
 
 
 def _scrub_secrets(obj: Any) -> Any:
@@ -594,7 +629,7 @@ def build_diagnostic_bundle(con: Optional[sqlite3.Connection] = None) -> Dict[st
             if row:
                 rev = int(row[0])
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 631)
     bundle = {
         "app": "Vajra-Dhir EDA",
         "version": _get_app_version(),

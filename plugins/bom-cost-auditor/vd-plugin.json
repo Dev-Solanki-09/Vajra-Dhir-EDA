@@ -1,0 +1,42 @@
+{
+  "id": "bom-cost-auditor",
+  "name": "BOM Cost Auditor",
+  "version": "1.0.0",
+  "description": "Sandboxed ui:// MCP App for BOM unit cost, stock risk, and lifecycle auditing.",
+  "license_spdx": "AGPL-3.0-only",
+  "target_ring": "ring-3",
+  "runtime": "ui-app",
+  "entrypoint": "app.html",
+  "capabilities": ["ui.panel", "hw.inspect", "command.register"],
+  "limits": {
+    "max_memory_mb": 64,
+    "timeout_ms": 5000
+  },
+  "contributions": {
+    "commands": [
+      {
+        "id": "plugin.bom_cost_auditor.open",
+        "label": "Plugin: BOM Cost Auditor"
+      }
+    ],
+    "tools": [
+      {
+        "name": "plugin_bom_cost_audit",
+        "description": "Summarize BOM cost delta and NRND/EOL supply risk.",
+        "required_capability": "hw.inspect",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "currency": { "type": "string" }
+          }
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "main",
+        "title": "BOM Cost Auditor"
+      }
+    ]
+  }
+}

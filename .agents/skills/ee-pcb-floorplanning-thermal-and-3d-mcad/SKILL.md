@@ -1,7 +1,7 @@
 ---
 name: ee-pcb-floorplanning-thermal-and-3d-mcad
 title: PCB Floorplanning, Thermal Vias, Heat Spreading & 3D MCAD Co-Design
-description: Execute clean mechanical-first PCB floorplanning: human lock critical connectors/mounts, size thermal via arrays for QFN/DPAK dissipation, avoid mechanical 3D collisions, and respect courtyard spacing.
+description: "Execute clean mechanical-first PCB floorplanning: human lock critical connectors/mounts, size thermal via arrays for QFN/DPAK dissipation, avoid mechanical 3D collisions, and respect courtyard spacing."
 license: Apache-2.0
 tags: [pcb, floorplanning, thermal, vias, mcad, step, courtyard, lock]
 version: 1.0.0

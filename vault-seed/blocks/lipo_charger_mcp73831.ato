@@ -1,0 +1,9 @@
+# Verified Open-CUBO Subcircuit: Single-Cell Li-Ion CC/CV Charger
+module LipoChargerMcp73831:
+    signal vcc
+    signal gnd
+    # U1:MCP73831
+    # R1:2K
+    # C1:4.7uF
+    # C2:4.7uF
+    # J1:BATT

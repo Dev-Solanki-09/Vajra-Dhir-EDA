@@ -1,0 +1,15 @@
+{
+  "id": "bme280_breakout",
+  "name": "BME280 Environmental Sensor Module",
+  "logic_v": 3.3,
+  "i2c_addr": [
+    "0x76",
+    "0x77"
+  ],
+  "pins": [
+    "VIN",
+    "GND",
+    "SCL",
+    "SDA"
+  ]
+}

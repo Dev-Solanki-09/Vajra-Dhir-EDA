@@ -34,7 +34,8 @@ SUBCOMMANDS:
     dlp scan <prompt>     Audit input text for secrets, API tokens, and NDA airgap rules
     pdn solve             2.5D DC IR-Drop & IPC-2152 thermal solver for power delivery rails
     diff pcb              Visual layer-by-layer PCB diff generator (green added / red removed)
-    harness compile       Declarative wire harness cut-list, voltage drop & BOM compiler
+    harness compile|list|run|skill|convert  Wire harness compiler & CLI-Anything target dispatcher
+    mcp serve|print-config                  Stateless MCP 2026-07-28 stdio server & client config
     panel generate        Automated M x N PCB panelization with rails, mouse bites & fiducials
     worker list           List registered Ring 2 isolated OCI container worker packs
     worker run <pack>     Dispatch stateless job to isolated zero-egress worker
@@ -65,7 +66,7 @@ fn main() {
 
     match args[1].as_str() {
         "version" | "--version" | "-v" => {
-            println!("vd 0.0.1 (Ring 1 Lean Core · Nov 2026 CVE Floor)");
+            println!("vd 0.0.8 (Vajra-Dhir EDA Core)");
             println!("Standards: ISO/IEC/IEEE 42010, SLSA v1.2, OWASP ASVS 5.0");
         }
 
@@ -170,23 +171,31 @@ fn main() {
         }
 
         "harness" => {
-            println!("[*] vd harness: Wire Harness Cut-List & BOM Compiler");
-            let conn = vec![HarnessConnector { designator: "J1".into(), mpn: "JST-PH-2P".into(), pin_count: 2 }];
-            let wires = vec![HarnessWire {
-                signal_name: "PWR".into(),
-                from_connector: "J1".into(),
-                from_pin: 1,
-                to_connector: "J2".into(),
-                to_pin: 1,
-                gauge: AwgGauge::Awg24,
-                color: Iec60757Color::Red,
-                length_mm: 150.0,
-                rated_current_a: 1.0,
-                is_twisted_pair: false,
-                pair_partner_signal: None,
-            }];
-            let rep = WireHarnessCompiler::compile("POWER_HARNESS", &conn, &wires);
-            println!("[+] Compiled {} wires, Net copper mass: {:.2} g", rep.total_wires_count, rep.total_copper_mass_g);
+            let subcmd = args.get(2).map(|s| s.as_str()).unwrap_or("compile");
+            if is_cli_anything_harness_subcmd(subcmd) {
+                let code = dispatch_cli_anything_harness(&args[2..]);
+                if code != 0 {
+                    process::exit(code);
+                }
+            } else {
+                println!("[*] vd harness: Wire Harness Cut-List & BOM Compiler");
+                let conn = vec![HarnessConnector { designator: "J1".into(), mpn: "JST-PH-2P".into(), pin_count: 2 }];
+                let wires = vec![HarnessWire {
+                    signal_name: "PWR".into(),
+                    from_connector: "J1".into(),
+                    from_pin: 1,
+                    to_connector: "J2".into(),
+                    to_pin: 1,
+                    gauge: AwgGauge::Awg24,
+                    color: Iec60757Color::Red,
+                    length_mm: 150.0,
+                    rated_current_a: 1.0,
+                    is_twisted_pair: false,
+                    pair_partner_signal: None,
+                }];
+                let rep = WireHarnessCompiler::compile("POWER_HARNESS", &conn, &wires);
+                println!("[+] Compiled {} wires, Net copper mass: {:.2} g", rep.total_wires_count, rep.total_copper_mass_g);
+            }
         }
 
         "panel" => {
@@ -554,10 +563,102 @@ fn main() {
             );
         }
 
+        "mcp" => {
+            let subcmd = args.get(2).map(|s| s.as_str()).unwrap_or("print-config");
+            if subcmd == "print-config" {
+                println!(
+                    "{{\"mcpServers\":{{\"vajra-dhir\":{{\"command\":\"vd\",\"args\":[\"mcp\",\"serve\",\"--stdio\"],\"transport\":\"stdio\",\"url\":\"http://127.0.0.1:41900/mcp\",\"protocolVersion\":\"2026-07-28\"}}}}}}"
+                );
+            } else if subcmd == "serve" {
+                let py = resolve_python_interpreter();
+                let mut cmd = std::process::Command::new(py);
+                cmd.arg("packages/vd-daemon/src/mcp_protocol_2026.py").arg("--stdio");
+                if !args.iter().any(|a| a == "--stdio") {
+                    cmd.args(&args[3..]);
+                }
+                match cmd.status() {
+                    Ok(status) => {
+                        let code = status.code().unwrap_or(1);
+                        if code != 0 {
+                            process::exit(code);
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("[FAIL] Unable to start MCP 2026-07-28 stdio server: {}", err);
+                        process::exit(1);
+                    }
+                }
+            } else {
+                eprintln!("Usage: vd mcp <serve --stdio | print-config>");
+                process::exit(1);
+            }
+        }
+
         other => {
             eprintln!("Unknown subcommand: {}", other);
             print_usage();
             process::exit(1);
         }
+    }
+}
+
+fn is_cli_anything_harness_subcmd(subcmd: &str) -> bool {
+    matches!(subcmd, "list" | "run" | "skill" | "convert" | "materialize")
+}
+
+fn resolve_python_interpreter() -> String {
+    let win_venv = std::path::Path::new(".vd-runtime/py314/Scripts/python.exe");
+    if win_venv.is_file() {
+        return win_venv.to_string_lossy().into_owned();
+    }
+    let nix_venv = std::path::Path::new(".vd-runtime/py314/bin/python");
+    if nix_venv.is_file() {
+        return nix_venv.to_string_lossy().into_owned();
+    }
+    "python".to_string()
+}
+
+fn dispatch_cli_anything_harness(tail: &[String]) -> i32 {
+    let py = resolve_python_interpreter();
+    let mut cmd = std::process::Command::new(py);
+    cmd.arg("-m").arg("cli_anything.vd_common.harness_factory").args(tail);
+    match cmd.status() {
+        Ok(status) => status.code().unwrap_or(1),
+        Err(err) => {
+            eprintln!("[FAIL] Unable to invoke cli_anything.vd_common.harness_factory: {}", err);
+            1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_harness_subcommand_routing_preserves_compile() {
+        assert!(!is_cli_anything_harness_subcmd("compile"));
+        assert!(is_cli_anything_harness_subcmd("list"));
+        assert!(is_cli_anything_harness_subcmd("run"));
+        assert!(is_cli_anything_harness_subcmd("skill"));
+        assert!(is_cli_anything_harness_subcmd("convert"));
+        assert!(is_cli_anything_harness_subcmd("materialize"));
+
+        let conn = vec![HarnessConnector { designator: "J1".into(), mpn: "JST-PH-2P".into(), pin_count: 2 }];
+        let wires = vec![HarnessWire {
+            signal_name: "PWR".into(),
+            from_connector: "J1".into(),
+            from_pin: 1,
+            to_connector: "J2".into(),
+            to_pin: 1,
+            gauge: AwgGauge::Awg24,
+            color: Iec60757Color::Red,
+            length_mm: 150.0,
+            rated_current_a: 1.0,
+            is_twisted_pair: false,
+            pair_partner_signal: None,
+        }];
+        let rep = WireHarnessCompiler::compile("POWER_HARNESS", &conn, &wires);
+        assert_eq!(rep.total_wires_count, 1);
     }
 }

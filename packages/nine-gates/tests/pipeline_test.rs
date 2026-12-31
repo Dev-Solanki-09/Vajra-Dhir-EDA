@@ -120,3 +120,28 @@ fn test_upstream_hash_change_invalidates_downstream_gates() {
         Err(GatePipelineError::PreconditionUnmet { .. })
     ));
 }
+
+#[test]
+fn test_persist_verdict_to_hwir_enforces_receipt_ledger() {
+    let mut store = vd_ir::HwIrStore::open_in_memory().expect("open hw-ir");
+    let pid = "01900000-0000-7000-8000-0000000000aa";
+    store
+        .connection()
+        .execute(
+            "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
+             VALUES (?1, 'RustGateTest', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l', '{}', 1, '2026-12-10T00:00:00Z', '2026-12-10T00:00:00Z')",
+            [pid],
+        )
+        .expect("insert G1 project");
+
+    let mut pipeline = NineGatePipeline::new("board-hwir-1");
+    let _ = pipeline.evaluate_g1("human", true, 20.0, 50.0, 4).expect("g1");
+    let g2 = pipeline.evaluate_g2("kicode-erc", 0, false, 0).expect("g2").clone();
+    let receipt = persist_verdict_to_hwir(&mut store, pid, "deadbeef", &g2).expect("persist g2");
+    assert_eq!(receipt.gate_id, "G2_SCHEMATIC_FORMAL");
+    let cur_gate: String = store
+        .connection()
+        .query_row("SELECT current_gate FROM projects WHERE id = ?1", [pid], |r| r.get(0))
+        .expect("select gate");
+    assert_eq!(cur_gate, "G2_SCHEMATIC_FORMAL");
+}

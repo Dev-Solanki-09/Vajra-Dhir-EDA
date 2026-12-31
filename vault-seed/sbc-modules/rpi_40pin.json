@@ -1,0 +1,31 @@
+{
+  "id": "rpi_40pin",
+  "name": "Raspberry Pi 40-Pin GPIO Header",
+  "logic_v": 3.3,
+  "power_pins": {
+    "2": "5V",
+    "4": "5V",
+    "1": "3V3",
+    "6": "GND"
+  },
+  "buses": {
+    "I2C1": {
+      "SDA": "3",
+      "SCL": "5"
+    },
+    "UART0": {
+      "TX": "8",
+      "RX": "10"
+    },
+    "SPI0": {
+      "MOSI": "19",
+      "MISO": "21",
+      "SCLK": "23"
+    }
+  },
+  "dimensions_mm": [
+    50.8,
+    5.08
+  ],
+  "keepout_height_mm": 12.0
+}

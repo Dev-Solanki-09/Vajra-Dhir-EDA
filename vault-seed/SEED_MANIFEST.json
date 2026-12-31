@@ -1,0 +1,266 @@
+{
+  "file_count": 37,
+  "files": [
+    {
+      "bytes": 189,
+      "dest_path": "blocks/can_fd_esd_transceiver.ato",
+      "sha256": "0be849308d99c402bcc7218a6135f71ac26ee08ee0b10a937ee4198b3cb8ebcb",
+      "source_path": "runtime-bundle/libraries/open-cubo/can_fd_esd_transceiver.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 360,
+      "dest_path": "blocks/can_fd_esd_transceiver.json",
+      "sha256": "40852920b21168fe6bcce009c495ea2a547ff17ed22c316dc33ad21be4288ac9",
+      "source_path": "runtime-bundle/libraries/open-cubo/can_fd_esd_transceiver.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 219,
+      "dest_path": "blocks/esp32_s3_minimal_core.ato",
+      "sha256": "23bf45cb4159f54390018378d49681b718c2804de0a070e13926c48db31a693c",
+      "source_path": "runtime-bundle/libraries/open-cubo/esp32_s3_minimal_core.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 390,
+      "dest_path": "blocks/esp32_s3_minimal_core.json",
+      "sha256": "2fc409a2dcbed37591964e6301257d7b6311d7d11bf60bd105bed82e2f699732",
+      "source_path": "runtime-bundle/libraries/open-cubo/esp32_s3_minimal_core.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 196,
+      "dest_path": "blocks/h_bridge_drv8833.ato",
+      "sha256": "952f5f0620d9561a2f18724c0d31e7466063c720fec668aa265a1434e22d54c5",
+      "source_path": "runtime-bundle/libraries/open-cubo/h_bridge_drv8833.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 370,
+      "dest_path": "blocks/h_bridge_drv8833.json",
+      "sha256": "6a28cd13b0d66634045c1b608ef974ddc221635d20fbeccd27c08f8dae0fff82",
+      "source_path": "runtime-bundle/libraries/open-cubo/h_bridge_drv8833.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 198,
+      "dest_path": "blocks/lipo_charger_mcp73831.ato",
+      "sha256": "5d6c7b9afd97906e2de542c416135139abd97d14e22fd330c07991f734857831",
+      "source_path": "runtime-bundle/libraries/open-cubo/lipo_charger_mcp73831.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 369,
+      "dest_path": "blocks/lipo_charger_mcp73831.json",
+      "sha256": "0efffeae954d6c7510e546fb1e277b6eea8927e9201a07242305ff1406efd2de",
+      "source_path": "runtime-bundle/libraries/open-cubo/lipo_charger_mcp73831.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 181,
+      "dest_path": "blocks/low_noise_ldo_3v3.ato",
+      "sha256": "e680dc036d647c44ef6bfc1f7e52aacfc1b728a18282489cccf860929d0a4ac9",
+      "source_path": "runtime-bundle/libraries/open-cubo/low_noise_ldo_3v3.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 352,
+      "dest_path": "blocks/low_noise_ldo_3v3.json",
+      "sha256": "01fb090bc9693fff780fa8e4c06ad87af5fe51a6bfbe4b5d6bcc88fdbfda6bb1",
+      "source_path": "runtime-bundle/libraries/open-cubo/low_noise_ldo_3v3.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 181,
+      "dest_path": "blocks/rs485_isolated.ato",
+      "sha256": "e67900bb1fbe46ce1851a8159a80a3a6c53711d36fd83b2325e70dea5bed5698",
+      "source_path": "runtime-bundle/libraries/open-cubo/rs485_isolated.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 350,
+      "dest_path": "blocks/rs485_isolated.json",
+      "sha256": "5e7da270fa429db238224ccdad8d33a9aaec12857de9ad1b1718d11269db885e",
+      "source_path": "runtime-bundle/libraries/open-cubo/rs485_isolated.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 198,
+      "dest_path": "blocks/stm32g4_can_core.ato",
+      "sha256": "e8cebfe57433a240315530f1d11d4dd48db3546b360e9ff30a340a9a7a1dc04d",
+      "source_path": "runtime-bundle/libraries/open-cubo/stm32g4_can_core.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 367,
+      "dest_path": "blocks/stm32g4_can_core.json",
+      "sha256": "ee020a56f0a31cf92efc067b7a00ea1e4117bc1ea8a16ae3f58bae901e1d4d18",
+      "source_path": "runtime-bundle/libraries/open-cubo/stm32g4_can_core.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 213,
+      "dest_path": "blocks/usbc_pd_buck_12v_3v3_3a.ato",
+      "sha256": "ea0a52081233ab4b74c3a33746517ac6c65b2d2ff4c3daa874686eb2fac1f4a1",
+      "source_path": "runtime-bundle/libraries/open-cubo/usbc_pd_buck_12v_3v3_3a.ato",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 388,
+      "dest_path": "blocks/usbc_pd_buck_12v_3v3_3a.json",
+      "sha256": "a08212af5d87dc5c82f8e57ef175d12f7cb1434b359d020fc2c59472648c9e47",
+      "source_path": "runtime-bundle/libraries/open-cubo/usbc_pd_buck_12v_3v3_3a.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 304,
+      "dest_path": "fabs/eurocircuits.json",
+      "sha256": "f3b218ed9b5e261988bd09c374812a1e980528206bf685ff8811acad2e1f41d0",
+      "source_path": "runtime-bundle/packs/fabs/eurocircuits.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 260,
+      "dest_path": "fabs/hand_solder.json",
+      "sha256": "3ada50bfa7e7ff4930a9bbc356235e934acab0cb0bcae9e5893ea741e5c48c7c",
+      "source_path": "runtime-bundle/packs/fabs/hand_solder.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 292,
+      "dest_path": "fabs/jlcpcb_2l.json",
+      "sha256": "b692704b7955153cdaabba6cb2d49e8332769fd134d0b52262d040e80c6acf47",
+      "source_path": "runtime-bundle/packs/fabs/jlcpcb_2l.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 299,
+      "dest_path": "fabs/jlcpcb_4l.json",
+      "sha256": "a3e82506a515ad48cbaa3342e00e3d52515f94d6c5bb5b5a68b9ded03c1bcae9",
+      "source_path": "runtime-bundle/packs/fabs/jlcpcb_4l.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 288,
+      "dest_path": "fabs/jlcpcb_6l.json",
+      "sha256": "3b82d876e8427222b43edf7e0095365e07dab8c2137e23c30fe12f983a743f99",
+      "source_path": "runtime-bundle/packs/fabs/jlcpcb_6l.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 311,
+      "dest_path": "fabs/lioncircuits.json",
+      "sha256": "f177adf30a525b447a2c7bc400f099601e2c07a7df9a3354b4a207798e504eed",
+      "source_path": "runtime-bundle/packs/fabs/lioncircuits.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 309,
+      "dest_path": "fabs/pcb_power_india.json",
+      "sha256": "2da24168a0e014b6ef9ae5816ac2e34ef616183982cf0c7ce2976e0ea8899a1f",
+      "source_path": "runtime-bundle/packs/fabs/pcb_power_india.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 274,
+      "dest_path": "fabs/pcbway.json",
+      "sha256": "bddde2e2ece8f4972e30fe7685bfe76d73d0b4a81bcc02f4b634317681a9cafa",
+      "source_path": "runtime-bundle/packs/fabs/pcbway.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 200,
+      "dest_path": "sbc-modules/bme280_breakout.json",
+      "sha256": "fb26a8c42f67801bdb83c203e5632c7c8435b508a4580c464b4b97aa3073aa38",
+      "source_path": "runtime-bundle/libraries/sbc-modules/bme280_breakout.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 402,
+      "dest_path": "sbc-modules/esp32_s3_devkit.json",
+      "sha256": "5056132dc872d363e67f47465711bfd38bd4f0b2dbbb6a82468d28ab3eae1de3",
+      "source_path": "runtime-bundle/libraries/sbc-modules/esp32_s3_devkit.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 246,
+      "dest_path": "sbc-modules/ina219_breakout.json",
+      "sha256": "776a85afaaf91a2f18d65ad28207b84d80005c850490ec5dc4af4c8d3ca98ee7",
+      "source_path": "runtime-bundle/libraries/sbc-modules/ina219_breakout.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 201,
+      "dest_path": "sbc-modules/jetson_orin_nano.json",
+      "sha256": "37a4f983a383787bd2a3574fbe34558f23c81f505e34603ba067aa23f007b558",
+      "source_path": "runtime-bundle/libraries/sbc-modules/jetson_orin_nano.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 454,
+      "dest_path": "sbc-modules/rpi_40pin.json",
+      "sha256": "6b2d427f7975d7127bd33f5da9e8e766c41386ba909ae7be70261176b6916995",
+      "source_path": "runtime-bundle/libraries/sbc-modules/rpi_40pin.json",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 336,
+      "dest_path": "spice/diodes.lib",
+      "sha256": "31b3fd2054eee4bd90ddf33c5e2569ed06ecdaf228db0d335d920c122611d583",
+      "source_path": "runtime-bundle/libraries/spice/diodes.lib",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 211,
+      "dest_path": "spice/mosfets.lib",
+      "sha256": "903dd50d22f552aa5069aac4c5543af36f41c362d9f8dbd5a320fdaeabf11830",
+      "source_path": "runtime-bundle/libraries/spice/mosfets.lib",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 408,
+      "dest_path": "spice/regulators.sub",
+      "sha256": "2ae70190ad72977b0e7013feb2ea7515bd2fa04d2e6585ed4a79e72ba10d7f92",
+      "source_path": "runtime-bundle/libraries/spice/regulators.sub",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 779,
+      "dest_path": "templates/arduino_uno_r3.kicad_pcb",
+      "sha256": "d21dca90dcc79120c5823bcf10b0349d97e660f504e65e6b8984cb1537b8b91f",
+      "source_path": "templates/host-mechanics/arduino_uno_r3.kicad_pcb",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 754,
+      "dest_path": "templates/eurocard_100x160.kicad_pcb",
+      "sha256": "b28ba48972169c1c55140c93c11ff9f6c8c1cdd476b80e3eb595c69b86cb4333",
+      "source_path": "templates/host-mechanics/eurocard_100x160.kicad_pcb",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 702,
+      "dest_path": "templates/feather.kicad_pcb",
+      "sha256": "04645f6c46363ee134488588a9c30e003b140abb6361bc6a8360e5f15f84be2c",
+      "source_path": "templates/host-mechanics/feather.kicad_pcb",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 470,
+      "dest_path": "templates/pcie_half_height.kicad_pcb",
+      "sha256": "df85afdad238293541fb3cdeef97b30fdefd5498fd2f3df97c484fb240ca192c",
+      "source_path": "templates/host-mechanics/pcie_half_height.kicad_pcb",
+      "source_tag": "legacy-d244248"
+    },
+    {
+      "bytes": 855,
+      "dest_path": "templates/rpi5_hat_65x56.kicad_pcb",
+      "sha256": "3bdd037adeaaca0c5f701e64a8d628b7e929e3e05102722fbb9a0ea40ba95a8d",
+      "source_path": "templates/host-mechanics/rpi5_hat_65x56.kicad_pcb",
+      "source_tag": "legacy-d244248"
+    }
+  ],
+  "schema_version": 1,
+  "source_tag": "legacy-d244248"
+}

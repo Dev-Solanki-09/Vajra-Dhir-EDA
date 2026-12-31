@@ -1,6 +1,7 @@
 """Workspace File Tree/Read/Write & ConPTY WebSocket Session routes for Prompt 4 (loopback only)."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -314,7 +315,7 @@ def handle_fs_pty_get(handler: Any, path: str, full_path: str = "", con: Optiona
                     "ext": child.suffix.lower(),
                 })
         except PermissionError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 317)
         parent_candidate = target.parent
         parent_dir = str(parent_candidate) if (parent_candidate != target and _is_under_allowed_root(parent_candidate, roots)) else ""
         _send_json(handler, 200, {
@@ -416,7 +417,7 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
             try:
                 poll_external_changes(con)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 419)
             if con is not None:
                 try:
                     from .artifact_graph import invalidate_downstream_on_change
@@ -429,7 +430,7 @@ def handle_fs_pty_post(handler: Any, path: str, req: Dict[str, Any], con: Option
                 pcb_p = _resolve_project_file({"project_dir": str(root)}, "pcb_path", ".kicad_pcb", prefer_active=True)
                 mcad_sync = generate_parametric_enclosure(con, pcb_p, script_text=content)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 432)
         _send_json(handler, 200, {
             "saved": True,
             "path": target.relative_to(root).as_posix(),
@@ -513,7 +514,7 @@ def handle_ws_pty(handler: Any, full_path: str) -> None:
                 txt = data.decode("utf-8", errors="replace").encode("utf-8")
                 sock.sendall(_ws_encode_frame(txt, 0x1))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 516)
 
     reader = threading.Thread(target=_pump_pty_to_ws, daemon=True)
     reader.start()
@@ -538,12 +539,12 @@ def handle_ws_pty(handler: Any, full_path: str) -> None:
                             pty_proc.resize(ctl.get("cols", 100), ctl.get("rows", 30))
                             continue
                         except Exception:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 541)
                     pty_proc.write(raw_bytes)
             except TimeoutError:
                 continue
     except (EOFError, OSError, WebSocketProtocolError, Exception):
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 546)
     finally:
         stop_ev.set()
         pty_proc.close()

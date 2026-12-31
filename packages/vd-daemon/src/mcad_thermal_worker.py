@@ -9,6 +9,7 @@ Prompt 14 Ring 1 MCAD & Thermal FEM Orchestrator (`CadQuery` + `Gmsh` + `ElmerFE
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -164,7 +165,7 @@ def _build_heat_loads_w(board_payload: Dict[str, Any], con: Optional[sqlite3.Con
                 for k, v in p_mw.items():
                     heat_w[str(k)] = max(heat_w.get(str(k), 0.0), round(float(v) / 1000.0, 4))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 167)
 
     # P13 padne copper I^2*R Joule heating
     pi_res = get_last_pi_result()

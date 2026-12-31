@@ -1,5 +1,24 @@
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 use vd_ir::model::*;
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum PanelError {
+    #[error("Panel grid rows and cols must be >= 1")]
+    EmptyGrid,
+    #[error("Board dimensions must be strictly positive (got {w_nm} x {h_nm} nm)")]
+    InvalidBoardDimensions { w_nm: Nm, h_nm: Nm },
+    #[error("Rail width and spacing must be non-negative")]
+    NegativeMargin,
+    #[error("Rail width {rail_width_nm} nm is narrower than 3.2 mm tooling hole diameter")]
+    RailTooNarrowForTooling { rail_width_nm: Nm },
+    #[error("Panel width {total_width_nm} nm is too narrow for non-overlapping corner fiducials")]
+    PanelTooNarrowForFiducials { total_width_nm: Nm },
+    #[error("Board width {board_width_nm} nm is narrower than 5-hole mouse-bite tab span (3.7 mm)")]
+    BoardTooNarrowForMouseBites { board_width_nm: Nm },
+    #[error("Panel dimensions overflow signed i64 nanometers")]
+    DimensionOverflow,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SeparationMethod {
@@ -72,36 +91,93 @@ pub struct PanelLayoutReport {
 pub struct PanelizerEngine;
 
 impl PanelizerEngine {
+    const TOOLING_HOLE_DIAM_NM: Nm = 3_200_000;
+    const FIDUCIAL_EDGE_INSET_NM: Nm = 7_000_000;
+    const MOUSE_BITE_HOLE_DIAM_NM: Nm = 500_000;
+    const MOUSE_BITE_HOLE_PITCH_NM: Nm = 800_000;
+
+    /// Validated panel generator that fails closed on degenerate geometry, overflow,
+    /// rail breakout, overlapping fiducials, or overhanging mouse-bite tabs.
+    pub fn try_generate_panel(config: &PanelConfiguration) -> Result<PanelLayoutReport, PanelError> {
+        if config.rows == 0 || config.cols == 0 {
+            return Err(PanelError::EmptyGrid);
+        }
+        if config.board_width_nm <= 0 || config.board_height_nm <= 0 {
+            return Err(PanelError::InvalidBoardDimensions {
+                w_nm: config.board_width_nm,
+                h_nm: config.board_height_nm,
+            });
+        }
+        if config.rail_width_nm < 0 || config.spacing_x_nm < 0 || config.spacing_y_nm < 0 {
+            return Err(PanelError::NegativeMargin);
+        }
+        if config.rail_width_nm < Self::TOOLING_HOLE_DIAM_NM {
+            return Err(PanelError::RailTooNarrowForTooling {
+                rail_width_nm: config.rail_width_nm,
+            });
+        }
+
+        let active_w_128 = (config.cols as i128) * (config.board_width_nm as i128)
+            + (config.cols.saturating_sub(1) as i128) * (config.spacing_x_nm as i128);
+        let active_h_128 = (config.rows as i128) * (config.board_height_nm as i128)
+            + (config.rows.saturating_sub(1) as i128) * (config.spacing_y_nm as i128);
+        let total_w_128 = active_w_128 + 2_i128 * (config.rail_width_nm as i128);
+        let total_h_128 = active_h_128 + 2_i128 * (config.rail_width_nm as i128);
+        if total_w_128 > i64::MAX as i128 || total_h_128 > i64::MAX as i128 {
+            return Err(PanelError::DimensionOverflow);
+        }
+        let total_width_nm = total_w_128 as Nm;
+        let fid_offset_nm = config.rail_width_nm / 2;
+        if total_width_nm <= 2 * (fid_offset_nm + Self::FIDUCIAL_EDGE_INSET_NM) {
+            return Err(PanelError::PanelTooNarrowForFiducials { total_width_nm });
+        }
+        let tab_span_nm = 4 * Self::MOUSE_BITE_HOLE_PITCH_NM + Self::MOUSE_BITE_HOLE_DIAM_NM;
+        if config.separation == SeparationMethod::MouseBites && config.board_width_nm < tab_span_nm {
+            return Err(PanelError::BoardTooNarrowForMouseBites {
+                board_width_nm: config.board_width_nm,
+            });
+        }
+
+        Ok(Self::generate_panel(config))
+    }
+
     /// Generates a complete production panel with rails, tooling holes, fiducials, and breakout tabs.
     pub fn generate_panel(config: &PanelConfiguration) -> PanelLayoutReport {
-        let active_w = (config.cols as Nm * config.board_width_nm)
-            + ((config.cols.saturating_sub(1)) as Nm * config.spacing_x_nm);
-        let active_h = (config.rows as Nm * config.board_height_nm)
-            + ((config.rows.saturating_sub(1)) as Nm * config.spacing_y_nm);
+        let active_w = (config.cols as i128 * config.board_width_nm as i128)
+            + ((config.cols.saturating_sub(1)) as i128 * config.spacing_x_nm as i128);
+        let active_h = (config.rows as i128 * config.board_height_nm as i128)
+            + ((config.rows.saturating_sub(1)) as i128 * config.spacing_y_nm as i128);
 
-        let total_width_nm = active_w + (2 * config.rail_width_nm);
-        let total_height_nm = active_h + (2 * config.rail_width_nm);
+        let total_width_nm = (active_w + 2_i128 * config.rail_width_nm as i128)
+            .clamp(0, i64::MAX as i128) as Nm;
+        let total_height_nm = (active_h + 2_i128 * config.rail_width_nm as i128)
+            .clamp(0, i64::MAX as i128) as Nm;
 
-        let total_boards_count = config.rows * config.cols;
-        let total_board_area_nm2 = total_boards_count as f64 * (config.board_width_nm as f64 * config.board_height_nm as f64);
+        let total_boards_count = config.rows.saturating_mul(config.cols);
+        let total_board_area_nm2 = total_boards_count as f64
+            * (config.board_width_nm.max(0) as f64 * config.board_height_nm.max(0) as f64);
         let total_panel_area_nm2 = total_width_nm as f64 * total_height_nm as f64;
-        let board_area_utilization_pct = (total_board_area_nm2 / total_panel_area_nm2) * 100.0;
+        let board_area_utilization_pct = if total_panel_area_nm2 > 0.0 {
+            (total_board_area_nm2 / total_panel_area_nm2) * 100.0
+        } else {
+            0.0
+        };
 
         // 1. Tooling holes: 4 corners of the panel rails (centered in rail margin, e.g. 2.5mm from edges)
         let margin_nm = config.rail_width_nm / 2;
         let tooling_holes = vec![
-            ToolingHole { x_nm: margin_nm, y_nm: margin_nm, diameter_nm: 3_200_000 },
-            ToolingHole { x_nm: total_width_nm - margin_nm, y_nm: margin_nm, diameter_nm: 3_200_000 },
-            ToolingHole { x_nm: margin_nm, y_nm: total_height_nm - margin_nm, diameter_nm: 3_200_000 },
-            ToolingHole { x_nm: total_width_nm - margin_nm, y_nm: total_height_nm - margin_nm, diameter_nm: 3_200_000 },
+            ToolingHole { x_nm: margin_nm, y_nm: margin_nm, diameter_nm: Self::TOOLING_HOLE_DIAM_NM },
+            ToolingHole { x_nm: total_width_nm - margin_nm, y_nm: margin_nm, diameter_nm: Self::TOOLING_HOLE_DIAM_NM },
+            ToolingHole { x_nm: margin_nm, y_nm: total_height_nm - margin_nm, diameter_nm: Self::TOOLING_HOLE_DIAM_NM },
+            ToolingHole { x_nm: total_width_nm - margin_nm, y_nm: total_height_nm - margin_nm, diameter_nm: Self::TOOLING_HOLE_DIAM_NM },
         ];
 
         // 2. Optical Fiducials: 3 corners for non-symmetric machine vision orientation
         let fid_offset_nm = config.rail_width_nm / 2;
         let fiducials = vec![
-            FiducialMarker { x_nm: fid_offset_nm + 7_000_000, y_nm: fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
-            FiducialMarker { x_nm: total_width_nm - fid_offset_nm - 7_000_000, y_nm: fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
-            FiducialMarker { x_nm: fid_offset_nm + 7_000_000, y_nm: total_height_nm - fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
+            FiducialMarker { x_nm: fid_offset_nm + Self::FIDUCIAL_EDGE_INSET_NM, y_nm: fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
+            FiducialMarker { x_nm: total_width_nm - fid_offset_nm - Self::FIDUCIAL_EDGE_INSET_NM, y_nm: fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
+            FiducialMarker { x_nm: fid_offset_nm + Self::FIDUCIAL_EDGE_INSET_NM, y_nm: total_height_nm - fid_offset_nm, copper_diameter_nm: 1_000_000, mask_clearance_nm: 2_000_000 },
         ];
 
         // 3. Separation features
@@ -111,8 +187,8 @@ impl PanelizerEngine {
         match config.separation {
             SeparationMethod::MouseBites => {
                 // Generate 5-hole perforation tabs across each board bridge
-                let hole_diam = 500_000; // 0.5 mm
-                let hole_pitch = 800_000; // 0.8 mm pitch
+                let hole_diam = Self::MOUSE_BITE_HOLE_DIAM_NM; // 0.5 mm
+                let hole_pitch = Self::MOUSE_BITE_HOLE_PITCH_NM; // 0.8 mm pitch
 
                 for r in 0..config.rows {
                     for c in 0..config.cols {
@@ -194,7 +270,7 @@ impl PanelizerEngine {
                 nm_to_mm(fid.y_nm),
                 nm_to_mm(fid.copper_diameter_nm),
                 nm_to_mm(fid.copper_diameter_nm),
-                nm_to_mm((fid.mask_clearance_nm - fid.copper_diameter_nm) / 2)
+                nm_to_mm((fid.mask_clearance_nm - fid.copper_diameter_nm).max(0) / 2)
             ));
         }
 

@@ -1,7 +1,7 @@
 ---
 name: ee-digital-comms-i2c-spi-uart-can-rs485
-title: Industrial & Digital Comms: I2C, SPI, UART, CAN-FD & RS-485
-description: Design glitch-free wired communication buses: I2C rise-time pull-up bounds (<=400pF), SPI daisy/series damping, UART crossover verification, CAN 120-Ohm split termination, and RS-485 fail-safe biasing.
+title: "Industrial & Digital Comms: I2C, SPI, UART, CAN-FD & RS-485"
+description: "Design glitch-free wired communication buses: I2C rise-time pull-up bounds (<=400pF), SPI daisy/series damping, UART crossover verification, CAN 120-Ohm split termination, and RS-485 fail-safe biasing."
 license: Apache-2.0
 tags: [i2c, spi, uart, can, can-fd, rs485, pullup, termination]
 version: 1.0.0

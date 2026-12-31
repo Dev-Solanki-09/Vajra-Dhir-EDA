@@ -1,0 +1,85 @@
+# Vajra-Dhir Darkroom skin for unmodified hermes-agent v1.1.2 SkinConfig engine.
+name: "vajra-darkroom"
+description: "Vajra-Dhir EDA Darkroom — high-contrast Okabe-Ito-safe hardware engineering theme"
+tool_prefix: "│"
+
+colors:
+  banner_border: "#334155"
+  banner_title: "#38BDF8"
+  banner_accent: "#F59E0B"
+  banner_dim: "#64748B"
+  banner_text: "#E2E8F0"
+  ui_accent: "#38BDF8"
+  ui_label: "#94A3B8"
+  ui_ok: "#10B981"
+  ui_error: "#F43F5E"
+  ui_warn: "#F59E0B"
+  prompt: "#E2E8F0"
+  input_rule: "#334155"
+  response_border: "#38BDF8"
+  status_bar_bg: "#0B0E14"
+  status_bar_text: "#CBD5E1"
+  status_bar_strong: "#38BDF8"
+  status_bar_dim: "#64748B"
+  status_bar_good: "#10B981"
+  status_bar_warn: "#F59E0B"
+  status_bar_bad: "#F97316"
+  status_bar_critical: "#F43F5E"
+  session_label: "#38BDF8"
+  session_border: "#334155"
+  completion_menu_bg: "#0F172A"
+  completion_menu_current_bg: "#1E293B"
+  selection_bg: "#1E3A5F"
+  shell_dollar: "#38BDF8"
+  voice_status_bg: "#0B0E14"
+
+light_colors:
+  banner_border: "#CBD5E1"
+  banner_title: "#0369A1"
+  banner_accent: "#B45309"
+  banner_dim: "#64748B"
+  banner_text: "#0F172A"
+  ui_accent: "#0369A1"
+  ui_label: "#475569"
+  ui_ok: "#047857"
+  ui_error: "#BE123C"
+  ui_warn: "#B45309"
+  prompt: "#0F172A"
+  response_border: "#0369A1"
+  status_bar_bg: "#F8FAFC"
+  status_bar_text: "#334155"
+  status_bar_strong: "#0369A1"
+  status_bar_dim: "#64748B"
+  status_bar_good: "#047857"
+  status_bar_warn: "#B45309"
+  status_bar_bad: "#C2410C"
+  status_bar_critical: "#BE123C"
+  completion_menu_bg: "#FFFFFF"
+  completion_menu_current_bg: "#E2E8F0"
+  selection_bg: "#BAE6FD"
+  shell_dollar: "#0369A1"
+  voice_status_bg: "#F8FAFC"
+
+spinner:
+  waiting_faces: ["[VD]", "[--]", "[OK]", "[<>]"]
+  thinking_faces: ["[//]", "[--]", "[\\]", "[||]"]
+  thinking_verbs:
+    - "verifying"
+    - "simulating"
+    - "routing"
+    - "checking DRC"
+    - "auditing parity"
+    - "solving constraints"
+  wings:
+    - ["[", "]"]
+    - ["<", ">"]
+
+branding:
+  agent_name: "NARAD Agent"
+  welcome: "Welcome to NARAD Agent (Vajra-Dhir EDA). Type your task or /help for commands."
+  goodbye: "NARAD session closed."
+  response_label: " NARAD "
+  prompt_symbol: "narad>"
+  help_header: "NARAD Agent Commands"
+
+banner_logo: "[bold #38BDF8]NARAD Agent[/] [dim]— Vajra-Dhir EDA (hermes-agent 1.1.2)[/]"

@@ -19,7 +19,7 @@ if str(_DAEMON_SRC) not in sys.path:
     sys.path.insert(0, str(_DAEMON_SRC))
 
 import acp_orchestrator  # noqa: E402
-import mcp_live_server  # noqa: E402
+import mcp_protocol_2026  # noqa: E402
 from board_store import init_db  # noqa: E402
 
 _HUMAN_TOKEN = "vd-m-act-07-human"
@@ -56,7 +56,7 @@ def test_acp_role_and_mcp_hw_lock_fail_closed(tmp_path: pathlib.Path) -> None:
 
     con = init_db(tmp_path / "hw.vd.db")
     try:
-        res_no_role = mcp_live_server.dispatch_mcp_tool(
+        res_no_role = mcp_protocol_2026.dispatch_mcp_tool(
             "hw_lock",
             {"refdes": "J1", "locked": False, "human_confirmed": True},
             con=con,

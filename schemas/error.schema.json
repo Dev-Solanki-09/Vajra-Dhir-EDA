@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/error.schema.json",
+  "title": "Vajra-Dhir Canonical Error Envelope (23 ErrorCodes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ok", "error_code", "http_status", "message"],
+  "properties": {
+    "ok": { "const": false },
+    "error_code": {
+      "enum": [
+        "INVALID_JSON", "INVALID_SCHEMA", "AUTH_REQUIRED", "FORBIDDEN_PRINCIPAL",
+        "ORIGIN_REJECTED", "SYMLINK_ESCAPE", "KERNEL_LOCK_VIOLATION", "STALE_BASE_REV",
+        "PIN_PARITY_MISMATCH", "UNKNOWN_NOT_SAFE", "DRC_VIOLATION", "ERC_VIOLATION",
+        "IPC356_MISMATCH", "UNCONVERGED_EM", "RSS_CLASH", "SPEND_CAP_EXCEEDED",
+        "EGRESS_BLOCKED_NDA", "ENGINE_UNAVAILABLE", "ENGINE_TIMEOUT", "ENGINE_CRASHED",
+        "TOOL_VERSION_MISMATCH", "MERGE_CONFLICT", "GATE8_HUMAN_ONLY"
+      ]
+    },
+    "http_status": { "type": "integer", "minimum": 400, "maximum": 599 },
+    "message": { "type": "string", "minLength": 1 },
+    "remediation": { "type": "string" },
+    "entity_uuids": { "type": "array", "items": { "type": "string" } },
+    "log_ref": { "type": "string" },
+    "traceparent": { "type": "string" }
+  }
+}

@@ -2,7 +2,7 @@
 name = "vd-constraint-mgr"
 version.workspace = true
 edition.workspace = true
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Constraint-driven PCB design manager (netclasses, diff-pair skew, length-tuning delay bounds)"
 
 [dependencies]

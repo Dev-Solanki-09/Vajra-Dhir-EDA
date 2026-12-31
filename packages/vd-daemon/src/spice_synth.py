@@ -6,6 +6,7 @@ and Ring 2 isolated spicelib Monte-Carlo delegation.
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -135,9 +136,9 @@ def synthesize_spice_from_hwir(
                     ).fetchall():
                         pin_bindings.setdefault(str(ref), []).append((str(pin_n), str(net_n)))
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 138)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 140)
 
     fidelity_badges: List[Dict[str, str]] = []
     extra_cards: List[str] = []
@@ -167,7 +168,7 @@ def synthesize_spice_from_hwir(
                 try:
                     parsed_c_out_uf = float(c_tok[:-1])
                 except ValueError:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 170)
             fidelity_badges.append({"refdes": ref, "tier": "Exact SPICE", "detail": f"MLCC + ESR model ({val or c_tok})"})
             if safe_ref.upper() not in ("C1", "C4", "CIN"):
                 binds = pin_bindings.get(ref, [])
@@ -180,7 +181,7 @@ def synthesize_spice_from_hwir(
                 try:
                     parsed_l_uh = float(l_tok[:-1])
                 except ValueError:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 183)
             fidelity_badges.append({"refdes": ref, "tier": "Exact SPICE", "detail": f"Inductor + DCR model ({val or l_tok})"})
         elif "ENCRYPTED" in val_up or "PSPICE" in val_up:
             fidelity_badges.append({"refdes": ref, "tier": "Excluded", "detail": "Encrypted binary model excluded safely"})
@@ -417,7 +418,7 @@ def run_spice_simulation_pipeline(
             cached["cas_cached"] = True
             return cached
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 420)
 
     mc_summary: Optional[Dict[str, Any]] = None
     primary_hint = str(synth.get("primary_output_node") or "vout_3v3")
@@ -584,5 +585,5 @@ def run_spice_simulation_pipeline(
         try:
             cas_file.write_text(json.dumps(out), encoding="utf-8")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 587)
     return out

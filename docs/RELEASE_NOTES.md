@@ -1,41 +1,23 @@
-# Release Notes: Vajra-Dhir EDA v0.0.8
+# Release Notes: Vajra-Dhīr EDA `v0.0.9-pre Alpha`
 
-- **Version:** `0.0.8` (`narad-core`: `0.0.1`)
-- **License:** `AGPL-3.0-only` (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`; see `NOTICE` and [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md))
+- **Release Title:** `v0.0.9-pre Alpha`
+- **Tag / Version:** `v0.0.9` (`VERSION = 0.0.9`, all 36 workspace manifests synced via `scripts/check-release-sync.mjs`)
+- **License:** `GPL-3.0-or-later` (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.txt`, `docs/LICENSE_EXCEPTIONS.md`)
+- **Channel:** Pre-Release (Latest Pre-Alpha)
 - **human_signoff:** `PENDING`
 - **release_authorized:** `false`
 - **physical_fabrication_status:** `NOT_FABRICATED_0_OF_3`
 
-## What Changed in `v0.0.8`
+## Highlights in `v0.0.9-pre Alpha`
 
-- **Narad Agent `v0.0.1` (`packages/narad-core`, `narad_routes.py`):** Added `NaradLoop`, 3-layer FTS5 `MemoryManager` with `MEMORY.md` approval gating, ICM 5-form orchestration, 6 specialized EE subagents (`ee_subagents.py`), isolated `.vd-worktrees/<thread_id>/` SQLite snapshots, `hw_merge` Violet Ghost lock preservation, and `ArtifactStore` inline review comments.
-- **Dual-Mode Workstation & 38-Module Command Bus (`apps/workstation`):** Unified `StudioWorkspace` (`vd.layout.v7`), shared `AppShell`, Mode B `NaradMissionControl`, Okabe-Ito color tokens, `SpecialistModals.tsx`, and 38 backend modules in `Ctrl+K` (`paletteRegistry.ts`, `commandBus.ts`), while deleting `apps/prototype-gui/`, `apps/desktop/`, and `shims/zustand.ts`.
-- **7-Layer `.vd-board/` Twins, Marketplace & `.vdz` Bundles (`packages/vd-board-packs`, `vdz_bundle.py`, `oshpark.toml`):** Enforced `F.CrtYd`/`F.SilkS`/`F.Fab` + 1:1 pin-pad bijection, shipped 20 SBC/MCU board packs (`Arduino UNO R3/Nano/Mega/Due`, `RPi 1..5 & HAT+`, `RPi Pico/W/2`, `ESP32/S3`, `STM32`, `Teensy 4.1`, `BeagleBone Black`, `Jetson Orin Nano`), added OSH Park fab costing, and implemented lossless `.vdz` archive round-trips.
-- **25 EE Footguns (`FG-01..25`), Co-Sim & Adversarial CI (`footgun_engine.py`, `cosim_engine.py`, `test_poison_boards_ci.py`, `verify-truth.py`):** Expanded deterministic footgun audits to `FG-25`, wired firmware-to-SPICE co-sim and `hardware_tests.yaml`, added 38 adversarial poison-board + `.vdz` tests, and enforced a 16-gate Playwright + daemon signoff (`scripts/test-dual-mode-narad-complete.py`) and 7-suite `scripts/verify-truth.py`.
-- **`vd kernel` Bridge, Tauri v2 `HttpOnly` Bootstrap & Portable Docker (`packages/cli`, `apps/tauri-shell`, `vd_kernel_bridge.py`, `docker/Dockerfile.portable`):** Added `vd kernel <op>` JSON stdin/stdout bridge with Python fallback, replaced `get_daemon_endpoint` with `get_daemon_bootstrap` (`POST /api/v1/auth/exchange`), and hardened portable container builds.
+- **Unified Studio Shell, Editors & 3D Assembly (`S6.01 → S6.04`):** Pure zero-DOM-sink `apps/desktop/src/` modules (`shellModel.ts` 14 menus / 8 `Alt+1..8` keep-alive personas / 6 pie menus / Okabe-Ito WCAG themes, `hudGhosts.ts` 6 live exact-`bigint`-nm HUD ghosts & 1-drag=1-undo, `editorsAndWizards.ts` IPC-7351B/C & IPC-7525 QFN stencil & 9-tab PCB calc, `codeAndConstraintEngine.ts` Monaco LRU-8 & `<16 ms` 5k-net Constraint Manager in `1.20 ms`, `viewport3dAndAssembly.ts` single-renderer cap, `occt-import-js` 60 s idle kill, 4-domain PR diff & `SystemAssembly` DAG), plus live regenerated `cli/vd_cli/` hitting **`321/322` (`99.7%`)** release parity (`renode` honestly `UI_ONLY_PENDING_CLI` / `S8.04`).
+- **Atopile, Pint/Z3/`pypdfium2` EE Rules & Hybrid Routing (`S7.01 → S7.04`):** Honest `ATO_TELEMETRY=0` `services/vd-host/adapters/atopile.py` with unidirectional `pinmap.json` reconciler, `services/vd-host/ee_rules/` (`18/18` poisoned boards caught, `0` FP on `5` clean boards), proposer-only `krt.py` scorer + live `FreeRouting 2.6.0` / `KiCad 10.0.8 --refill-zones`, and Hammerstad-Bekkadal 2D copper surface roughness Z₀ correction (`vd-placer` + `vd-cad-geom`).
+- **Multi-Physics, IDX, Z3 Pinmux & HIL Adapters (`S8.01 → S8.05`):** Honest fail-closed probes (`ENGINE_UNAVAILABLE` for unstaged external engines) paired with real local NumPy/Z3 implementations: Touchstone SVD passivity/reciprocity, complex RLC AC PDN & DC IR-drop nodal solver, FDTD CFL stability, S2P IL/RL/group-delay/eye opening, RSS clash (`>= 0.292 mm`) & ProSTEP IDX XML diff, Steinberg `fn >= 290 Hz` screen, remote OpenFOAM `v2612` key-only guard, Renode/Verilator manifests, pogo Test-Jig pitch validator, and Z3 bijective pinmux → synchronized `board_pins.h` / `board_pins.rs`.
+- **Manufacturing, Compliance, `100+20` Catalogs & `14/14` EvalOps (`S9.01 → S9.03.c`):** 6 fab presets (`registry/fabs/`), IPC-2581 XML + `vd-ci` SHA-256 manifest, DOE A–D + SHA-256 hash-chained `EcoLedger` + exact `Cp`/`Cpk` + FA photo pinning, InvenTree `>= 1.8.0` CVE-2026-161174 guard + CycloneDX 1.5 SBOM + live Typst `0.15.1` BIS/WPC/TEC/CPCB/FCC/CE/UL checklist PDF, `100` blocks + `20` SBC/SoM templates (`CC0-1.0`, `NOT_FABRICATED_0_OF_3`), `14/14` EvalOps (`E01–E14`), `5,000`-pad SQLite WAL stress + backup/wipe/restore SHA-256 drill + `.vd-replay.zip`, and real headless Chrome 21-state darkroom matrix.
+- **Security & CI Hardening:** Closed `X-VD-Agent-Role` HTTP `/mcp` capability bypass (`de0bd7c`, `a2e67a5`); unified `GPL-3.0-or-later` across manifests, docs, and SVGs; SHA-pinned all GitHub Actions workflows; added `audit_no_fakes.py --base` and `tests/integration/test_github_repo_integrity.py`; removed tracked `*.egg-info/` junk and non-ASCII duplicate banner.
 
-## How to Run It
+## Known Honest Limitations
 
-```bash
-# Windows (double-click launch.bat or run in terminal)
-launch.bat
-
-# macOS / Linux
-./launch.sh
-
-# Headless verification & 7-suite truth gate
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
-python scripts/verify-truth.py
-```
-
-## Verification & Known Limits
-
-- Hardware reference blueprints in `designs/` are software-verified only (`0/3` physically fabricated; Gate-8 human signoff required before fab).
-- Full Rust compilation and `cargo test --workspace` require Linux/macOS CI or local MSVC `link.exe` build tools on Windows; `cargo metadata --locked --format-version 1` passes offline and `.github/workflows/release-artifacts.yml` compiles 3-OS release artifacts.
-
-## Locked Artifact Digests (`v0.0.8` LF-Normalized SHA-256)
-
-- `pnpm-lock.yaml`: `72d2345c366f1088868c461f71fa07bd2ed67aec708d779991b283deee167030`
-- `uv.lock`: `4c8257400846a384b9d5aee4e823f43720828f2efa6b6566d9a3ffc010629506`
-- `Cargo.lock`: `e53a087a8b1d0a5b3b3e5bec8060f81a500370768fc6cd12b100f698a72482fb`
-- `apps/workstation/dist/index.html`: `c3d46fb6dfc5ae71698d206002fa04d2e485f3001d170c5c9653fada4df48d73`
+- Hardware blueprints remain **software-verified only (`NOT_FABRICATED_0_OF_3`)**. `S10.01` and `S10.02` require real fabricated PCBs and bench bring-up reports.
+- Staged `.vd-runtime/py314/Scripts/ato.exe` exits `-1073741795` (`0xC000001D` illegal instruction on host CPU) — reported honestly as `ENGINE_CRASHED`.
+- Optional external Stage 8 binaries (`xyce`, `vacask`, `qucs-s`, `palace`, `openEMS`, `elmer`, `ccx`, `renode`, `verilator`, `yosys`, `sby`, `probe-rs`, `sigrok-cli`, `openocd`, `freecad`, `foamRun`) and `krt`/`kikit`/`ibom`/`2581check`/`wireviz` are not bundled locally and fail closed with `ENGINE_UNAVAILABLE`.

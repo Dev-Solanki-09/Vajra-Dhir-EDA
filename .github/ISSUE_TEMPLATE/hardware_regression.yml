@@ -1,0 +1,33 @@
+name: Hardware Regression
+description: Report a DRC, ERC, SPICE, SI/PI, MCAD, Gerber, or bring-up regression on a board fixture
+title: "[HW-REG]: "
+labels: ["bug", "hardware-regression"]
+body:
+  - type: input
+    id: fixture
+    attributes:
+      label: Board / Fixture ID
+      placeholder: golden-buck-mcu, golden-mixed-mcu, or custom project ID
+    validations:
+      required: true
+  - type: input
+    id: stage
+    attributes:
+      label: Failing Tool / Stage
+      placeholder: e.g. kicad-cli 10.0.8 DRC, ngspice 47 TRAN, FreeRouting 2.6.0, IPC-D-356A
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs Actual Physical/Solver Result
+      placeholder: Include exact measured/simulated units (nm, mV, ps, dB, deg C).
+    validations:
+      required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Evidence / Replay Bundle
+      placeholder: Attach .vd-replay.zip, log excerpt, commit SHA, or scope/thermal screenshot.
+    validations:
+      required: false

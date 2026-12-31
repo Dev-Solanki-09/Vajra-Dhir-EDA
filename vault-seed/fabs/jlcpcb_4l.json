@@ -1,0 +1,17 @@
+{
+  "id": "jlcpcb_4l",
+  "name": "JLCPCB 4-Layer (JLC04161H-7628)",
+  "region": "Global",
+  "currency": "USD",
+  "layers": [
+    4
+  ],
+  "min_trace_mm": 0.09,
+  "min_space_mm": 0.09,
+  "min_drill_mm": 0.15,
+  "base_usd": 7.0,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 180,
+    "LQFP": 270
+  }
+}

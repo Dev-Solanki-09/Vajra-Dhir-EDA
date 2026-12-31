@@ -66,18 +66,48 @@ impl ConstraintEvaluator {
         let mut metrics = Vec::with_capacity(nets.len());
 
         for net in nets {
-            let skew_nm = net
+            let skew_i128 = net
                 .n_length_nm
-                .map(|n| (net.p_length_nm - n).abs())
+                .map(|n| (net.p_length_nm as i128 - n as i128).abs())
                 .unwrap_or(0);
-            let er = if net.er_eff > 0.1 { net.er_eff } else { 3.8 };
-            let delay_ps = LengthTuningEngine::compute_delay_ps(net.p_length_nm, er);
+            let skew_nm = skew_i128.min(i64::MAX as i128) as i64;
+            let er_valid = net.er_eff.is_finite() && net.er_eff > 0.0;
+            let delay_ps = if er_valid && net.p_length_nm >= 0 {
+                LengthTuningEngine::compute_delay_ps(net.p_length_nm, net.er_eff)
+            } else {
+                0.0
+            };
             metrics.push(NetDelayMetric {
                 net: net.name.clone(),
                 length_nm: net.p_length_nm,
                 skew_nm,
                 propagation_delay_ps: (delay_ps * 100.0).round() / 100.0,
             });
+
+            if !er_valid {
+                violations.push(ConstraintViolation {
+                    net: net.name.clone(),
+                    netclass: net.netclass.clone(),
+                    rule: "INVALID_ER_EFF".to_string(),
+                    actual_nm: 0,
+                    limit_nm: 0,
+                    severity: "ERROR".to_string(),
+                });
+            }
+            if net.width_nm <= 0
+                || net.clearance_nm < 0
+                || net.p_length_nm < 0
+                || net.n_length_nm.is_some_and(|n| n < 0)
+            {
+                violations.push(ConstraintViolation {
+                    net: net.name.clone(),
+                    netclass: net.netclass.clone(),
+                    rule: "INVALID_NET_GEOMETRY".to_string(),
+                    actual_nm: net.width_nm.min(net.clearance_nm).min(net.p_length_nm),
+                    limit_nm: 0,
+                    severity: "CRITICAL".to_string(),
+                });
+            }
 
             let Some(rule) = rule_map.get(net.netclass.as_str()) else {
                 violations.push(ConstraintViolation {
@@ -121,25 +151,53 @@ impl ConstraintEvaluator {
                     severity: "CRITICAL".to_string(),
                 });
             }
-            if let Some(min_len) = rule.min_length_nm.filter(|&m| net.p_length_nm < m) {
-                violations.push(ConstraintViolation {
-                    net: net.name.clone(),
-                    netclass: rule.name.clone(),
-                    rule: "MIN_ROUTED_LENGTH".to_string(),
-                    actual_nm: net.p_length_nm,
-                    limit_nm: min_len,
-                    severity: "ERROR".to_string(),
-                });
+            if let Some(min_len) = rule.min_length_nm {
+                if net.p_length_nm < min_len {
+                    violations.push(ConstraintViolation {
+                        net: net.name.clone(),
+                        netclass: rule.name.clone(),
+                        rule: "MIN_ROUTED_LENGTH".to_string(),
+                        actual_nm: net.p_length_nm,
+                        limit_nm: min_len,
+                        severity: "ERROR".to_string(),
+                    });
+                }
+                if let Some(n_len) = net.n_length_nm
+                    && n_len < min_len
+                {
+                    violations.push(ConstraintViolation {
+                        net: net.name.clone(),
+                        netclass: rule.name.clone(),
+                        rule: "MIN_ROUTED_LENGTH_N".to_string(),
+                        actual_nm: n_len,
+                        limit_nm: min_len,
+                        severity: "ERROR".to_string(),
+                    });
+                }
             }
-            if let Some(max_len) = rule.max_length_nm.filter(|&m| net.p_length_nm > m) {
-                violations.push(ConstraintViolation {
-                    net: net.name.clone(),
-                    netclass: rule.name.clone(),
-                    rule: "MAX_ROUTED_LENGTH".to_string(),
-                    actual_nm: net.p_length_nm,
-                    limit_nm: max_len,
-                    severity: "ERROR".to_string(),
-                });
+            if let Some(max_len) = rule.max_length_nm {
+                if net.p_length_nm > max_len {
+                    violations.push(ConstraintViolation {
+                        net: net.name.clone(),
+                        netclass: rule.name.clone(),
+                        rule: "MAX_ROUTED_LENGTH".to_string(),
+                        actual_nm: net.p_length_nm,
+                        limit_nm: max_len,
+                        severity: "ERROR".to_string(),
+                    });
+                }
+                if let Some(n_len) = net.n_length_nm
+                    && n_len > max_len
+                {
+                    violations.push(ConstraintViolation {
+                        net: net.name.clone(),
+                        netclass: rule.name.clone(),
+                        rule: "MAX_ROUTED_LENGTH_N".to_string(),
+                        actual_nm: n_len,
+                        limit_nm: max_len,
+                        severity: "ERROR".to_string(),
+                    });
+                }
             }
         }
 
@@ -158,6 +216,9 @@ impl ConstraintEvaluator {
     ) -> Option<vd_cad_geom::CoupledDiffPairTrajectory> {
         let gap = rule.diff_pair_gap_nm.unwrap_or(rule.min_clearance_nm);
         let zdiff = rule.target_zdiff_ohm.unwrap_or(90.0);
+        if rule.min_width_nm <= 0 || gap < 0 || !zdiff.is_finite() || zdiff <= 0.0 {
+            return None;
+        }
         DifferentialPairEngine::compute_coupled_pair(guide, rule.min_width_nm, gap, zdiff)
     }
 }

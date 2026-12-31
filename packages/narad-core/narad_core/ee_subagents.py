@@ -11,17 +11,10 @@ All operate strictly over structured HW-IR & live 12+4 MCP v2 dispatch.
 
 from __future__ import annotations
 
-import pathlib
 import sqlite3
-import sys
 from typing import Any, Dict, List, Optional
 
 from .subagents import delegate_task
-
-_REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
-_DAEMON_SRC = _REPO_ROOT / "packages" / "vd-daemon" / "src"
-if str(_DAEMON_SRC) not in sys.path:
-    sys.path.insert(0, str(_DAEMON_SRC))
 
 EE_SUBAGENT_SPECS = (
     ("Narad-Architect", "datasheet_researcher", "hw_inspect", "Architecture & BOM/datasheet inspection"),
@@ -40,13 +33,13 @@ def run_6_ee_subagents(
     con: Optional[sqlite3.Connection],
     goal: str = "Verify hardware design",
 ) -> Dict[str, Any]:
-    import mcp_live_server
+    import mcp_protocol_2026
 
     agent_results: List[Dict[str, Any]] = []
     for name, role, verb, desc in EE_SUBAGENT_SPECS:
         def _run_one(r: str, t: str, _v: str = verb, _n: str = name) -> Dict[str, Any]:
             # ADR-005: Narad-Auditor runs strictly isolated read-only verification without shared scratchpad
-            res = mcp_live_server.dispatch_mcp_tool(
+            res = mcp_protocol_2026.dispatch_mcp_tool(
                 _v,
                 {"agent_role": r, "isolated_auditor": _n == "Narad-Auditor"},
                 con=con,

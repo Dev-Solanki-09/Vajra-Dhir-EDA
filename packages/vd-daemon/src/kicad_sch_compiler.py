@@ -393,32 +393,64 @@ def apply_sch_graph_to_hwir(
                 (nc_id, board_id),
             )
 
+    try:
+        from .kicad.pcb_sync import infer_net_role_and_voltage
+    except ImportError:
+        from kicad.pcb_sync import infer_net_role_and_voltage  # type: ignore
+
     net_id_by_name: Dict[str, str] = {}
     prov_net = actor_kind if actor_kind in ("human", "agent", "cubo", "import", "compiler") else "import"
     for nname in graph["nets"]:
-        nrow = cur.execute("SELECT id FROM nets WHERE board_id = ? AND name = ?", (board_id, nname)).fetchone()
+        role, nom_v, is_hs = infer_net_role_and_voltage(nname)
+        nrow = cur.execute("SELECT id, signal_role FROM nets WHERE board_id = ? AND name = ?", (board_id, nname)).fetchone()
         if nrow:
             net_id_by_name[nname] = str(nrow[0])
+            if str(nrow[1] or "generic") == "generic" and role != "generic":
+                cur.execute(
+                    "UPDATE nets SET signal_role = ?, nominal_voltage_v = ?, is_high_speed = ? WHERE id = ? AND locked = 0",
+                    (role, nom_v, is_hs, str(nrow[0])),
+                )
         else:
             nid = new_uuidv7()
             net_id_by_name[nname] = nid
             cur.execute(
                 "INSERT INTO nets (id, board_id, name, net_class_id, signal_role, nominal_voltage_v, is_high_speed, provenance, locked, rev_lamport) "
-                "VALUES (?, ?, ?, ?, 'generic', 0.0, 0, ?, 0, 1)",
-                (nid, board_id, nname, nc_id, prov_net),
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)",
+                (nid, board_id, nname, nc_id, role, nom_v, is_hs, prov_net),
             )
 
+    valid_etypes = (
+        "input",
+        "output",
+        "bidirectional",
+        "tri_state",
+        "passive",
+        "power_in",
+        "power_out",
+        "open_collector",
+        "open_emitter",
+        "no_connect",
+    )
     for pb in graph["pin_bindings"]:
         pb_cid = comp_id_by_ref.get(pb["refdes"])
         pb_nid = net_id_by_name.get(pb["net_name"])
         if not pb_cid or not pb_nid:
             continue
-        pin_row = cur.execute("SELECT id FROM component_pins WHERE component_id = ? AND pin_number = ?", (pb_cid, pb["pin_number"])).fetchone()
+        pin_etype = pb["elec_type"] if pb["elec_type"] in valid_etypes else "passive"
+        pin_row = cur.execute(
+            "SELECT id, elec_type FROM component_pins WHERE component_id = ? AND pin_number = ?",
+            (pb_cid, pb["pin_number"]),
+        ).fetchone()
         pid = str(pin_row[0]) if pin_row else new_uuidv7()
         if not pin_row:
             cur.execute(
                 "INSERT INTO component_pins (id, component_id, pin_number, pin_name, elec_type) VALUES (?, ?, ?, ?, ?)",
-                (pid, pb_cid, pb["pin_number"], pb["pin_name"], pb["elec_type"] if pb["elec_type"] in ("input", "output", "bidirectional", "tri_state", "passive", "power_in", "power_out", "open_collector", "open_emitter", "no_connect") else "passive"),
+                (pid, pb_cid, pb["pin_number"], pb["pin_name"], pin_etype),
+            )
+        elif str(pin_row[1]) != pin_etype and pin_etype != "passive":
+            cur.execute(
+                "UPDATE component_pins SET pin_name = ?, elec_type = ? WHERE id = ?",
+                (pb["pin_name"], pin_etype, pid),
             )
         cur.execute(
             "INSERT INTO pin_net_bindings (id, pin_id, net_id, provenance) VALUES (?, ?, ?, ?) ON CONFLICT(pin_id) DO UPDATE SET net_id = excluded.net_id",

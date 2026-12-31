@@ -19,7 +19,7 @@ _DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
 if str(_DAEMON_SRC) not in sys.path:
     sys.path.insert(0, str(_DAEMON_SRC))
 
-import sync_propagator  # noqa: E402
+import broker  # noqa: E402
 from board_store import init_db  # noqa: E402
 
 _HUMAN_TOKEN = "vd-m-act-02-human-tok"
@@ -47,7 +47,7 @@ def test_commit_tx_defaults_missing_principal_to_agent(tmp_path: pathlib.Path) -
     db_path = tmp_path / "default_principal.vd.db"
     con = init_db(db_path)
     try:
-        code, body = sync_propagator.commit_tx(
+        code, body = broker.commit_tx(
             con,
             {
                 "actor_kind": "human",

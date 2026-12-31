@@ -4,6 +4,7 @@ Zero third-party vendor SDKs required in Ring 1 (uses stdlib urllib + _NoRedirec
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import urllib.error
@@ -143,7 +144,7 @@ def _load_budget_pricing() -> Dict[str, Any]:
         try:
             return json.loads(bp.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 146)
     return {
         "limits": {"max_tokens_per_turn": 30000, "per_turn_cost_cap_usd": 0.50},
         "pricing": {

@@ -37,12 +37,15 @@ members = [
     "packages/bom-analytics",
     "packages/silicon-pack",
     "packages/vd-daemon",
+    "packages/vd-hid",
+    "crates/vd-types",
+    "crates/vd-hw-ir",
 ]
 
 [workspace.package]
-version = "0.0.8"
+version = "0.0.9"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 rusqlite = { version = "0.34", features = ["bundled", "uuid"] }

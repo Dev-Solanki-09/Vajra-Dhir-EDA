@@ -4,6 +4,7 @@ Maintains exact i64 nm coordinates and UUIDv7 identifiers.
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import math
@@ -27,6 +28,7 @@ SCHEMA_PERFECTION = pathlib.Path("packages/hw-ir/schema/002_manual_perfection.sq
 SCHEMA_PEC = pathlib.Path("packages/hw-ir/schema/003_pec_ir.sql")
 SCHEMA_UNIFY = pathlib.Path("packages/hw-ir/schema/0004_unify.sql")
 SCHEMA_DURABLE = pathlib.Path("packages/hw-ir/schema/005_durable_control_plane.sql")
+SCHEMA_PADS_GATES = pathlib.Path("packages/hw-ir/schema/006_pads_and_gate_receipts.sql")
 BUDGET_PATH = pathlib.Path("budget.json")
 
 _RO_TLS = threading.local()
@@ -65,7 +67,7 @@ def board_bbox_nm(outline_polygon_nm: str | list[Any]) -> tuple[int, int]:
             if xs and ys:
                 return max(1_000_000, max(xs) - min(xs)), max(1_000_000, max(ys) - min(ys))
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 69)
     return 60_000_000, 40_000_000
 
 
@@ -94,7 +96,7 @@ def load_budget(budget_path: pathlib.Path = BUDGET_PATH) -> dict[str, Any]:
             with open(budget_path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 98)
     return {
         "session_hard_cap_usd": 5.0,
         "usd_to_inr_rate": 84.5,
@@ -306,6 +308,10 @@ def init_db(
             from db_queries import apply_hwir_migrations
         apply_hwir_migrations(con, schema_dir=schema_v001.parent if schema_v001.is_absolute() else None)
     else:
+        try:
+            from .db_queries import apply_hwir_migrations
+        except ImportError:
+            from db_queries import apply_hwir_migrations
         for extra_sql in (SCHEMA_UNIFY, SCHEMA_DURABLE):
             if extra_sql.exists():
                 con.executescript(extra_sql.read_text(encoding="utf-8"))
@@ -313,6 +319,16 @@ def init_db(
         proj_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()}
         if proj_cols and "spec_contract_json" not in proj_cols:
             con.execute("ALTER TABLE projects ADD COLUMN spec_contract_json TEXT NOT NULL DEFAULT '{}'")
+        has_gate_receipts = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='gate_receipts'"
+        ).fetchone()
+        if not has_gate_receipts and SCHEMA_PADS_GATES.exists():
+            con.executescript(SCHEMA_PADS_GATES.read_text(encoding="utf-8"))
+        if proj_cols and "current_artifact_sha256" not in {
+            str(r[1]) for r in con.execute("PRAGMA table_info(projects)").fetchall()
+        }:
+            con.execute("ALTER TABLE projects ADD COLUMN current_artifact_sha256 TEXT NOT NULL DEFAULT ''")
+        _ = apply_hwir_migrations  # keep migration helper reachable
         board_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(boards)").fetchall()}
         if board_cols and "outline_polygon_nm" not in board_cols:
             con.execute(
@@ -342,7 +358,7 @@ def init_db(
         try:
             con.execute(idx_sql)
         except sqlite3.OperationalError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 360)
 
     con.execute("INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'readonly_untrusted', 0)")
     if ensure_external_id_map_fn is not None:
@@ -373,7 +389,7 @@ def seed_reference_board(con: sqlite3.Connection) -> str:
     cur.execute(
         """
         INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc)
-        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, ?, ?)
+        VALUES (?, 'VD-BRD-001: USB-C PD 12V -> 3.3V/3A Sync Buck', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, ?, ?)
         """,
         (pid, now_ts, now_ts),
     )
@@ -719,8 +735,15 @@ def run_deterministic_verify(snap: dict[str, Any]) -> dict[str, Any]:
     delta_il = (vout * (1.0 - duty)) / (fsw * l_uh * 1e-6)
     i_sat_req = (iout + delta_il / 2.0) * 1.25
     ripple_mvpp = ((delta_il / (8.0 * fsw * c_eff_uf * 1e-6)) + (delta_il * esr_ohm)) * 1000.0
-    area_mil2 = (iout / (0.048 * (10.0 ** 0.44))) ** (1.0 / 0.725)
-    ipc2152_min_trace_mm = (area_mil2 / 1.378) * 0.0254
+    from physics_derating import calculate_ipc2152_trace_temp_rise
+    lo_nm, hi_nm = 50_000, 25_000_000
+    for _ in range(40):
+        mid_nm = (lo_nm + hi_nm) // 2
+        if calculate_ipc2152_trace_temp_rise(iout, mid_nm, 35_000, is_external=True) > 10.0:
+            lo_nm = mid_nm
+        else:
+            hi_nm = mid_nm
+    ipc2152_min_trace_mm = ((lo_nm + hi_nm) / 2.0) / 1_000_000.0
     error_count = sum(1 for c in checks if not c["passed"] and c["severity"] == "error")
     warning_count = sum(1 for c in checks if not c["passed"] and c["severity"] == "warning")
 

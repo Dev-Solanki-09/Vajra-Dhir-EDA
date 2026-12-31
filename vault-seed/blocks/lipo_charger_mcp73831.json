@@ -1,0 +1,23 @@
+{
+  "id": "lipo_charger_mcp73831",
+  "title": "Single-Cell Li-Ion CC/CV Charger",
+  "category": "power",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:MCP73831",
+    "R1:2K",
+    "C1:4.7uF",
+    "C2:4.7uF",
+    "J1:BATT"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

@@ -19,7 +19,7 @@ _DAEMON_SRC = _ROOT / "packages" / "vd-daemon" / "src"
 if str(_DAEMON_SRC) not in sys.path:
     sys.path.insert(0, str(_DAEMON_SRC))
 
-import db_tx  # noqa: E402
+import broker  # noqa: E402
 import independent_auditor  # noqa: E402
 from board_store import init_db  # noqa: E402
 
@@ -56,13 +56,13 @@ def test_reset_actor_ctx_rolls_back_dirty_transaction(tmp_path: pathlib.Path) ->
     try:
         con.execute(
             "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.commit()
         con.execute("BEGIN IMMEDIATE")
         con.execute("UPDATE projects SET rev_lamport = 99 WHERE id = 'p1'")
         assert con.in_transaction
-        db_tx.reset_actor_ctx(con)
+        broker.reset_actor_ctx(con)
         row = con.execute("SELECT rev_lamport FROM projects WHERE id = 'p1'").fetchone()
         assert int(row[0]) == 1
     finally:
@@ -74,7 +74,7 @@ def test_independent_auditor_vetoes_stale_accepted_approval(tmp_path: pathlib.Pa
     try:
         con.execute(
             "INSERT INTO projects (id, name, domain, dlp_class, autonomy_level, current_gate, target_fab_or_pdk, max_bom_cost_usd, ambient_temp_max_c, spec_contract_json, rev_lamport, created_at_utc, updated_at_utc) "
-            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G4_VIRTUAL_LAB', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 2, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+            "VALUES ('p1', 'proj', 'pcb', 'NDA_AIRGAPPED', 'L3_GATE_COPILOT', 'G1_SPEC_LOCK', 'jlcpcb_4l_7628', 18.0, 40.0, '{}', 2, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
         )
         con.execute(
             """

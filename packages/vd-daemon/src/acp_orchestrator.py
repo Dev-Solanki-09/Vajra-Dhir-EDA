@@ -9,6 +9,7 @@ Integrates:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import pathlib
@@ -231,7 +232,7 @@ def get_dlp_policy(con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
                 if row[1] in AGENT_MODES:
                     mode = str(row[1])
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 234)
     return {
         "tier": tier,
         "mode": mode,
@@ -269,7 +270,7 @@ def set_dlp_policy(
             )
             con.commit()
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 272)
     return get_dlp_policy(con=con)
 
 
@@ -292,7 +293,7 @@ def _git_tree_sha(cwd: pathlib.Path) -> str:
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 295)
     return "0" * 40
 
 
@@ -346,8 +347,8 @@ def rewind_dual_checkpoint(con: sqlite3.Connection, checkpoint_id: Optional[str]
     proj_dir = pathlib.Path(snap["project_dir"])
     for rel, content in snap["files"].items():
         write_text_atomic(proj_dir / rel, content)
-    from db_tx import sqlite_tx
-    with sqlite_tx(con, actor_kind="human", allow_lock_override=1):
+    from broker import broker_tx
+    with broker_tx(con, actor_kind="human", allow_lock_override=1):
         cur = con.cursor()
         for c in snap["components"]:
             cur.execute(

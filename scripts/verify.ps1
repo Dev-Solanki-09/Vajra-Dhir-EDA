@@ -67,6 +67,11 @@ try {
       packages/mcp-gateway/tests/mcp_server.test.mjs
   }
   Invoke-Gate 'pytest symbolic-verifier' { python -m pytest packages/symbolic-verifier -q }
+  Invoke-Gate 'pytest unit tests' { python -m pytest tests/unit -q }
+  Invoke-Gate 'repo hygiene' { python scripts/check_repo_hygiene.py }
+  Invoke-Gate 'license hygiene' { python scripts/check_licenses.py }
+  Invoke-Gate 'ui parity integrity' { python scripts/check_parity.py }
+  Invoke-Gate 'anti-fake diff check' { python scripts/audit_no_fakes.py }
 
   $hash = Get-WorkspaceStateHash
   if ($hash -ne $preHash) {
@@ -78,7 +83,7 @@ try {
   $utf8NoBom = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText((Join-Path $RepoRoot '.verify-stamp.json'), $stampJson, $utf8NoBom)
 
-  Write-Output "VERIFY: PASS (8 gates; log: .verify-last.log)"
+  Write-Output "VERIFY: PASS (13 gates; log: .verify-last.log)"
 } finally {
   if ((Get-Location).Path -eq $RepoRoot) {
     Pop-Location

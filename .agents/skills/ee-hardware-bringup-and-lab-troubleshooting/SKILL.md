@@ -1,7 +1,7 @@
 ---
 name: ee-hardware-bringup-and-lab-troubleshooting
 title: First-Power-On Bring-Up Protocol & Bench Fault Isolation
-description: Execute safe smoke-free board bring-up: rail short checks, current-limited bench PSU ramp, ripple/ringing probing with spring ground, thermal camera hot-spot triage, and SWD/WebSerial flashing.
+description: "Execute safe smoke-free board bring-up: rail short checks, current-limited bench PSU ramp, ripple/ringing probing with spring ground, thermal camera hot-spot triage, and SWD/WebSerial flashing."
 license: Apache-2.0
 tags: [bringup, troubleshooting, psu, oscilloscope, short, ripple, thermal, webserial]
 version: 1.0.0

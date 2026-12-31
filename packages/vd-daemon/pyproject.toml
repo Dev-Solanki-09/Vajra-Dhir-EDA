@@ -1,0 +1,26 @@
+[project]
+name = "vd-daemon"
+version = "0.0.9"
+description = "Vajra-Dhīr EDA Local Loopback Daemon & HW-IR Orchestrator"
+requires-python = ">=3.14,<3.15"
+license = { text = "AGPL-3.0-only" }
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = [
+    "board_store",
+    "broker",
+    "daemon",
+    "db_tx",
+    "egress_guard",
+    "propagator",
+    "runtime_envs",
+    "_native_bridge",
+    "vd_kernel_bridge",
+]
+packages = ["kicad", "routing", "security"]

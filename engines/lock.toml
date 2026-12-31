@@ -1,0 +1,68 @@
+# Engine Version Lockfile (Reconciled 2026-12-31)
+# Entries with verified_live = false must be probed & SHA-256 pinned before offline bundling.
+
+[meta]
+schema_version = 1
+updated = "2026-12-31"
+baseline_tag = "legacy-d244248"
+
+[pins.hermes_agent]
+repo = "NousResearch/hermes-agent"
+version = "1.1.2"
+commit = "d8778557d325"
+license = "MIT"
+verified_live = true
+sha256 = "PENDING_DOWNLOAD_PIN"
+
+[pins.kicad]
+target_version = "10.0.9"
+staged_local_version = "10.0.8"
+license = "GPL-3.0-or-later"
+verified_live = true
+sha256 = "PENDING_DOWNLOAD_PIN"
+
+[pins.inventree]
+min_version = "1.8.0"
+license = "MIT"
+verified_live = false
+note = "Pin >=1.8.0 to exclude CVE-2026-161174 and older auth CVEs."
+
+[pins.freerouting]
+target_version = "2.6.0"
+staged_local_version = "2.6.0"
+license = "GPL-3.0"
+verified_live = true
+sha256 = "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
+note = "Requires JVM >= 25 (class file 69.0). Staged in .vd-runtime/freerouting/freerouting.jar with Temurin JDK 25 (sha256=849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b); offline_mode=true enforced."
+
+[pins.ngspice]
+target_version = "47"
+license = "BSD-3-Clause"
+verified_live = false
+
+[pins.typst]
+target_version = "0.15.1"
+staged_local_version = "0.15.1"
+license = "Apache-2.0"
+verified_live = true
+sha256 = "19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736"
+
+[pins.renode]
+target_version = "1.17.1"
+license = "MIT"
+verified_live = false
+
+[pins.palace]
+target_version = "0.20"
+license = "Apache-2.0"
+verified_live = false
+
+[pins.openems]
+target_version = "0.37.0"
+license = "GPL-3.0"
+verified_live = false
+
+[pins.openfoam]
+target_version = "v2612"
+license = "GPL-3.0"
+verified_live = false

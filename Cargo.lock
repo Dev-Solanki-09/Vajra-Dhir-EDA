@@ -758,6 +758,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "hidapi"
+version = "2.6.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "818c0e1d27887aaf76fe737042e27a66b796a7b099e6d2e1a72d106c2dff3fa6"
+dependencies = [
+ "cc",
+ "cfg-if",
+ "libc",
+ "pkg-config",
+ "windows-sys",
+]
+
+[[package]]
 name = "http"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2152,7 +2165,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vd-autorouter"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2163,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "vd-bom-analytics"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2239,7 +2252,7 @@ dependencies = [
 
 [[package]]
 name = "vd-compliance-hbom"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2260,7 +2273,7 @@ dependencies = [
 
 [[package]]
 name = "vd-constraint-mgr"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2269,7 +2282,7 @@ dependencies = [
 
 [[package]]
 name = "vd-control-loop"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2278,7 +2291,7 @@ dependencies = [
 
 [[package]]
 name = "vd-daemon"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "axum",
  "rusqlite",
@@ -2289,6 +2302,7 @@ dependencies = [
  "uuid",
  "vd-cad-geom",
  "vd-ir",
+ "vd-pdn-solver",
 ]
 
 [[package]]
@@ -2325,12 +2339,30 @@ dependencies = [
 
 [[package]]
 name = "vd-footprint-synth"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "uuid",
+]
+
+[[package]]
+name = "vd-hid"
+version = "0.0.9"
+dependencies = [
+ "hidapi",
+]
+
+[[package]]
+name = "vd-hw-ir"
+version = "0.0.9"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "vd-types",
 ]
 
 [[package]]
@@ -2455,7 +2487,7 @@ dependencies = [
 
 [[package]]
 name = "vd-schematic-beautifier"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2465,7 +2497,7 @@ dependencies = [
 
 [[package]]
 name = "vd-silicon-pack"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2483,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "vd-solver-recovery"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2505,7 +2537,7 @@ dependencies = [
 
 [[package]]
 name = "vd-transcoder"
-version = "0.0.6"
+version = "0.0.8"
 dependencies = [
  "notify",
  "serde",
@@ -2515,6 +2547,17 @@ dependencies = [
  "thiserror 2.0.21",
  "uuid",
  "vd-ir",
+]
+
+[[package]]
+name = "vd-types"
+version = "0.0.9"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]

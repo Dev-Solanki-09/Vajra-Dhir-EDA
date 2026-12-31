@@ -1,6 +1,7 @@
 """Prompt 15 & 16 Manufacturing Gerber Export & Fab Pack REST routes (loopback only)."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -52,7 +53,7 @@ def export_cached_gerbers(pcb_path: pathlib.Path, use_cache: bool = True) -> Dic
             data["cache_hit"] = True
             return data
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 55)
     res = _BRIDGE.export_gerbers_with_contents(pcb_path)
     res["cache_hit"] = False
     cache_file.write_text(json.dumps(res), encoding="utf-8")

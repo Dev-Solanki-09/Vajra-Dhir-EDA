@@ -14,3 +14,4 @@ tower-http.workspace = true
 uuid.workspace = true
 vd-cad-geom = { path = "../cad-geom" }
 vd-hw-ir = { package = "vd-ir", path = "../hw-ir" }
+vd-pdn-solver = { path = "../pdn-solver" }

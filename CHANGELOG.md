@@ -3,6 +3,21 @@
 All notable changes to Vajra-Dhīr EDA will be documented in this file.
 The format is based on Keep a Changelog.
 
+## [0.0.9] - 2026-12-31 (`v0.0.9-pre Alpha`)
+
+> **Hardware Fabrication Status:** `NOT_FABRICATED_0_OF_3` (`S10.01` and `S10.02` remain strictly `PENDING` until physical PCBs are fabricated and bench-verified).
+
+### Added
+- **Unified Studio Shell, Editors & 3D Assembly (`S6.01 → S6.04`):** Pure zero-DOM-sink `apps/desktop/src/` modules (`shellModel.ts` 14 menus / 8 `Alt+1..8` keep-alive personas / 6 pie menus / Okabe-Ito WCAG themes, `hudGhosts.ts` 6 live exact-`bigint`-nm HUD ghosts & 1-drag=1-undo, `editorsAndWizards.ts` IPC-7351B/C & IPC-7525 QFN stencil & 9-tab PCB calc, `codeAndConstraintEngine.ts` Monaco LRU-8 & `<16 ms` 5k-net Constraint Manager in `1.20 ms`, `viewport3dAndAssembly.ts` single-renderer cap & `occt-import-js` 60 s idle kill & 4-domain PR diff & `SystemAssembly` DAG), plus live regenerated `cli/vd_cli/` hitting **`321/322` (`99.7%`)** release parity (`renode` honestly `UI_ONLY_PENDING_CLI` / `S8.04`).
+- **Atopile, Pint/Z3/pypdfium2 EE Rules & Hybrid Routing (`S7.01 → S7.04`):** Honest `ATO_TELEMETRY=0` `adapters/atopile.py` with unidirectional `pinmap.json` reconciler, `services/vd-host/ee_rules/` (Pint electrical/MLCC DC-bias, thermal Arrhenius, ESD/Pre-EMC, `2^k` WCCA, Z3 `RSMRST# -> PLT_RST#`, bounded `pypdfium2` errata RAG — `18/18` poisoned boards caught, `0` FP on `5` clean boards), proposer-only `adapters/krt.py` + live `FreeRouting 2.6.0` / `KiCad 10.0.8 --refill-zones`, and Hammerstad-Bekkadal 2D copper roughness Z₀ correction (`vd-placer` + `vd-cad-geom`).
+- **Multi-Physics, IDX, Z3 Pinmux & HIL Adapters (`S8.01 → S8.05`):** Honest fail-closed probes for unstaged optional external engines (`ENGINE_UNAVAILABLE`) paired with real local physics/math implementations: Touchstone SVD passivity/reciprocity, complex RLC AC PDN & DC IR-drop nodal solver, FDTD CFL stability, S2P IL/RL/group-delay/eye opening, RSS clash (`>= 0.292 mm`) & ProSTEP IDX XML round-trip, Steinberg `fn >= 290 Hz` screen, remote OpenFOAM `v2612` key-only guard, Renode/Verilator manifests, pogo Test-Jig pitch validator, and Z3 bijective pinmux → synchronized `board_pins.h` / `board_pins.rs`.
+- **Manufacturing, Compliance, 100+20 Catalogs & EvalOps (`S9.01 → S9.03.c`):** 6 fab presets (`registry/fabs/`), IPC-2581 XML + `vd-ci` SHA-256 manifest, DOE A–D + SHA-256 hash-chained `EcoLedger` + exact `Cp`/`Cpk` + FA photo pinning, InvenTree `>= 1.8.0` CVE-2026-161174 guard + CycloneDX 1.5 SBOM + live Typst `0.15.1` BIS/WPC/TEC/CPCB/FCC/CE/UL checklist PDF, `100` blocks + `20` SBC/SoM templates (`CC0-1.0`, `NOT_FABRICATED_0_OF_3`), `14/14` EvalOps (`E01–E14`), `5,000`-pad SQLite WAL stress + backup/wipe/restore SHA-256 drill + `.vd-replay.zip`, `.github/workflows/release-installers.yml`, and headless Chrome 21-state darkroom matrix.
+
+### Known Honest Gaps
+- Staged `.vd-runtime/py314/Scripts/ato.exe` exits `-1073741795` (`0xC000001D` illegal instruction on host CPU) — reported honestly as `ENGINE_CRASHED`.
+- Optional external Stage 8 binaries (`xyce`, `vacask`, `qucs-s`, `palace`, `openEMS`, `elmer`, `ccx`, `renode`, `verilator`, `yosys`, `sby`, `probe-rs`, `sigrok-cli`, `openocd`, `freecad`, `foamRun`) and `krt`/`kikit`/`ibom`/`2581check`/`wireviz` are not staged locally — all return `ENGINE_UNAVAILABLE`.
+- License unified to `GPL-3.0-or-later` (`LICENSE`).
+
 ## [0.0.8] - 2026-12-07
 
 ### Added

@@ -10,6 +10,11 @@ import sqlite3
 import uuid
 from typing import Any, Dict, List, Optional
 
+try:
+    from .broker import broker_tx
+except ImportError:
+    from broker import broker_tx  # type: ignore[no-redef]
+
 
 _DDL = """
 CREATE TABLE IF NOT EXISTS revision_approvals (
@@ -102,20 +107,20 @@ def create_bound_approval(
         "prev_entry_sha256": prev_sha,
     }
     entry_sha = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
-    con.execute(
-        """
-        INSERT INTO revision_approvals
-            (approval_id, project_id, rev_id, patch_id, patch_sha256, agent_id, human_id,
-             verification_sha256, scope, kind, payload_json, status, created_at_utc, expires_at_utc,
-             prev_entry_sha256, entry_sha256)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
-        """,
-        (
-            aid, project_id, int(rev_id), patch_id, patch_sha, agent_id, human_id,
-            ver_sha, scope, kind, payload_json, created, expires, prev_sha, entry_sha,
-        ),
-    )
-    con.commit()
+    with broker_tx(con, actor_kind="human") as tx_con:
+        tx_con.execute(
+            """
+            INSERT INTO revision_approvals
+                (approval_id, project_id, rev_id, patch_id, patch_sha256, agent_id, human_id,
+                 verification_sha256, scope, kind, payload_json, status, created_at_utc, expires_at_utc,
+                 prev_entry_sha256, entry_sha256)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
+            """,
+            (
+                aid, project_id, int(rev_id), patch_id, patch_sha, agent_id, human_id,
+                ver_sha, scope, kind, payload_json, created, expires, prev_sha, entry_sha,
+            ),
+        )
     _append_jsonl_ledger(ledger_path, {**body, "entry_sha256": entry_sha})
     return {**body, "payload": payload, "entry_sha256": entry_sha}
 

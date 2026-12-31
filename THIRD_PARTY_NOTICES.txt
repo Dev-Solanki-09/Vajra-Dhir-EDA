@@ -1,0 +1,44 @@
+Vajra-Dhīr EDA — Third-Party Notices & Upstream Attributions
+=============================================================
+Updated: 2026-12-31 (Q4 Approved — Unified GPL-3.0-or-later)
+Current Repository License: GPL-3.0-or-later (see LICENSE).
+
+Upstream Libraries & Agent Runtime (MIT / Apache-2.0 / BSD)
+-----------------------------------------------------------
+- NousResearch/hermes-agent v1.1.2 (d8778557d325) — MIT License
+  Target unmodified NARAD agent runtime (isolated in .vajra/engines/narad-venv/).
+- theacodes/kicanvas — MIT License
+  KiCad schematic & PCB rendering patterns (packages/kicanvas-core/).
+- dockview-react — MIT License
+  Multi-view docking IDE shell.
+- tscircuit/footprinter & tscircuit/jlcsearch — MIT License
+  Parametric footprint synthesis & part search references.
+- hildogjr/KiCost — MIT License
+  Multi-distributor BOM costing references.
+- espressif/esptool-js — Apache-2.0 License
+  Browser WebSerial firmware flasher.
+- React, TypeScript, Vite, zustand, uPlot, Yjs, three.js, lucide-react — MIT License.
+- Rust crates (rusqlite, rstar, i_overlay, i_triangle, cavalier_contours, wasmtime,
+  serde, sha2, uuid, tokio, axum, rayon, thiserror) — MIT / Apache-2.0 dual licenses.
+- Python packages (atopile, z3-solver, sympy, pint, control, duckdb, pypdfium2,
+  pdfplumber, pydantic, kikit, opentelemetry-api/sdk) — MIT / BSD / Apache-2.0.
+- Bundled offline fonts (Inter, JetBrainsMono, NewComputerModern) — SIL OFL 1.1
+  (see third_party/fonts/OFL.txt).
+
+Weak-Copyleft / Isolated Runtime Components
+-------------------------------------------
+- elkjs — EPL-2.0 (unmodified npm package).
+- occt-import-js — LGPL-2.1-with-OCCT-exception (browser Web Worker boundary).
+
+External CLI Subprocess Ecosystems (Not Statically Linked)
+----------------------------------------------------------
+- KiCad (kicad-cli 10.0.8 portable / 10.0.9 target) — GPL-3.0-or-later
+- FreeRouting v2.6.0 — GPL-3.0
+- ngspice 47 — BSD-3-Clause
+- Typst 0.15.1 — Apache-2.0
+- Xyce 7.10 / Qucs-S 26.2.0 / openEMS v0.37.0 / OpenFOAM v2612 — GPL-3.0
+- Palace 0.20 / build123d>=0.15.0 — Apache-2.0
+- Renode 1.17.1 / KiKit v1.8.1 — MIT
+- Elmer FEM — LGPL-2.1
+- CalculiX — GPL-2.0-only (executed strictly as external OS CLI subprocess)
+- PyMuPDF (optional plugin) — AGPL-3.0 (executed strictly as external OS CLI subprocess)

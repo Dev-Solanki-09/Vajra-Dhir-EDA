@@ -1,0 +1,13 @@
+(kicad_pcb (version 20241229) (generator "vajra-dhir-eda")
+  (general (thickness 1.6))
+  (layers
+    (0 "F.Cu" signal)
+    (31 "B.Cu" signal)
+    (44 "Edge.Cuts" user)
+  )
+  (gr_rect (start 0 0) (end 50.8 22.86) (stroke (width 0.1) (type solid)) (layer "Edge.Cuts") (locked yes))
+  (footprint "MountingHole:MountingHole_2.5mm" (locked yes) (layer "F.Cu") (at 2.54 2.54))
+  (footprint "MountingHole:MountingHole_2.5mm" (locked yes) (layer "F.Cu") (at 48.26 2.54))
+  (footprint "Connector_PinHeader_2.54mm:PinHeader_1x16_P2.54mm_Vertical" (locked yes) (layer "F.Cu") (at 25.4 20.32))
+  (footprint "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical" (locked yes) (layer "F.Cu") (at 25.4 2.54))
+)

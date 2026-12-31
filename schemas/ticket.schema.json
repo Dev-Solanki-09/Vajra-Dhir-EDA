@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/ticket.schema.json",
+  "title": "NARAD Blackboard ConflictTicket",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticket_id", "state", "owner_role", "cycle", "summary"],
+  "properties": {
+    "ticket_id": { "type": "string", "minLength": 1 },
+    "state": {
+      "enum": ["OPEN", "CLAIMED", "ARTIFACT_ATTACHED", "VERIFIED", "CLOSED", "STALLED_ESCALATED"]
+    },
+    "owner_role": { "type": "string", "minLength": 1 },
+    "cycle": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "summary": { "type": "string", "minLength": 1 },
+    "artifact_refs": { "type": "array", "items": { "type": "string" } },
+    "entity_uuids": { "type": "array", "items": { "type": "string" } }
+  }
+}

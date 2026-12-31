@@ -1,4 +1,4 @@
-# Claims Register — Vajra-Dhīr EDA (`v0.0.8`)
+# Claims Register — Vajra-Dhīr EDA (`v0.0.9`)
 
 > **Hardware Status:** `Software Reference Blueprints (0/3 Physically Fabricated)`. Reference designs in `designs/` are verified through software DRC, formal constraints, and simulation harnesses; physical bench testing has not yet been performed.
 >

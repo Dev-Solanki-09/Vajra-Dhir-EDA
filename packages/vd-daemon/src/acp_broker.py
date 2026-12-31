@@ -68,9 +68,9 @@ def handle_acp_jsonrpc(req: Dict[str, Any], con: Optional[sqlite3.Connection] = 
                 return {"jsonrpc": "2.0", "id": rid, "result": {"sessionId": sid, "stopReason": "cancelled"}}
             sess["history"].append({"role": "user", "text": prompt_text})
         try:
-            from .mcp_live_server import dispatch_mcp_tool
+            from .mcp_protocol_2026 import dispatch_mcp_tool
         except ImportError:
-            from mcp_live_server import dispatch_mcp_tool
+            from mcp_protocol_2026 import dispatch_mcp_tool  # type: ignore[no-redef]
         low = prompt_text.lower()
         verb = "hw_verify" if "verify" in low or "drc" in low else ("hw_simulate" if "sim" in low else "hw_inspect")
         role = "verification_agent" if verb in ("hw_verify", "hw_simulate") else "datasheet_researcher"

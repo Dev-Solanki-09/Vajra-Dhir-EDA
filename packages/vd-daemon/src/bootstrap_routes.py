@@ -9,6 +9,7 @@ Implements:
 """
 
 from __future__ import annotations
+import logging
 
 import base64
 import hashlib
@@ -111,7 +112,7 @@ def _broadcast_event(ev: Dict[str, Any]) -> None:
         try:
             q.put_nowait(ev)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 114)
 
 
 def load_manifest() -> Dict[str, Any]:
@@ -183,6 +184,12 @@ def _load_trusted_ed25519_pubkeys(trusted_pubkeys: Optional[Dict[str, str]] = No
     roots = dict(OFFICIAL_COMPANION_TRUST_ROOTS)
     override_file = os.environ.get("VD_COMPANION_TRUST_ROOTS_FILE", "").strip()
     if override_file:
+        test_mode_active = os.environ.get("VD_TEST_MODE", "").strip() == "1"
+        airgapped = os.environ.get("NDA_AIRGAPPED", "").strip() == "1"
+        if not test_mode_active or airgapped:
+            raise ValueError(
+                "INVALID_TRUST_ROOTS_OVERRIDE: VD_COMPANION_TRUST_ROOTS_FILE requires VD_TEST_MODE=1 and NDA_AIRGAPPED!=1"
+            )
         p = pathlib.Path(override_file)
         if not p.is_file():
             raise ValueError(f"INVALID_TRUST_ROOTS_FILE: missing file {override_file}")
@@ -197,6 +204,10 @@ def _load_trusted_ed25519_pubkeys(trusted_pubkeys: Optional[Dict[str, str]] = No
         for k, v in loaded.items():
             if not isinstance(k, str) or not isinstance(v, str):
                 raise ValueError("INVALID_TRUST_ROOTS_FILE: keys and values must be strings")
+            if k in OFFICIAL_COMPANION_TRUST_ROOTS:
+                raise ValueError(
+                    f"INVALID_TRUST_ROOTS_OVERRIDE: refusing to overwrite official trust root '{k}'"
+                )
             roots[k] = v.strip()
         assert_valid_trust_roots(roots)
     return roots
@@ -282,20 +293,20 @@ def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
         try:
             return json.loads(monorepo_reg.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 295)
     data_dir = resolve_data_dir()
     cached_reg = data_dir / "packs" / "registry" / "registry.v1.json"
     if cached_reg.is_file():
         try:
             return json.loads(cached_reg.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 302)
     staging_reg = _REPO_ROOT / ".vd-companion-staging" / "Vajra-Dhir-Packs" / "registry" / "registry.v1.json"
     if staging_reg.is_file():
         try:
             return json.loads(staging_reg.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 308)
     if allow_network and not is_offline_mode():
         manifest = load_manifest()
         creg_raw = manifest.get("companion_registry")
@@ -325,7 +336,7 @@ def load_5repo_registry(allow_network: bool = False) -> Dict[str, Any]:
             try:
                 return json.loads(bundled_reg.read_text(encoding="utf-8"))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 338)
     return {"schema_version": "1.0.0", "release_tag": "v1.0.0", "packages": []}
 
 
@@ -410,7 +421,7 @@ def _check_pack_status(entry: Dict[str, Any], packs_root: pathlib.Path) -> Dict[
                 verified_via = "pack_cache"
                 local_path = str(pack_dir)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 423)
 
     if not verified and tier == 0:
         if source_kind == "lockfile":
@@ -508,7 +519,7 @@ def _hydrate_monorepo_bundle(data_dir: pathlib.Path, registry: Dict[str, Any]) -
             cached_reg.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(bundle_reg, cached_reg)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 521)
     for pkg in registry.get("packages", []):
         if not isinstance(pkg, dict):
             continue
@@ -568,7 +579,7 @@ def get_bootstrap_status() -> Dict[str, Any]:
     try:
         disk_free_bytes = int(shutil.disk_usage(data_dir).free)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 581)
     with _SYNC_LOCK:
         sync_copy = dict(_SYNC_STATE)
     return {
@@ -635,7 +646,7 @@ def _safe_extract_archive(archive_path: pathlib.Path, dest_dir: pathlib.Path) ->
                 tf.extractall(dest_dir, filter="data")
             extracted = True
         except ImportError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 648)
         # 2. Optional zstandard wheel
         if not extracted:
             try:
@@ -652,7 +663,7 @@ def _safe_extract_archive(archive_path: pathlib.Path, dest_dir: pathlib.Path) ->
                                 tf.extract(zstd_member, dest_dir, filter="data")
                 extracted = True
             except ImportError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 665)
         # 3. System tar --zstd fallback
         if not extracted:
             tar_bin = shutil.which("tar")
@@ -787,7 +798,7 @@ def _sync_5repo_packages(target_tiers: List[int], pack_ids: Optional[List[str]])
                     _broadcast_event({"type": "pack_verified", "repo_bucket": bucket, "pack_id": pid, "cached": True, "phase": "ready", "progress_pct": int((done_count / total) * 100)})
                     return
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 800)
 
         _broadcast_event({"type": "pack_start", "repo_bucket": bucket, "pack_id": pid, "phase": "fetching"})
         arch_name = str(pkg.get("archive_name") or f"{pid}.tar.zst")
@@ -1008,7 +1019,7 @@ def handle_bootstrap_get(handler: Any, path: str, full_path: str = "") -> bool:
                     handler.wfile.write(b": keepalive\n\n")
                     handler.wfile.flush()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 1021)
         finally:
             with _SYNC_LOCK:
                 if q in _SSE_SUBSCRIBERS:

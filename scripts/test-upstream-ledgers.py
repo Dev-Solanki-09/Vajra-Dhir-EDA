@@ -16,14 +16,9 @@ import subprocess
 import sys
 
 FORBIDDEN_TERMS = [
-    "PyMuPDF",
-    "KiBot",
-    "Konnect",
-    "Part-DB-server",
-    "pypsa-app",
-    "OpenModelica",
-    "surfer-project/surfer",
-    "serde_kicad_sexpr",
+    "pcbworld-weights",
+    "CC-BY-NC",
+    "Proprietary",
 ]
 
 

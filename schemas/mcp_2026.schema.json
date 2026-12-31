@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/mcp_2026.schema.json",
+  "title": "MCP 2026-07-28 Stateless Request Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["jsonrpc", "protocol_version", "method"],
+  "properties": {
+    "jsonrpc": { "const": "2.0" },
+    "id": { "type": ["string", "integer", "null"] },
+    "protocol_version": { "const": "2026-07-28" },
+    "method": { "type": "string", "minLength": 1 },
+    "params": { "type": "object" },
+    "_meta": {
+      "type": "object",
+      "properties": {
+        "traceparent": { "type": "string" }
+      }
+    }
+  }
+}

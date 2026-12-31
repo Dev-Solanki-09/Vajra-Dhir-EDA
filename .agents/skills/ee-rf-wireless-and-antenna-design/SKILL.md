@@ -1,7 +1,7 @@
 ---
 name: ee-rf-wireless-and-antenna-design
 title: RF Wireless Layout, Pi-Matching Networks & Antenna Keepouts
-description: Design 2.4 GHz BLE/Wi-Fi, Sub-GHz LoRa, and GNSS RF front ends: CPWG 50 Ohm feeds, Pi/L impedance matching pads, lambda/20 via fences, and strict copper keepouts.
+description: "Design 2.4 GHz BLE/Wi-Fi, Sub-GHz LoRa, and GNSS RF front ends: CPWG 50 Ohm feeds, Pi/L impedance matching pads, lambda/20 via fences, and strict copper keepouts."
 license: Apache-2.0
 tags: [rf, antenna, pi-match, ble, wifi, lora, gnss, cpwg, via-fence]
 version: 1.0.0

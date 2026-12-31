@@ -19,7 +19,7 @@ import evidence  # noqa: E402
 import pi_routes  # noqa: E402
 import pi_worker  # noqa: E402
 from board_store import init_db, seed_reference_board  # noqa: E402
-from db_tx import DB_LOCK  # noqa: E402
+from broker import DB_LOCK  # noqa: E402
 
 
 class _FakeHandler:

@@ -39,6 +39,7 @@ REGISTERED_BACKEND_MODULES: Dict[str, Dict[str, Any]] = {
     "board_3d": {"stage": "mcad_clash", "depends_on": ("pcb", "enclosure")},
     "board_store": {"stage": "core", "depends_on": ()},
     "bootstrap_routes": {"stage": "core", "depends_on": ()},
+    "broker": {"stage": "core", "depends_on": ()},
     "calc_routes": {"stage": "impedance", "depends_on": ("stackup",)},
     "cam_parity": {"stage": "gerber", "depends_on": ("pcb",)},
     "clash_3d": {"stage": "mcad_clash", "depends_on": ("pcb", "enclosure")},
@@ -65,12 +66,12 @@ REGISTERED_BACKEND_MODULES: Dict[str, Dict[str, Any]] = {
     "physics_overlays": {"stage": "pdn", "depends_on": ("pcb", "stackup")},
     "pi_worker": {"stage": "pdn", "depends_on": ("pcb", "stackup")},
     "plugin_host": {"stage": "core", "depends_on": ()},
+    "propagator": {"stage": "core", "depends_on": ()},
     "reactive_bus": {"stage": "core", "depends_on": ()},
     "report_engine": {"stage": "approval", "depends_on": ("drc", "erc", "gerber")},
     "router_worker": {"stage": "pcb", "depends_on": ("pcb", "stackup")},
     "spice_compiler": {"stage": "spice", "depends_on": ("schematic",)},
     "spice_synth": {"stage": "spice", "depends_on": ("schematic",)},
-    "sync_propagator": {"stage": "core", "depends_on": ()},
 }
 
 

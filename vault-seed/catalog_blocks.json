@@ -1,0 +1,1506 @@
+{
+  "schema": "vd-block-catalog/v1",
+  "count": 100,
+  "blocks": [
+    {
+      "id": "blk.power.buck_5v_3v3_1a",
+      "category": "power",
+      "name": "buck_5v_3v3_1a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.buck_12v_5v_3a",
+      "category": "power",
+      "name": "buck_12v_5v_3a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.buck_24v_5v_2a",
+      "category": "power",
+      "name": "buck_24v_5v_2a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.buck_12v_3v3_2a",
+      "category": "power",
+      "name": "buck_12v_3v3_2a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.boost_3v3_5v_1a",
+      "category": "power",
+      "name": "boost_3v3_5v_1a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.boost_3v7_12v_0a5",
+      "category": "power",
+      "name": "boost_3v7_12v_0a5",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.buck_boost_2v5_5v5",
+      "category": "power",
+      "name": "buck_boost_2v5_5v5",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.ldo_5v_3v3_500ma",
+      "category": "power",
+      "name": "ldo_5v_3v3_500ma",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.ldo_3v3_1v8_300ma",
+      "category": "power",
+      "name": "ldo_3v3_1v8_300ma",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.ldo_1v2_core_lownoise",
+      "category": "power",
+      "name": "ldo_1v2_core_lownoise",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.ideal_diode_oring",
+      "category": "power",
+      "name": "ideal_diode_oring",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.rev_pol_pfet_24v",
+      "category": "power",
+      "name": "rev_pol_pfet_24v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.efuse_5v_2a",
+      "category": "power",
+      "name": "efuse_5v_2a",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.load_switch_3v3",
+      "category": "power",
+      "name": "load_switch_3v3",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.soft_start_inrush",
+      "category": "power",
+      "name": "soft_start_inrush",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.usbc_pd_sink_20v",
+      "category": "power",
+      "name": "usbc_pd_sink_20v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.usbc_pd_source_15v",
+      "category": "power",
+      "name": "usbc_pd_source_15v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.poe_pd_ieee8023af",
+      "category": "power",
+      "name": "poe_pd_ieee8023af",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.flyback_aux_12v",
+      "category": "power",
+      "name": "flyback_aux_12v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.power.bms_1s_dw01_protect",
+      "category": "power",
+      "name": "bms_1s_dw01_protect",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "power"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.esp32_s3_min_sys",
+      "category": "mcu_soc",
+      "name": "esp32_s3_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.esp32_c6_matter",
+      "category": "mcu_soc",
+      "name": "esp32_c6_matter",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.stm32g431_min_sys",
+      "category": "mcu_soc",
+      "name": "stm32g431_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.stm32h723_min_sys",
+      "category": "mcu_soc",
+      "name": "stm32h723_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.stm32u575_ulp",
+      "category": "mcu_soc",
+      "name": "stm32u575_ulp",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.rp2040_min_sys",
+      "category": "mcu_soc",
+      "name": "rp2040_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.rp2350_min_sys",
+      "category": "mcu_soc",
+      "name": "rp2350_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.nrf52840_ble_min",
+      "category": "mcu_soc",
+      "name": "nrf52840_ble_min",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.nrf5340_dual_core",
+      "category": "mcu_soc",
+      "name": "nrf5340_dual_core",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.imxrt1062_min_sys",
+      "category": "mcu_soc",
+      "name": "imxrt1062_min_sys",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.ch32v003_min",
+      "category": "mcu_soc",
+      "name": "ch32v003_min",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.samd21g18_min",
+      "category": "mcu_soc",
+      "name": "samd21g18_min",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.gd32f407_min",
+      "category": "mcu_soc",
+      "name": "gd32f407_min",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.atmega328p_legacy",
+      "category": "mcu_soc",
+      "name": "atmega328p_legacy",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.mcu_soc.msp430fr_ulp",
+      "category": "mcu_soc",
+      "name": "msp430fr_ulp",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "mcu_soc"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.ble_2g4_pi_match",
+      "category": "rf_comms",
+      "name": "ble_2g4_pi_match",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.lora_subghz_868_match",
+      "category": "rf_comms",
+      "name": "lora_subghz_868_match",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.gnss_l1_active_ant",
+      "category": "rf_comms",
+      "name": "gnss_l1_active_ant",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.wifi_ipex_coax",
+      "category": "rf_comms",
+      "name": "wifi_ipex_coax",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.eth_100base_rmii_phy",
+      "category": "rf_comms",
+      "name": "eth_100base_rmii_phy",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.eth_1000base_rgmii_phy",
+      "category": "rf_comms",
+      "name": "eth_1000base_rgmii_phy",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.can_fd_iso_transceiver",
+      "category": "rf_comms",
+      "name": "can_fd_iso_transceiver",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.rs485_half_duplex_esd",
+      "category": "rf_comms",
+      "name": "rs485_half_duplex_esd",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.rs232_chargepump",
+      "category": "rf_comms",
+      "name": "rs232_chargepump",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.usb2_hs_ulpi_phy",
+      "category": "rf_comms",
+      "name": "usb2_hs_ulpi_phy",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.usb_fs_esd_array",
+      "category": "rf_comms",
+      "name": "usb_fs_esd_array",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.sdio_card_slot",
+      "category": "rf_comms",
+      "name": "sdio_card_slot",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.spi_nor_128mbit",
+      "category": "rf_comms",
+      "name": "spi_nor_128mbit",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.qspi_psram_64mbit",
+      "category": "rf_comms",
+      "name": "qspi_psram_64mbit",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.rf_comms.i2c_level_shifter_bidir",
+      "category": "rf_comms",
+      "name": "i2c_level_shifter_bidir",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "rf_comms"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.ina226_kelvin_shunt",
+      "category": "analog_sensor",
+      "name": "ina226_kelvin_shunt",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.ads1115_16bit_adc",
+      "category": "analog_sensor",
+      "name": "ads1115_16bit_adc",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.mcp4725_12bit_dac",
+      "category": "analog_sensor",
+      "name": "mcp4725_12bit_dac",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.tmp117_high_acc",
+      "category": "analog_sensor",
+      "name": "tmp117_high_acc",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.bme688_env_sensor",
+      "category": "analog_sensor",
+      "name": "bme688_env_sensor",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.imu_icm42688p",
+      "category": "analog_sensor",
+      "name": "imu_icm42688p",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.tofs_vl53l4cd",
+      "category": "analog_sensor",
+      "name": "tofs_vl53l4cd",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.hall_current_acs724",
+      "category": "analog_sensor",
+      "name": "hall_current_acs724",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.opamp_tia_photodiode",
+      "category": "analog_sensor",
+      "name": "opamp_tia_photodiode",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.ref3025_2v5_vref",
+      "category": "analog_sensor",
+      "name": "ref3025_2v5_vref",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.pt1000_rtd_3wire",
+      "category": "analog_sensor",
+      "name": "pt1000_rtd_3wire",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.ntc_thermistor_divider",
+      "category": "analog_sensor",
+      "name": "ntc_thermistor_divider",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.diff_amp_10x",
+      "category": "analog_sensor",
+      "name": "diff_amp_10x",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.anti_alias_rc_2nd",
+      "category": "analog_sensor",
+      "name": "anti_alias_rc_2nd",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.analog_sensor.hall_encoder_abz",
+      "category": "analog_sensor",
+      "name": "hall_encoder_abz",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "analog_sensor"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.half_bridge_gan_48v",
+      "category": "motor_inductive",
+      "name": "half_bridge_gan_48v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.three_phase_drv8353",
+      "category": "motor_inductive",
+      "name": "three_phase_drv8353",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.stepper_tmc2209_uart",
+      "category": "motor_inductive",
+      "name": "stepper_tmc2209_uart",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.solenoid_lowside_flyback",
+      "category": "motor_inductive",
+      "name": "solenoid_lowside_flyback",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.relay_driver_tvs",
+      "category": "motor_inductive",
+      "name": "relay_driver_tvs",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.ssr_optotriac_zero",
+      "category": "motor_inductive",
+      "name": "ssr_optotriac_zero",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.pwm_fan_4pin_tach",
+      "category": "motor_inductive",
+      "name": "pwm_fan_4pin_tach",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.hbridge_drv8874_cur",
+      "category": "motor_inductive",
+      "name": "hbridge_drv8874_cur",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.snubber_rc_sw_node",
+      "category": "motor_inductive",
+      "name": "snubber_rc_sw_node",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.motor_inductive.gate_drv_bootstrap",
+      "category": "motor_inductive",
+      "name": "gate_drv_bootstrap",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "motor_inductive"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.iso_uart_digital_2ch",
+      "category": "isolation_protect",
+      "name": "iso_uart_digital_2ch",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.iso_spi_4ch_5kv",
+      "category": "isolation_protect",
+      "name": "iso_spi_4ch_5kv",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.iso_i2c_iso1540",
+      "category": "isolation_protect",
+      "name": "iso_i2c_iso1540",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.opto_pc817_input_24v",
+      "category": "isolation_protect",
+      "name": "opto_pc817_input_24v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.tvs_usb_esd_array",
+      "category": "isolation_protect",
+      "name": "tvs_usb_esd_array",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.tvs_can_bus_24v",
+      "category": "isolation_protect",
+      "name": "tvs_can_bus_24v",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.tvs_mains_mov_gdt",
+      "category": "isolation_protect",
+      "name": "tvs_mains_mov_gdt",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.cm_choke_usb2",
+      "category": "isolation_protect",
+      "name": "cm_choke_usb2",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.ferrite_pi_filter",
+      "category": "isolation_protect",
+      "name": "ferrite_pi_filter",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.isolation_protect.emc_mains_x_y_cap",
+      "category": "isolation_protect",
+      "name": "emc_mains_x_y_cap",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "isolation_protect"
+      ]
+    },
+    {
+      "id": "blk.clock_io.xtal_8mhz_load_caps",
+      "category": "clock_io",
+      "name": "xtal_8mhz_load_caps",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.xtal_24mhz_hse",
+      "category": "clock_io",
+      "name": "xtal_24mhz_hse",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.xtal_32k768_rtc",
+      "category": "clock_io",
+      "name": "xtal_32k768_rtc",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.tcan_25mhz_mems",
+      "category": "clock_io",
+      "name": "tcan_25mhz_mems",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.swd_10pin_tag_connect",
+      "category": "clock_io",
+      "name": "swd_10pin_tag_connect",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.jtag_20pin_arm",
+      "category": "clock_io",
+      "name": "jtag_20pin_arm",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.qwiic_stemma_4pin",
+      "category": "clock_io",
+      "name": "qwiic_stemma_4pin",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.debug_uart_header",
+      "category": "clock_io",
+      "name": "debug_uart_header",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.ws2812b_5v_shifter",
+      "category": "clock_io",
+      "name": "ws2812b_5v_shifter",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.clock_io.buzzer_piezo_driver",
+      "category": "clock_io",
+      "name": "buzzer_piezo_driver",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "clock_io"
+      ]
+    },
+    {
+      "id": "blk.storage_ui.emmc_5v1_hs400",
+      "category": "storage_ui",
+      "name": "emmc_5v1_hs400",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "storage_ui"
+      ]
+    },
+    {
+      "id": "blk.storage_ui.microsd_push_push",
+      "category": "storage_ui",
+      "name": "microsd_push_push",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "storage_ui"
+      ]
+    },
+    {
+      "id": "blk.storage_ui.oled_ssd1306_i2c",
+      "category": "storage_ui",
+      "name": "oled_ssd1306_i2c",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "storage_ui"
+      ]
+    },
+    {
+      "id": "blk.storage_ui.tft_st7789_spi",
+      "category": "storage_ui",
+      "name": "tft_st7789_spi",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "storage_ui"
+      ]
+    },
+    {
+      "id": "blk.storage_ui.eink_24pin_boost",
+      "category": "storage_ui",
+      "name": "eink_24pin_boost",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3",
+      "rails": [
+        "+3V3",
+        "GND"
+      ],
+      "interfaces": [
+        "storage_ui"
+      ]
+    }
+  ]
+}

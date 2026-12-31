@@ -37,13 +37,21 @@ def _sbc(
     rails: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     pins, pads = _make_pins_and_pads(pin_count, io_v, {1: ("3V3", 3.3), 2: ("5V", 5.0), 6: ("GND", 0.0)})
+    holes = [[3.5, 3.5], [w_mm - 3.5, 3.5], [3.5, h_mm - 3.5], [w_mm - 3.5, h_mm - 3.5]]
     return {
         "board_id": board_id,
         "name": name,
         "family": family,
         "summary": summary,
         "outline_mm": [w_mm, h_mm],
-        "mount_holes_mm": [[3.5, 3.5], [w_mm - 3.5, 3.5], [3.5, h_mm - 3.5], [w_mm - 3.5, h_mm - 3.5]],
+        "mount_holes_mm": holes,
+        "locked_mechanicals": {
+            "locked": True,
+            "edge_cuts_mm": [w_mm, h_mm],
+            "mount_holes_mm": holes,
+            "host_headers": [{"name": f"{family}_host_header", "pin_count": pin_count, "locked": True}],
+            "keepouts": [{"kind": "mounting_hole_keepout", "radius_mm": 3.0, "locked": True}],
+        },
         "electrical_rails": rails,
         "layers": ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu", "F.CrtYd", "F.SilkS", "F.Fab"],
         "pins": pins,

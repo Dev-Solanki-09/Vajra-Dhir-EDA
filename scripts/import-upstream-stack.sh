@@ -23,8 +23,8 @@ if [ "$DRY_RUN" -eq 0 ]; then
   mkdir -p vendor/ring1-refs vendor/quarantine workers/sources plugins/sources evalops/sources tools/local-mcps
 fi
 
-# Forbidden AGPL / Non-Commercial / EUPL deny-list (never clone into Ring 1 or mirrors)
-FORBIDDEN_PATTERN="(PyMuPDF|KiBot|Konnect|Part-DB-server|pypsa-app|OpenModelica|surfer-project/surfer|serde_kicad_sexpr)"
+# Proprietary / Non-Commercial deny-list (security & telemetry gate; OSS tools unblocked)
+FORBIDDEN_PATTERN="(pcbworld-weights|CC-BY-NC|Proprietary)"
 
 clone_shallow() {
   local dest="$1"
