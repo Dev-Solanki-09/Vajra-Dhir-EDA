@@ -2,7 +2,7 @@
 name = "vd-pdn-solver"
 version = "0.0.6"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Pure-MIT 2.5D DC Power Integrity, IR-Drop & IPC-2152 Thermal PDN Solver for Vajra-Dhīr EDA"
 
 [dependencies]
