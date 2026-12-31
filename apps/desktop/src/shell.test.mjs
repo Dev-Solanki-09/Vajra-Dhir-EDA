@@ -92,5 +92,41 @@ test('Okabe-Ito Darkroom & Daylight themes satisfy WCAG 2.1 AA/AAA contrast', ()
     assert.ok(wcagContrastRatio(t.inkPrimary, t.surface) >= 7.0, `${mode} inkPrimary/surface below AAA`);
     assert.ok(wcagContrastRatio(t.inkMuted, t.surface) >= 4.5, `${mode} inkMuted/surface below AA`);
     assert.ok(wcagContrastRatio(t.inkPrimary, t.surfaceElevated) >= 7.0, `${mode} inkPrimary/elevated below AAA`);
+    // Every Okabe-Ito accent must maintain non-trivial distinguishability (>= 3.0 UI graphic ratio)
+    for (const key of ['accentBlue', 'accentOrange', 'accentVermilion', 'accentBluishGreen', 'accentSky', 'accentPurple']) {
+      assert.ok(
+        wcagContrastRatio(t[key], t.surface) >= 3.0,
+        `${mode} ${key}=${t[key]} below WCAG 2.1 3.0:1 UI graphic contrast against ${t.surface}`,
+      );
+    }
   }
+});
+
+test('S6.01 strict invariants: unique menu commandIds, persona shortcuts, pie angles & throttler isolation', () => {
+  const allCmds = MENUS_14.flatMap((m) => m.items.map((it) => it.commandId));
+  assert.equal(new Set(allCmds).size, allCmds.length, 'Duplicate menu commandId found');
+  assert.equal(new Set(PERSONAS_8.map((p) => p.shortcut)).size, 8, 'Duplicate persona shortcut found');
+  assert.equal(new Set(PIE_MENUS_6.map((p) => p.trigger)).size, 6, 'Duplicate pie trigger found');
+
+  // Exact cardinal boundaries & negative invalid inputs
+  const pie = PIE_MENUS_6[0];
+  assert.equal(resolvePieSlice(pie, 50, 0, 18)?.id, pie.slices[0].id);
+  assert.equal(resolvePieSlice(pie, 0, 50, 18)?.id, pie.slices[1].id);
+  assert.equal(resolvePieSlice(pie, -50, 0, 18)?.id, pie.slices[2].id);
+  assert.equal(resolvePieSlice(pie, 0, -50, 18)?.id, pie.slices[3].id);
+
+  assert.throws(() => new PopoutEmitThrottler(0), /INVALID_SCHEMA/);
+  assert.throws(() => new PopoutEmitThrottler(-30), /INVALID_SCHEMA/);
+
+  // Multi-channel isolation in PopoutEmitThrottler
+  const th = new PopoutEmitThrottler(30);
+  assert.equal(th.offer('ch_a', { v: 1 }, 0).emit, true);
+  assert.equal(th.offer('ch_b', { v: 10 }, 5_000).emit, true);
+  assert.equal(th.offer('ch_a', { v: 2 }, 10_000).emit, false);
+  assert.equal(th.offer('ch_b', { v: 20 }, 15_000).emit, false);
+  assert.equal(th.flushDue('ch_a', 34_000).emit, true);
+  assert.equal(th.flushDue('ch_b', 34_000).emit, false); // only 29ms since ch_b emit!
+  assert.deepEqual(th.flushDue('ch_b', 39_000), { emit: true, payload: { v: 20 } });
+  // Flushing empty pending returns false
+  assert.deepEqual(th.flushDue('ch_a', 100_000), { emit: false, payload: null });
 });
