@@ -1,0 +1,65 @@
+"""Real external-solver adapters for Vajra-Dhir EDA (S4.03)."""
+
+from .common import (
+    ERROR_HTTP_STATUS,
+    AdapterError,
+    AdapterResult,
+    EngineMeta,
+    SubprocessOutput,
+    check_balanced_sexpr,
+    deterministic_env,
+    jail_path,
+    resolve_repo_root,
+    run_subprocess,
+    sha256_bytes,
+    sha256_file,
+    sha256_text,
+    validate_pdf_bytes,
+)
+from .freerouting import (
+    MIN_JAVA_MAJOR_FR26,
+    FreeroutingAdapter,
+    build_cli_args as build_freerouting_args,
+    parse_java_major,
+    probe_freerouting,
+    probe_java_runtime,
+    validate_dsn_text,
+    validate_ses_text,
+)
+from .kicad import KicadAdapter, probe_kicad
+from .ngspice import NgspiceAdapter, RECOVERY_LADDER, detect_analysis_type, probe_ngspice
+from .typst import TypstAdapter, build_compile_args as build_typst_args, probe_typst
+
+__all__ = [
+    "ERROR_HTTP_STATUS",
+    "MIN_JAVA_MAJOR_FR26",
+    "RECOVERY_LADDER",
+    "AdapterError",
+    "AdapterResult",
+    "EngineMeta",
+    "FreeroutingAdapter",
+    "KicadAdapter",
+    "NgspiceAdapter",
+    "SubprocessOutput",
+    "TypstAdapter",
+    "build_freerouting_args",
+    "build_typst_args",
+    "check_balanced_sexpr",
+    "detect_analysis_type",
+    "deterministic_env",
+    "jail_path",
+    "parse_java_major",
+    "probe_freerouting",
+    "probe_java_runtime",
+    "probe_kicad",
+    "probe_ngspice",
+    "probe_typst",
+    "resolve_repo_root",
+    "run_subprocess",
+    "sha256_bytes",
+    "sha256_file",
+    "sha256_text",
+    "validate_dsn_text",
+    "validate_pdf_bytes",
+    "validate_ses_text",
+]
