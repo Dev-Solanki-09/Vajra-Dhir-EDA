@@ -1,0 +1,2908 @@
+{
+  "schema_version": "1.0.0",
+  "source": "parity/inventory.csv",
+  "total_controls": 322,
+  "live_backend": 38,
+  "cli_verified": 283,
+  "pending_future": 1,
+  "commands": [
+    {
+      "control_id": "DRC",
+      "label": "DRC",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "Physics",
+      "label": "Physics",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "TOP_LID",
+      "label": "TOP_LID",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "act-boot",
+      "label": "act-boot",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.auto",
+      "label": "Autonomous (Gated)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.caps",
+      "label": "Cost & Token Budget Caps...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.cop",
+      "label": "Copilot (Ghost Proposals)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.mode",
+      "label": "ag.mode",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.off",
+      "label": "Off (Manual Only)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ag.plugins",
+      "label": "Plugins & MCP Apps",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "agent",
+      "label": "AI Agent, MCP, Plugins & Security",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "agent.toggle",
+      "label": "Toggle Agent Panel",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "all",
+      "label": "all",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "anthropic",
+      "label": "anthropic",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "appearance",
+      "label": "Appearance & Layout",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "artifacts",
+      "label": "Artifacts",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ato",
+      "label": "ato",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "auto_route",
+      "label": "Auto-Route",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "autosave",
+      "label": "Auto-Save, Backups & History",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "blank",
+      "label": "Blank Project (Empty Canvas)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "blank_2l",
+      "label": "Blank 2-Layer PCB",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "blank_4l",
+      "label": "Blank 4-Layer PCB",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "blocks",
+      "label": "Blocks",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "board_outline",
+      "label": "Board Outline",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "box_select",
+      "label": "Box Select",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "bringup",
+      "label": "Dossier & Bring-Up",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "buck_pd",
+      "label": "buck_pd",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "camera_ortho",
+      "label": "Ortho / Persp Toggle",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "clash",
+      "label": "3D Clash Check",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "connect_bus",
+      "label": "Connect Power / Bus",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "copper_mask",
+      "label": "copper_mask",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "copper_pour",
+      "label": "Copper Pour",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "cross_section",
+      "label": "Cross-Section Slicer",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "custom",
+      "label": "custom",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "cutout",
+      "label": "Cutout",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "datasheet_proof",
+      "label": "Datasheet Pin Proof",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "dens.cmp",
+      "label": "Compact",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "dens.std",
+      "label": "Standard",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.bom",
+      "label": "BOM & Cost Optimizer (India/Global)...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.pinmux",
+      "label": "Pinmux & Firmware Matrix...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.plan",
+      "label": "System Block & Power Planner",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.refill",
+      "label": "Refill All Copper Pours",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.route45",
+      "label": "Route 45-Deg Trace",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.rules",
+      "label": "Design Rules & Constraints Matrix...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "des.stackup",
+      "label": "Layer Stackup & Impedance Calculator...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design",
+      "label": "design",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.addComponent",
+      "label": "Add Component",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.refill",
+      "label": "Refill All Copper Pours",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.route45",
+      "label": "Route 45-Deg Trace",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.via",
+      "label": "Drop Via",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.wire",
+      "label": "Place Wire / Net",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "design.zone",
+      "label": "Add Copper Zone",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "deterministic_offline",
+      "label": "deterministic_offline",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "diagnostics",
+      "label": "diagnostics",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "diff",
+      "label": "Visual ECO Diff",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "diff_pair",
+      "label": "Diff-Pair",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "drag",
+      "label": "Drag (G)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "drills",
+      "label": "drills",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "eda",
+      "label": "EDA Defaults & Fab Rules",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit",
+      "label": "edit",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.find",
+      "label": "Find Component or Net...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.lock",
+      "label": "Lock Selection",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.lock_toggle",
+      "label": "Toggle human lock on selection",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.redo",
+      "label": "Redo undone hardware patch",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.search",
+      "label": "Global Project Search",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.sep1",
+      "label": "edit.sep1",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.undo",
+      "label": "Undo last hardware patch",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.units",
+      "label": "edit.units",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "edit.unlock",
+      "label": "Unlock Selection",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "environment",
+      "label": "Environment",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "error",
+      "label": "error",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "esp32_sensor",
+      "label": "esp32_sensor",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "exp.dossier",
+      "label": "Engineering Dossier PDF",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "exp.fab",
+      "label": "Full Manufacturing Release Pack...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "exp.gerber",
+      "label": "Gerber RS-274X + Drill",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "export.firmware_pins",
+      "label": "export.firmware_pins",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "export.kicad_pcb",
+      "label": "export.kicad_pcb",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "export.panelize",
+      "label": "Generate 2x2 production panel",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ext.universal_import",
+      "label": "ext.universal_import",
+      "source_kind": "palette",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "fab_release",
+      "label": "Make",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file",
+      "label": "file",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.checkpoint",
+      "label": "Save Named Checkpoint",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.close_home",
+      "label": "Close Project & Return to Home",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.export",
+      "label": "file.export",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.import",
+      "label": "file.import",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.new",
+      "label": "New Project",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.new_template",
+      "label": "New project from template",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.new_tpl",
+      "label": "New from Template",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.open",
+      "label": "Open Project",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.preferences",
+      "label": "Preferences / Settings",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.prefs",
+      "label": "Preferences...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.proj_settings",
+      "label": "Project Settings...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.save",
+      "label": "Save Project",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.sep1",
+      "label": "file.sep1",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.sep2",
+      "label": "file.sep2",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "file.sep3",
+      "label": "file.sep3",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "files",
+      "label": "Files",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "firmware",
+      "label": "Firmware",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "firmware_pinmux",
+      "label": "firmware_pinmux",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "flip",
+      "label": "Flip Layer",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "focus",
+      "label": "focus",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "gemini",
+      "label": "gemini",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "general",
+      "label": "General & Startup",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "gerber",
+      "label": "Gerber Inspector",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "harness",
+      "label": "Wire Harness & Cut-List",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help",
+      "label": "help",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.about",
+      "label": "About Vajra-Dh\u012br EDA",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.activity",
+      "label": "Activity Log",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.bundle",
+      "label": "help.bundle",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.center",
+      "label": "Help Center & Design Guides",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.palette",
+      "label": "Command Palette",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "help.shortcuts",
+      "label": "Keyboard Shortcuts Reference",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "history",
+      "label": "History",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "home",
+      "label": "Home",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ibom",
+      "label": "iBOM & PcbDraw",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "imp.gerber",
+      "label": "Gerber RS-274X",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "imp.kicad",
+      "label": "KiCad Project / PCB / Schematic",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "imp.step",
+      "label": "3D STEP Model",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "import",
+      "label": "Import",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "inspector_panel",
+      "label": "inspector_panel",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "job-boot",
+      "label": "job-boot",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "keymap",
+      "label": "Keymap & Shortcuts",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "kicad-cli",
+      "label": "KiCad 10 CLI (Channel C)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "kicad_sexpr",
+      "label": "kicad_sexpr",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "layout",
+      "label": "Layout",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "length_tune",
+      "label": "Length Tune",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "library",
+      "label": "Library",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "library.search",
+      "label": "Query DuckDB part & feeder catalog",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "library_bom",
+      "label": "library_bom",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "lock",
+      "label": "Human Lock",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mcad_3d",
+      "label": "mcad_3d",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mcu_dev",
+      "label": "mcu_dev",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mfg.panelize_kikit",
+      "label": "mfg.panelize_kikit",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mfg_diff",
+      "label": "mfg_diff",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.acp_broker",
+      "label": "ACP: Broker JSON-RPC",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/acp/rpc",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.acp_orchestrator",
+      "label": "ACP: Policy & Capabilities",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/agent/policy",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.agent_routes",
+      "label": "Agent: Autonomous EE Run",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/agent/autonomous",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.approval_ledger",
+      "label": "Approvals: Revision Ledger",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/tx/log",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.artifact_graph",
+      "label": "DAG: Artifact Freshness",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/snapshot",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.atopile_engine",
+      "label": "Atopile: Compile .ato",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/ato/compile",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.auth_middleware",
+      "label": "Auth: Session Exchange",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/auth/exchange",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.autonomous_loop",
+      "label": "Agent: 7-Layer Loop",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/agent/autonomous",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.board_3d",
+      "label": "3D: Board Mesh Payload",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/3d/board-mesh",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.board_store",
+      "label": "HW-IR: Load Snapshot",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/snapshot",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.bootstrap_routes",
+      "label": "System: Doctor & Packs",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/doctor",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.calc_routes",
+      "label": "Calc: Stackup Impedance",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/calc/impedance",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.cam_parity",
+      "label": "CAM: Gerber Parity Check",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/fab/bundle",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.clash_3d",
+      "label": "MCAD: 3D Clearance Check",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/mcad/clash",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.core_routes",
+      "label": "Verify: Full DRC Check",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/drc/full",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.cosim_engine",
+      "label": "Co-Sim: Generate Firmware HAL",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/cosim/generate",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.cosim_routes",
+      "label": "Co-Sim: Run 4-Fault Suite",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/cosim/run",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.drc_geometry",
+      "label": "DRC: Exact Geometry Audit",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/drc/full",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.dse_pareto",
+      "label": "DSE: Pareto Sweep",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/agent/pareto",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.eco_diff",
+      "label": "Diff: Compare Revisions",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/diff/compare",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.ee_audit_routes",
+      "label": "EE Audit: Run Checks",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/ee/audit",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.evidence",
+      "label": "Evidence: Provenance Ledger",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/diagnostics",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.fab_pack_engine",
+      "label": "Fab: Build Release Bundle",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/fab/bundle",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.fab_routes",
+      "label": "Fab: Gate-8 Signoff",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/fab/signoff",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.failure_debugger",
+      "label": "Debug: Differential Root Cause",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/ee/debug",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.firmware_cosync",
+      "label": "Firmware: Sync board_pins.h",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/export/firmware-pins",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.independent_auditor",
+      "label": "Auditor: Isolated Gate Audit",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/ee/audit",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.intelligence_core",
+      "label": "System: Decompose Spec",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/agent/decompose",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.job_runner",
+      "label": "Jobs: Background Queue",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/jobs",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.kicad_bridge",
+      "label": "KiCad: Export .kicad_pcb",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/kicad/export",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.kicad_routes",
+      "label": "KiCad: Run ERC",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/kicad/erc",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.kicad_sch_compiler",
+      "label": "Schematic: Compile .kicad_sch",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/kicad/sch/compile",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.m1_fab_readiness",
+      "label": "Fab: M1 Readiness Gate",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/fab/readiness",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.mcad_thermal_worker",
+      "label": "Thermal: 3D FEM Solve",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/thermal/solve",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.narad_routes",
+      "label": "Narad: Artifacts & Worktrees",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/narad/artifacts",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.pi_worker",
+      "label": "PDN: 2.5D IR-Drop Solve",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/pdn/solve",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.report_engine",
+      "label": "Report: Engineering Dossier",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/report/dossier",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mod.spice_synth",
+      "label": "SPICE: Transient Simulation",
+      "source_kind": "palette",
+      "handler": "backend_rpc",
+      "endpoint": "/api/v1/sim/tran",
+      "cli_parity": "LIVE_BACKEND",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "modules",
+      "label": "SBCs",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "mount_hole",
+      "label": "Mounting Hole",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "move",
+      "label": "Move Part",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "n-init",
+      "label": "n-init",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "narad",
+      "label": "Narad",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "navigation",
+      "label": "Navigation & Viewport",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "new_project",
+      "label": "New Project",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ngspice-wasm",
+      "label": "eecircuit-engine ngspice WASM",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "none",
+      "label": "none",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "nous",
+      "label": "nous",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "nvidia_nim",
+      "label": "nvidia_nim",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ollama",
+      "label": "ollama",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "openai",
+      "label": "openai",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "openrouter",
+      "label": "openrouter",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "outline",
+      "label": "outline",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "outliner",
+      "label": "Tree",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel",
+      "label": "Panelizer (.kicad_pcb + KiKit)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.AgentDockPanel",
+      "label": "AgentDockPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.ArchitecturePlannerPanel",
+      "label": "ArchitecturePlannerPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.BespokeStudioWindows",
+      "label": "BespokeStudioWindows",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.BootstrapSplash",
+      "label": "BootstrapSplash",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.BottomDrawer",
+      "label": "BottomDrawer",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.CalculatorDrawer",
+      "label": "CalculatorDrawer",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.CodeEditorPanel",
+      "label": "CodeEditorPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.ComponentLibraryPanel",
+      "label": "ComponentLibraryPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.CosimPanel",
+      "label": "CosimPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Dialogs",
+      "label": "Dialogs",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.EeAuditPanel",
+      "label": "EeAuditPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.EnterpriseDrawers",
+      "label": "EnterpriseDrawers",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.FabReleasePanel",
+      "label": "FabReleasePanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.FileBrowserModal",
+      "label": "FileBrowserModal",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.FileExplorerPanel",
+      "label": "FileExplorerPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.FloatingWindow",
+      "label": "FloatingWindow",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.GerberInspectorPanel",
+      "label": "GerberInspectorPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.HelpCenterModal",
+      "label": "HelpCenterModal",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.HomeScreen",
+      "label": "HomeScreen",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Icons",
+      "label": "Icons",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.MenuBar",
+      "label": "MenuBar",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.MigrationRepairModal",
+      "label": "MigrationRepairModal",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.PanelErrorBoundary",
+      "label": "PanelErrorBoundary",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Pcb2DPanel",
+      "label": "Pcb2DPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.PcbEngineCanvas",
+      "label": "PcbEngineCanvas",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.PolishToolsModal",
+      "label": "PolishToolsModal",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.ReportPreviewPanel",
+      "label": "ReportPreviewPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Schematic2DPanel",
+      "label": "Schematic2DPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.SchematicElkCanvas",
+      "label": "SchematicElkCanvas",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.ScrubInput",
+      "label": "ScrubInput",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.SettingsModal",
+      "label": "SettingsModal",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.SimulationLabPanel",
+      "label": "SimulationLabPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.StudioDrawerRail",
+      "label": "StudioDrawerRail",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.TerminalPanel",
+      "label": "TerminalPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.ToolShelf",
+      "label": "ToolShelf",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.UplotScope",
+      "label": "UplotScope",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.VajraIcons",
+      "label": "VajraIcons",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.VcdWaveformViewer",
+      "label": "VcdWaveformViewer",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Viewport3DPanel",
+      "label": "Viewport3DPanel",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.Workspaces",
+      "label": "Workspaces",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panel.WorkstationShell",
+      "label": "WorkstationShell",
+      "source_kind": "component_panel",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "panelize",
+      "label": "2\u00d72 Panelize Array",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "parts",
+      "label": "Parts",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pcb.lock.toggle",
+      "label": "pcb.lock.toggle",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pcb.route.interactive",
+      "label": "pcb.route.interactive",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pcb.via.drop",
+      "label": "pcb.via.drop",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pcb_3d",
+      "label": "PCB",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pcb_layout",
+      "label": "pcb_layout",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "performance",
+      "label": "Performance & Memory",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "physics",
+      "label": "Physics",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "pinmux",
+      "label": "Assign Pinmux",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "place",
+      "label": "Add Component",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "place.snap_probe",
+      "label": "Snap coordinate to nearest pad",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "place.via_drop",
+      "label": "Drop stitching via at cursor",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "place_block",
+      "label": "Add System Block",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "plan",
+      "label": "Plan",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "plugins",
+      "label": "Plugins",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "preview",
+      "label": "Live Preview",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "probe",
+      "label": "Probe",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "probe_i",
+      "label": "Current Probe",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "probe_v",
+      "label": "Voltage Probe",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "release",
+      "label": "Release",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "renode",
+      "label": "Renode Co-Sim Engine",
+      "source_kind": "ui_src",
+      "handler": "future_solver",
+      "endpoint": "",
+      "cli_parity": "UI_ONLY_PENDING_CLI",
+      "target_stage": "S8.04"
+    },
+    {
+      "control_id": "rotate",
+      "label": "Rotate",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "route",
+      "label": "Route 45\u00b0 (X)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "route.copper_refill",
+      "label": "Refill copper zones (i64 integer)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "route.posture_45",
+      "label": "Solve 45-degree walkaround posture",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "route_45",
+      "label": "45-Deg Trace",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "rpi_hat",
+      "label": "rpi_hat",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ruler",
+      "label": "Measure Ruler",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sch_code",
+      "label": "Schematic",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "schematic",
+      "label": "schematic",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "scope",
+      "label": "Oscilloscope",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "select",
+      "label": "Select",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sep1",
+      "label": "sep1",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "settings",
+      "label": "Settings",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.cosim",
+      "label": "Run Firmware Co-Simulation",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.mfg",
+      "label": "Manufacturing, Bring-Up & Gate-8...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.probe",
+      "label": "Virtual Oscilloscope Probe",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.quick",
+      "label": "Run Quick SPICE Simulation",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.spice",
+      "label": "Run Quick SPICE Simulation",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.studio",
+      "label": "Simulation & Testbench Studio...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim.vcd",
+      "label": "Open Digital VCD Waveform Viewer",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "sim_lab",
+      "label": "sim_lab",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "simulate",
+      "label": "simulate",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "simulate.pdn_ir",
+      "label": "Solve 2.5D PDN DC IR-drop",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "simulate.smps_bode",
+      "label": "simulate.smps_bode",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "simulate.spice_transient",
+      "label": "simulate.spice_transient",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "simulation",
+      "label": "Simulation",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "spice",
+      "label": "spice",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "stm32_can",
+      "label": "stm32_can",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "systemverilog",
+      "label": "systemverilog",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "terminal",
+      "label": "Terminal",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "thr-main",
+      "label": "thr-main",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "tools",
+      "label": "External Tools & Paths",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "trace",
+      "label": "Trace & Terminal",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "unit.mil",
+      "label": "Mils (mil)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "unit.mm",
+      "label": "Millimeters (mm)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "vcd",
+      "label": "Digital VCD",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ver.pi",
+      "label": "2.5D Power Integrity (IR-Drop)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ver.suite",
+      "label": "Run Full Verification Suite",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ver.thermal",
+      "label": "3D Thermal FEM Analysis",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "ver.z3",
+      "label": "Z3 Pinmux & Voltage-Level Proof",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verification",
+      "label": "Verification",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify",
+      "label": "verify",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify.deterministic_rules",
+      "label": "verify.deterministic_rules",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify.drc_full",
+      "label": "Run full offline DRC & footguns",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify.kicad_drc",
+      "label": "verify.kicad_drc",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify.suite",
+      "label": "Run Full Senior-EE Verification",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "verify.z3_pinmux",
+      "label": "verify.z3_pinmux",
+      "source_kind": "command_bus",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "via",
+      "label": "Via (V)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view",
+      "label": "view",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.bottom",
+      "label": "Show Bottom Drawer",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.bottomDrawer",
+      "label": "Toggle Bottom Drawer",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.density",
+      "label": "view.density",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.inspector",
+      "label": "Toggle Inspector",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.outliner",
+      "label": "Toggle Outliner",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.palette",
+      "label": "Command Palette",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.ruler",
+      "label": "Toggle Measurement Ruler",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.sep1",
+      "label": "view.sep1",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.shelf",
+      "label": "Show Tool Shelf",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "view.toolShelf",
+      "label": "Toggle Left Tool Shelf",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "viewport_panel",
+      "label": "viewport_panel",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "virtual_lab",
+      "label": "Lab & Sim",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "warn",
+      "label": "warn",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "win.reset",
+      "label": "Reset Current Workspace Layout",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "win.save",
+      "label": "Save Custom Layout...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "win.sep",
+      "label": "win.sep",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "win.tools",
+      "label": "Tool Setup & Environment Manager...",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "window",
+      "label": "window",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "wire",
+      "label": "Place Wire / Net",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "workspace.diff_eco",
+      "label": "Compare hardware revisions (ECO diff)",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    },
+    {
+      "control_id": "zones",
+      "label": "Zones",
+      "source_kind": "ui_src",
+      "handler": "local_state",
+      "endpoint": "",
+      "cli_parity": "CLI_VERIFIED",
+      "target_stage": "S6.04"
+    }
+  ]
+}
