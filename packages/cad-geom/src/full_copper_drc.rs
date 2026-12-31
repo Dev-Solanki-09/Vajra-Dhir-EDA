@@ -3,7 +3,7 @@
 
 use rstar::{RTree, RTreeObject, AABB};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 pub type Nm = i64;
 
@@ -268,14 +268,10 @@ impl FullCopperDrcEngine {
                     }
                     if p1.net_id != p2.net_id && layers_overlap(&p1.layer, &p2.layer) {
                         let gap = box_to_box_dist(
-                            p1.x_nm - hx1,
-                            p1.y_nm - hy1,
-                            p1.x_nm + hx1,
-                            p1.y_nm + hy1,
-                            p2.x_nm - p2.size_x_nm / 2,
-                            p2.y_nm - p2.size_y_nm / 2,
-                            p2.x_nm + p2.size_x_nm / 2,
-                            p2.y_nm + p2.size_y_nm / 2,
+                            (p1.x_nm - hx1, p1.y_nm - hy1),
+                            (p1.x_nm + hx1, p1.y_nm + hy1),
+                            (p2.x_nm - p2.size_x_nm / 2, p2.y_nm - p2.size_y_nm / 2),
+                            (p2.x_nm + p2.size_x_nm / 2, p2.y_nm + p2.size_y_nm / 2),
                         );
                         if gap < clr as f64 {
                             violations.push(DrcViolationNm {
@@ -319,20 +315,20 @@ impl FullCopperDrcEngine {
             .map(|c| (c, obb_corners(c.x_nm, c.y_nm, c.w_nm, c.h_nm, c.rot_mdeg)))
             .collect();
         for (i, (c1, b1)) in obbs.iter().enumerate() {
-            if let Some(ol) = &board.outline {
-                if b1.iter().any(|&(px, py)| {
+            if let Some(ol) = &board.outline
+                && b1.iter().any(|&(px, py)| {
                     px < ol.min_x_nm as f64
                         || px > ol.max_x_nm as f64
                         || py < ol.min_y_nm as f64
                         || py > ol.max_y_nm as f64
-                }) {
-                    violations.push(DrcViolationNm {
-                        code: "EDGE_CUTS_OVERHANG".into(),
-                        severity: "error".into(),
-                        entity_ids: vec![c1.id.clone()],
-                        message: format!("Component {} courtyard overhangs Edge.Cuts", c1.id),
-                    });
-                }
+                })
+            {
+                violations.push(DrcViolationNm {
+                    code: "EDGE_CUTS_OVERHANG".into(),
+                    severity: "error".into(),
+                    entity_ids: vec![c1.id.clone()],
+                    message: format!("Component {} courtyard overhangs Edge.Cuts", c1.id),
+                });
             }
             for (c2, b2) in obbs.iter().skip(i + 1) {
                 if c1.side == c2.side && obb_intersect(b1, b2) {
@@ -360,7 +356,7 @@ impl FullCopperDrcEngine {
                     if mag > 0.0 {
                         let cos_ang = (dot / mag).clamp(-1.0, 1.0);
                         // Angle between outgoing vectors <= 95 deg -> sharp 90-deg or acute acid trap
-                        if cos_ang >= -0.09 && cos_ang < 0.99 {
+                        if (-0.09..0.99).contains(&cos_ang) {
                             violations.push(DrcViolationNm {
                                 code: "ACID_TRAP_90_DEG".into(),
                                 severity: "warning".into(),
@@ -566,7 +562,11 @@ fn point_to_box_dist(px: Nm, py: Nm, x1: Nm, y1: Nm, x2: Nm, y2: Nm) -> f64 {
     dx.hypot(dy)
 }
 
-fn box_to_box_dist(ax1: Nm, ay1: Nm, ax2: Nm, ay2: Nm, bx1: Nm, by1: Nm, bx2: Nm, by2: Nm) -> f64 {
+fn box_to_box_dist(a_min: (Nm, Nm), a_max: (Nm, Nm), b_min: (Nm, Nm), b_max: (Nm, Nm)) -> f64 {
+    let (ax1, ay1) = a_min;
+    let (ax2, ay2) = a_max;
+    let (bx1, by1) = b_min;
+    let (bx2, by2) = b_max;
     let dx = if ax2 < bx1 { (bx1 - ax2) as f64 } else if bx2 < ax1 { (ax1 - bx2) as f64 } else { 0.0 };
     let dy = if ay2 < by1 { (by1 - ay2) as f64 } else if by2 < ay1 { (ay1 - by2) as f64 } else { 0.0 };
     dx.hypot(dy)

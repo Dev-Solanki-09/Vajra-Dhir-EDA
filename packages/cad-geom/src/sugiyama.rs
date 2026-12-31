@@ -86,12 +86,11 @@ pub fn layout_sugiyama(graph: &SugiyamaGraph) -> LaidOutGraph {
 
     for e in &graph.edges {
         if let (Some(&u), Some(&v)) = (node_idx.get(e.source.as_str()), node_idx.get(e.target.as_str()))
+            && u != v
         {
-            if u != v {
-                adj[u].push(v);
-                rev_adj[v].push(u);
-                in_deg[v] += 1;
-            }
+            adj[u].push(v);
+            rev_adj[v].push(u);
+            in_deg[v] += 1;
         }
     }
 
