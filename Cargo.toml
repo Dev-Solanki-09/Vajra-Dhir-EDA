@@ -38,6 +38,7 @@ members = [
     "packages/silicon-pack",
     "packages/vd-daemon",
     "packages/vd-hid",
+    "crates/vd-types",
 ]
 
 [workspace.package]

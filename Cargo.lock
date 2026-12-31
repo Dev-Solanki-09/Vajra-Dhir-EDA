@@ -2538,6 +2538,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vd-types"
+version = "0.0.8"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "vd-wasm-sandbox"
 version = "0.0.6"
 dependencies = [
