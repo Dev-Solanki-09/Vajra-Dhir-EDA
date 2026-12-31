@@ -1,0 +1,19 @@
+{
+  "id": "pcb_power_india",
+  "name": "PCB Power Market (India)",
+  "region": "India",
+  "currency": "INR",
+  "layers": [
+    2,
+    4,
+    6
+  ],
+  "min_trace_mm": 0.125,
+  "min_space_mm": 0.125,
+  "min_drill_mm": 0.25,
+  "base_inr": 2200,
+  "cpl_rotation_offset_deg": {
+    "SOT-23": 0,
+    "QFN": 0
+  }
+}

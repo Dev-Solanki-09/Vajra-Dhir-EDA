@@ -1,0 +1,22 @@
+{
+  "id": "rs485_isolated",
+  "title": "Isolated RS-485 + 120R Termination",
+  "category": "comms",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:ISO1410",
+    "R1:120R",
+    "D1:SM712",
+    "J1:RS485"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

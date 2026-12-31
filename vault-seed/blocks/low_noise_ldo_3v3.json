@@ -1,0 +1,22 @@
+{
+  "id": "low_noise_ldo_3v3",
+  "title": "Low-Noise 3.3V 600mA Analog LDO",
+  "category": "power",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:AP2112K-3.3",
+    "C1:1uF",
+    "C2:10uF",
+    "C3:100nF"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

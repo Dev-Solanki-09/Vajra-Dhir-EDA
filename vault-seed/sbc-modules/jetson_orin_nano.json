@@ -1,0 +1,11 @@
+{
+  "id": "jetson_orin_nano",
+  "name": "Jetson Orin Nano 260-Pin SO-DIMM + 40-Pin",
+  "logic_v": 3.3,
+  "input_v": "5V-20V",
+  "dimensions_mm": [
+    69.6,
+    45.0
+  ],
+  "keepout_height_mm": 18.0
+}

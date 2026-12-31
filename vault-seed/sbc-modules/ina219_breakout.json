@@ -1,0 +1,19 @@
+{
+  "id": "ina219_breakout",
+  "name": "INA219 I2C Current/Power Monitor",
+  "logic_v": 3.3,
+  "i2c_addr": [
+    "0x40",
+    "0x41",
+    "0x44",
+    "0x45"
+  ],
+  "pins": [
+    "VCC",
+    "GND",
+    "SCL",
+    "SDA",
+    "VIN+",
+    "VIN-"
+  ]
+}

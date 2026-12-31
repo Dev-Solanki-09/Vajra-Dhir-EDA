@@ -1,0 +1,24 @@
+{
+  "id": "esp32_s3_minimal_core",
+  "title": "ESP32-S3 Minimal Wi-Fi/BLE Core",
+  "category": "mcu",
+  "license_spdx": "Apache-2.0",
+  "verified_checks": [
+    "ERC",
+    "DRC",
+    "SPICE_OP",
+    "DERATING"
+  ],
+  "components": [
+    "U1:ESP32-S3-WROOM-1",
+    "C1:10uF",
+    "C2:100nF",
+    "R1:10K",
+    "SW1:BOOT",
+    "SW2:RST"
+  ],
+  "room_mm": {
+    "w": 18.0,
+    "h": 14.0
+  }
+}

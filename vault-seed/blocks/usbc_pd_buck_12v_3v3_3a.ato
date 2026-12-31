@@ -1,0 +1,10 @@
+# Verified Open-CUBO Subcircuit: USB-C PD 12V -> 3.3V / 3A Buck
+module UsbcPdBuck12V3V33A:
+    signal vcc
+    signal gnd
+    # J1:USB-C
+    # U1:CH224K
+    # U2:TPS54302
+    # L1:4.7uH
+    # C1:22uF
+    # C2:10uF

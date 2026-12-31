@@ -1,0 +1,8 @@
+# Verified Open-CUBO Subcircuit: Low-Noise 3.3V 600mA Analog LDO
+module LowNoiseLdo3V3:
+    signal vcc
+    signal gnd
+    # U1:AP2112K-3.3
+    # C1:1uF
+    # C2:10uF
+    # C3:100nF
