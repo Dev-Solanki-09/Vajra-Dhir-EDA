@@ -7,6 +7,7 @@ so SQLite triggers abort (HTTP 409 KERNEL_LOCK_VIOLATION) on human-locked rows.
 """
 
 from __future__ import annotations
+import logging
 
 from collections import OrderedDict
 from datetime import datetime, timezone
@@ -179,7 +180,7 @@ def _persist_proposal_db(con: sqlite3.Connection | None, proposal: dict) -> None
         )
         con.commit()
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 182)
 
 
 def _load_proposal_db(con: sqlite3.Connection | None, proposal_id: str) -> dict | None:
@@ -197,7 +198,7 @@ def _load_proposal_db(con: sqlite3.Connection | None, proposal_id: str) -> dict 
             loaded["status"] = str(row[1])
             return loaded
     except (sqlite3.Error, json.JSONDecodeError):
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 200)
     return None
 
 
@@ -211,7 +212,7 @@ def _update_proposal_status_db(con: sqlite3.Connection | None, proposal_id: str,
         )
         con.commit()
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 214)
 
 
 def _store_proposal(proposal: dict, con: sqlite3.Connection | None = None) -> None:
@@ -616,7 +617,7 @@ def handle_agent_post(
                 wal_checkpointer(handler.con, lamport_row[0], False)
                 autosave_writer(str(db_dir / "board.vd.autosave.jsonl"), ops_snapshot)
             except (OSError, sqlite3.Error):
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 619)
             with _PROPOSAL_LOCK:
                 if proposal_id in _PROPOSAL_STORE:
                     _PROPOSAL_STORE[proposal_id]["status"] = "accepted"
@@ -667,7 +668,7 @@ def handle_agent_post(
                 cur.execute("UPDATE _tx_actor_ctx SET actor_kind = 'readonly_untrusted', allow_lock_override = 0 WHERE singleton = 1")
                 handler.con.commit()
             except sqlite3.Error:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 670)
 
     if path.startswith("/api/v1/agent/proposals/") or path.startswith("/api/agent/proposals/"):
         _send_json(handler, 404, {"error": "Malformed proposal route"})

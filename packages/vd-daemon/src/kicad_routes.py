@@ -1,6 +1,7 @@
 """KiCad 10 3-Channel Bridge REST + Live Sync endpoints for vd-daemon (loopback 127.0.0.1 only)."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -87,7 +88,7 @@ def register_ws_client(sock: Any, tab_id: Optional[str] = None) -> None:
         try:
             stale.close()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 90)
 
 
 def unregister_ws_client(sock: Any, tab_id: Optional[str] = None) -> None:
@@ -241,7 +242,7 @@ def poll_external_changes(
                     try:
                         serialize_git_truth(con, pcb_path.parent)
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 244)
                 _ACTIVE_STATE["revision"] += 1
             _ACTIVE_STATE["last_pcb_sha256"] = pcb_sha
             _ACTIVE_STATE["last_sch_sha256"] = sch_sha

@@ -5,6 +5,7 @@ core routes, calculator routes, and domain routers (<350 LOC).
 """
 
 from __future__ import annotations
+import logging
 
 import atexit
 import http.server
@@ -210,7 +211,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30.0)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 213)
 
     def _read_bounded_json_body(self, *, max_bytes: int) -> dict[str, object] | None:
         raw_cl = (self.headers.get("Content-Length") or "0").strip()
@@ -310,7 +311,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
             try:
                 self.connection.settimeout(None)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 313)
 
         ro_con = None
         # /api/v1/kicad/events polls external edits and writes sync updates to HW-IR on file change
@@ -502,7 +503,7 @@ class DaemonHandler(http.server.BaseHTTPRequestHandler):
                 sys.stderr.write(json.dumps(entry) + "\n")
                 sys.stderr.flush()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 505)
 
 
 def _ensure_utf8_console() -> None:
@@ -512,7 +513,7 @@ def _ensure_utf8_console() -> None:
             try:
                 stream.reconfigure(encoding="utf-8", errors="replace")
             except (ValueError, OSError):
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 515)
 
 
 def _write_pid_lockfile(port: int) -> None:
@@ -525,7 +526,7 @@ def _write_pid_lockfile(port: int) -> None:
             pf.parent.mkdir(parents=True, exist_ok=True)
             pf.write_text(str(port), encoding="utf-8")
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 528)
 
 
 def _cleanup_runtime_files() -> None:
@@ -538,7 +539,7 @@ def _cleanup_runtime_files() -> None:
             except Exception:
                 PID_PATH.unlink(missing_ok=True)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 541)
 
 
 def _shutdown_loaded_supervisors() -> None:
@@ -549,14 +550,14 @@ def _shutdown_loaded_supervisors() -> None:
                 try:
                     sup.close()
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 552)
     try:
         if "bootstrap_routes" in _MOD_CACHE:
             cancel_fn = getattr(_MOD_CACHE["bootstrap_routes"], "cancel_active_sync", None)
             if callable(cancel_fn):
                 cancel_fn()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 559)
 
 
 def _pick_free_port(preferred_port: int, strict_port: bool) -> int:
@@ -573,7 +574,7 @@ def _pick_free_port(preferred_port: int, strict_port: bool) -> int:
             try:
                 s.close()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 576)
     if strict_port and last_err is not None:
         raise last_err
     return preferred_port
@@ -594,7 +595,7 @@ def _start_parent_watchdog(stop_watch: threading.Event, httpd_ref: list[socketse
             try:
                 httpd_ref[0].shutdown()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 597)
 
     def _watch() -> None:
         if sys.platform == "win32":
@@ -614,7 +615,7 @@ def _start_parent_watchdog(stop_watch: threading.Event, httpd_ref: list[socketse
                 _trigger_shutdown()
                 return
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 617)
         while not stop_watch.wait(0.5) and not _SHUTDOWN_REQUESTED.is_set():
             try:
                 os.kill(ppid, 0)
@@ -657,7 +658,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
                 with DB_LOCK:
                     kr(con)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 660)
 
     threading.Thread(target=_watch_external_files, daemon=True).start()
 
@@ -681,7 +682,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
             try:
                 signal.signal(sig, _on_signal)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 684)
 
     atexit.register(_cleanup_runtime_files)
     atexit.register(_shutdown_loaded_supervisors)
@@ -706,7 +707,7 @@ def run_server(port: int = PORT, strict_port: bool = False) -> None:
             try:
                 maybe_checkpoint_wal(con, 0, idle=True)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 709)
 
 
 if __name__ == "__main__":

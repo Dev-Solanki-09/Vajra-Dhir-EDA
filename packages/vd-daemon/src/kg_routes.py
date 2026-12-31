@@ -1,6 +1,7 @@
 """DuckDB Knowledge Graph & LCSC Import REST routes for Prompt 7 (loopback 127.0.0.1 only)."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -184,7 +185,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                                 seen_ids.add(oid)
                                 open_cubos.append(obj)
                         except Exception:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 187)
         _send_json(handler, 200, {"blocks": SMART_CIRCUIT_BLOCKS, "open_cubo": open_cubos, "cubos": open_cubos or SMART_CIRCUIT_BLOCKS})
         return True
 
@@ -202,7 +203,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                                 seen_ids.add(oid)
                                 modules.append(obj)
                         except Exception:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 205)
         _send_json(handler, 200, {"modules": modules})
         return True
 
@@ -221,7 +222,7 @@ def handle_kg_get(handler: Any, path: str, full_path: str = "") -> bool:
                         if parts:
                             break
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 224)
             if parts:
                 break
         filtered = [
@@ -372,7 +373,7 @@ def handle_kg_post(handler: Any, path: str, req: Dict[str, Any], con: Optional[s
                 try:
                     existing_refs.update(str(r[0]) for r in con.execute("SELECT refdes FROM components WHERE COALESCE(deleted, 0) = 0").fetchall())
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 375)
             if pcb_p.is_file():
                 trees = parse_sexpr(pcb_p.read_text(encoding="utf-8"))
                 root = trees[0]

@@ -7,6 +7,7 @@ queues and non-blocking backpressure.
 """
 
 from __future__ import annotations
+import logging
 
 import queue
 import threading
@@ -44,7 +45,7 @@ class Subscription:
             try:
                 self._queue.get_nowait()
             except queue.Empty:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 47)
             self.dropped_count += 1
             try:
                 self._queue.put_nowait(event)

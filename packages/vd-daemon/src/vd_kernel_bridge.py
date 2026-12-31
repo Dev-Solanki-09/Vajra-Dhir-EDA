@@ -6,6 +6,7 @@ Python Ring-1 engines when the compiled binary is unavailable.
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import pathlib
@@ -47,7 +48,7 @@ def invoke_vd_kernel(op: str, payload: Dict[str, Any]) -> Dict[str, Any]:
             if res.returncode == 0 and res.stdout.strip():
                 return json.loads(res.stdout.strip().splitlines()[-1])
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 50)
     if op == "drc":
         import importlib
         mod_name = f"{__package__}.drc_geometry" if __package__ else "drc_geometry"

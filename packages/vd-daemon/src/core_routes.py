@@ -5,6 +5,7 @@ SSE Events, Verify, Snap, Route-Preview, Patch TX, Undo/Redo, Agent-Simulate-Mov
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import importlib
@@ -399,7 +400,7 @@ def handle_core_get(
                         handler.wfile.flush()
                         last_emit = time.monotonic()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 402)
         finally:
             with sse_lock:
                 if sse_tab_events.get(tab_id) is stop_ev:
@@ -688,7 +689,7 @@ def handle_core_post(
             if not any(op.get("op") == "RESTORE_PCB_SNAPSHOT" for op in inv_ops):
                 lazy_fn("kicad_routes", "sync_after_patch")(handler.con, ops=inv_ops, patch_id=f"undo:{seq_id}")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 691)
         _send_json_raw(handler, 200, {"new_lamport": lamport})
         return True
 

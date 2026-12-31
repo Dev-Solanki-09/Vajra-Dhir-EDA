@@ -3,6 +3,7 @@ Orphan-safe child process supervision for vd-daemon:
 - Windows: isolated WinDLL("kernel32") Job Object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 - POSIX/Linux: pre-loaded libc PR_SET_PDEATHSIG(SIGTERM) + ppid race guard + process-group reaper
 """
+import logging
 
 import ctypes
 import ctypes.wintypes as wintypes
@@ -141,7 +142,7 @@ class SupervisedProcessGroup:
                         try:
                             os.killpg(proc.pid, signal.SIGTERM)
                         except ProcessLookupError:
-                            pass
+                            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 144)
                     proc.terminate()
                     proc.wait(timeout=2)
                 except Exception:
@@ -150,7 +151,7 @@ class SupervisedProcessGroup:
                             os.killpg(proc.pid, signal.SIGKILL)
                         proc.kill()
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 153)
         self._children.clear()
 
     def __enter__(self) -> "SupervisedProcessGroup":

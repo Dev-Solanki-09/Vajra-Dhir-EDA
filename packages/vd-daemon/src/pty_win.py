@@ -1,6 +1,7 @@
 """Cross-platform local PTY session manager (Windows ConPTY via ctypes, POSIX via pty/termios)."""
 
 from __future__ import annotations
+import logging
 
 import ctypes
 import os
@@ -383,9 +384,9 @@ class WorkspacePty:
                 try:
                     os.close(self._master_fd)
                 except OSError:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 386)
             if self._pid is not None:
                 try:
                     os.kill(self._pid, 9)
                 except OSError:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 391)

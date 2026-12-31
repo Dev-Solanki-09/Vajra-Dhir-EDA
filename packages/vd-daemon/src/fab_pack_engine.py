@@ -11,6 +11,7 @@ Preserves:
 """
 
 from __future__ import annotations
+import logging
 
 import csv
 import importlib
@@ -383,7 +384,7 @@ def _generate_pcbdraw_svgs(
         try:
             raw_svg.unlink()
         except OSError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 386)
         cas_meta = _BRIDGE.cas.put_file(out_svg)
         outputs[side] = {
             "success": True,
@@ -413,7 +414,7 @@ def _enrich_bom_and_cpl(
                     "locked": bool(r[5]),
                 }
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 416)
 
     # Query local DuckDB catalog if seeded for real LCSC/price/stock enrichment
     kg_cache: Dict[str, Dict[str, Any]] = {}
@@ -436,7 +437,7 @@ def _enrich_bom_and_cpl(
                 finally:
                     kcon.close()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 439)
 
     grouped: Dict[Tuple[str, str, str, bool], List[str]] = defaultdict(list)
     bom_rows: List[Dict[str, Any]] = []
@@ -633,7 +634,7 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
             )
             con.commit()
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 636)
 
     if con is not None:
         proj_id = "default"
@@ -642,7 +643,7 @@ def build_fab_bundle(pcb_path: pathlib.Path, con: Optional[sqlite3.Connection] =
             if prow:
                 proj_id = str(prow[0])
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 645)
         record_artifact(
             con,
             artifact_id=f"fab_bundle:{manifest_sha[:12]}",
@@ -707,7 +708,7 @@ def authorize_gate8_signoff(
             if brow and str(brow[2]) != "stale":
                 bundle_state = {"manifest_sha256": str(brow[0]), "pcb_sha256": str(brow[1])}
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 710)
 
     if con is not None:
         try:
@@ -723,7 +724,7 @@ def authorize_gate8_signoff(
                         "error": f"Upstream gate precondition failed: {', '.join(failed_gates)}",
                     }
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 726)
 
     if not bundle_state.get("manifest_sha256"):
         return 400, {
@@ -800,7 +801,7 @@ def authorize_gate8_signoff(
                         "error": "Gate 8 signoff blocked: bound revision approval is stale, missing, or drifted.",
                     }
             except sqlite3.Error:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 803)
 
     signoff_payload = {
         "actor": actor,

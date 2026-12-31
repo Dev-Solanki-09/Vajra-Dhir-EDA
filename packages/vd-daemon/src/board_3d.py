@@ -1,6 +1,7 @@
 """KiCad 10 3D Board Mesh & STEP Asset Resolver for vd-daemon (loopback 127.0.0.1 only)."""
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import math
@@ -109,7 +110,7 @@ def _parse_xyz(node: Optional[list], default: Tuple[float, float, float]) -> Lis
         try:
             return [float(_atom_or_str_val(xyz[1])), float(_atom_or_str_val(xyz[2])), float(_atom_or_str_val(xyz[3]))]
         except ValueError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 112)
     return list(default)
 
 
@@ -130,7 +131,7 @@ def build_board_3d_payload(
                 hwir_uuids[str(row[1])] = str(row[0])
                 hwir_locks[str(row[1])] = bool(row[2])
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 133)
 
     trees = parse_sexpr(pcb_text)
     if not trees or _head_tag(trees[0]) != "kicad_pcb":
@@ -152,7 +153,7 @@ def build_board_3d_payload(
             try:
                 thickness_mm = float(_atom_or_str_val(th[1]))
             except ValueError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 155)
 
     min_x, min_y, max_x, max_y = 0.0, 0.0, 60.0, 40.0
     found_edge = False
@@ -191,7 +192,7 @@ def build_board_3d_payload(
             try:
                 net_names[int(_atom_or_str_val(net_n[1]))] = _atom_or_str_val(net_n[2])
             except ValueError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 194)
 
     copper_segments: List[Dict[str, Any]] = []
     for seg in _find_children(root, "segment"):

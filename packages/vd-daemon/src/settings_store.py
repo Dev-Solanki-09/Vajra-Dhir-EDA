@@ -1,6 +1,7 @@
 """Persistent Global Settings, Project Settings & Sanitized Diagnostic Bundle store (loopback only)."""
 
 from __future__ import annotations
+import logging
 
 import copy
 import json
@@ -234,7 +235,7 @@ def build_projects_catalog() -> Dict[str, Any]:
                     "location": "packages/" if in_packages else ("vendor/ring1-refs/" if in_vendor else "sync via `pnpm setup:projects`"),
                 })
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 237)
     return {
         "boards": boards,
         "integrated_projects": integrated,
@@ -281,7 +282,7 @@ def _reset_hwir_for_project(
         try:
             cur.execute(f"DELETE FROM {tbl}")
         except sqlite3.OperationalError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 284)
 
     pid = new_uuidv7()
     bid = new_uuidv7()
@@ -332,7 +333,7 @@ def _persist_project_jsonl(con: sqlite3.Connection, jsonl_path: pathlib.Path) ->
         jsonl_path.parent.mkdir(parents=True, exist_ok=True)
         jsonl_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 335)
 
 
 def open_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
@@ -373,12 +374,12 @@ def open_project_on_disk(req: Dict[str, Any], con: Optional[sqlite3.Connection] 
             try:
                 sync_kicad_sch_to_hwir(con, sch_p, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 376)
         if pcb_p.is_file():
             try:
                 sync_kicad_pcb_to_hwir(con, pcb_p, actor_kind="human", echo_ring=_BRIDGE.echo_ring)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 381)
 
     broadcast_ws_event({
         "type": "PROJECT_SWITCHED",
@@ -408,7 +409,7 @@ def load_global_settings() -> Dict[str, Any]:
             if isinstance(raw, dict):
                 return _deep_merge(DEFAULT_GLOBAL_SETTINGS, raw)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 411)
     return copy.deepcopy(DEFAULT_GLOBAL_SETTINGS)
 
 
@@ -433,7 +434,7 @@ def load_project_settings() -> Dict[str, Any]:
             if isinstance(raw, dict):
                 return _deep_merge(DEFAULT_PROJECT_SETTINGS, raw)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 436)
     return copy.deepcopy(DEFAULT_PROJECT_SETTINGS)
 
 
@@ -628,7 +629,7 @@ def build_diagnostic_bundle(con: Optional[sqlite3.Connection] = None) -> Dict[st
             if row:
                 rev = int(row[0])
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 631)
     bundle = {
         "app": "Vajra-Dhir EDA",
         "version": _get_app_version(),

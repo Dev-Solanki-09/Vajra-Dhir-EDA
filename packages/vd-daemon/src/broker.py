@@ -1,6 +1,7 @@
 """Single-writer HW-IR SQLite WAL broker, durable MCP handle store, ADR, worktrees & magic verifier."""
 
 from __future__ import annotations
+import logging
 
 import contextlib
 import datetime
@@ -156,7 +157,7 @@ def _apply_wal_pragmas(con: sqlite3.Connection) -> None:
         try:
             con.execute(stmt)
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 159)
 
 
 def _has_actor_ctx_table(con: sqlite3.Connection) -> bool:
@@ -182,7 +183,7 @@ def reset_actor_ctx(con: Optional[sqlite3.Connection]) -> None:
             if con.in_transaction:
                 con.commit()
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 185)
 
 
 @contextlib.contextmanager
@@ -218,7 +219,7 @@ def broker_tx(
                 if started_tx and con.in_transaction:
                     con.rollback()
             except sqlite3.Error:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 221)
             raise
         finally:
             if started_tx:
@@ -226,7 +227,7 @@ def broker_tx(
             try:
                 con.isolation_level = prev_iso
             except sqlite3.Error:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 229)
 
 
 def _current_entities(con: sqlite3.Connection) -> List[Dict[str, Any]]:

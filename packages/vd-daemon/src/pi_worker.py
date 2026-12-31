@@ -9,6 +9,7 @@ Prompt 13 Power Integrity Orchestrator (`vd-daemon` Ring 1 <-> Ring 2 `padne_pi_
 """
 
 from __future__ import annotations
+import logging
 
 import datetime
 import hashlib
@@ -85,7 +86,7 @@ def _extract_p5_p10_p11_currents(proj_dir: Optional[pathlib.Path], con: Optional
             for m in re.finditer(r"current_a:\s*([0-9]+(?:\.[0-9]+)?)", txt):
                 p5_currents["system_yaml_load_a"] = float(m.group(1))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 88)
 
     # P10 SPICE default 3.3V load (2.2 ohm -> 1.5 A nominal, 2.0 A transient peak)
     p10_peak_a = 1.5
@@ -99,7 +100,7 @@ def _extract_p5_p10_p11_currents(proj_dir: Optional[pathlib.Path], con: Optional
                 if i_l > 0.1:
                     p10_peak_a = round(i_l, 3)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 102)
 
     # P11 Co-Sim active firmware mode current (Active TX/MCU burst ~ 0.85 A - 2.0 A)
     p11_mode_a = 0.85
@@ -109,7 +110,7 @@ def _extract_p5_p10_p11_currents(proj_dir: Optional[pathlib.Path], con: Optional
             if cnt and int(cnt[0]) >= 8:
                 p11_mode_a = 1.5
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 112)
 
     recommended_load_a = max(p5_currents.get("system_yaml_load_a", 0.0), p10_peak_a, p11_mode_a, 1.5)
     return {
@@ -354,7 +355,7 @@ def apply_pi_trace_widening_repair(
             try:
                 net_name_by_idx[int(_atom_or_str_val(net_n[1]))] = str(_atom_or_str_val(net_n[2]))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 357)
 
     threshold = float(min_segment_width_threshold_mm) if min_segment_width_threshold_mm is not None else float(target_width_mm)
     widened_count = 0

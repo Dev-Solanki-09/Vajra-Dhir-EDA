@@ -1,6 +1,7 @@
 """Two-tier hardware sync propagator & single multiplexed `/ws/session` WebSocket."""
 
 from __future__ import annotations
+import logging
 
 import json
 import pathlib
@@ -135,13 +136,13 @@ def _flush_tier2(db_path: str) -> None:
             if _ACTIVE_STATE.get("pcb_path"):
                 sync_after_patch(bg_con, ops=ops_batch, patch_id=f"tx:{rev_id}")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 138)
         finally:
             if bg_con is not None:
                 try:
                     bg_con.close()
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 144)
 
     if cb is not None:
         cb(rev_id, updated_targets)
@@ -302,7 +303,7 @@ def handle_ws_session(
                 except Exception:
                     break
     except (EOFError, OSError, WebSocketProtocolError):
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 305)
     finally:
         with _SESSION_LOCK:
             _SESSION_CLIENTS.pop(sock, None)
@@ -360,9 +361,9 @@ def _compute_bom_cost(con: sqlite3.Connection, entities: List[Dict[str, Any]]) -
                 if isinstance(p, dict) and p.get("unit_cost_usd") is not None:
                     price_map[str(cid)] = float(p["unit_cost_usd"])
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 363)
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 365)
     for e in entities:
         cid = str(e.get("id") or "")
         cost = price_map.get(cid)
@@ -422,7 +423,7 @@ def build_canonical_state(con: sqlite3.Connection, include_geometry: bool = Fals
             for r in con.execute("SELECT cp.id, c.refdes, cp.pin_number, cp.pin_name, cp.elec_type, COALESCE(n.name, '') FROM component_pins cp JOIN components c ON c.id = cp.component_id LEFT JOIN pin_net_bindings pnb ON pnb.pin_id = cp.id LEFT JOIN nets n ON n.id = pnb.net_id").fetchall():
                 pins.append({"id": str(r[0]), "refdes": str(r[1]), "pin_number": str(r[2]), "pin_name": str(r[3]), "elec_type": str(r[4]), "net": str(r[5])})
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 425)
         out.update({"board": board_meta, "nets": nets, "traces": traces, "vias": vias, "pins": pins})
     return out
 

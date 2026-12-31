@@ -1,6 +1,7 @@
 """Cross-OS Hardware-Adaptive Resource Governor (Windows + Linux + macOS)."""
 
 from __future__ import annotations
+import logging
 
 import ctypes
 import enum
@@ -24,7 +25,7 @@ def _detect_ram_gb() -> Tuple[float, float]:
         vm = psutil.virtual_memory()
         return round(vm.total / (1024**3), 2), round(vm.available / (1024**3), 2)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 27)
 
     if sys.platform == "win32":
         class _MEMORYSTATUSEX(ctypes.Structure):
@@ -63,7 +64,7 @@ def _detect_ram_gb() -> Tuple[float, float]:
             tot = int(out) / (1024**3)
             return round(tot, 2), round(tot * 0.5, 2)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 66)
 
     return 8.0, 4.0
 

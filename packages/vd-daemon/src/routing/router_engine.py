@@ -199,7 +199,7 @@ def _resolve_power_net_sizing(
             if name and tw_nm and int(tw_nm) > 0:
                 nc_width_override[str(name)] = round(int(tw_nm) / 1_000_000.0, 4)
     except sqlite3.Error:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 202)
 
     for pnet in power_nets:
         res = compute_ipc2152_power_width_result(

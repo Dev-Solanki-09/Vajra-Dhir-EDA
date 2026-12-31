@@ -6,6 +6,7 @@ CommandBus commands, and ui:// panel definitions, and emits notifications/tools/
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -42,7 +43,7 @@ def _emit_tools_list_changed() -> None:
         try:
             cb()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 45)
 
 
 _RUNTIME_FROM_KIND = {
@@ -133,7 +134,7 @@ def scan_plugins(extra_dirs: Optional[List[pathlib.Path]] = None) -> List[Dict[s
                     seen_ids.add(rec["id"])
                     loaded.append(rec)
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 136)
     return loaded
 
 

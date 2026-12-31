@@ -1,6 +1,7 @@
 """Startup and pre-route crash recovery reconciliation for incomplete route transactions."""
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -76,7 +77,7 @@ def reconcile_incomplete_transactions(
                 if isinstance(sc, dict) and sc.get("state") not in ("RECONCILED", "ROLLED_BACK"):
                     records_by_id[str(sc["tx_uuid"])] = sc
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 79)
 
     actions: list[dict[str, Any]] = []
     for tx_uuid, rec in records_by_id.items():

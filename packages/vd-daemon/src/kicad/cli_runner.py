@@ -1,5 +1,6 @@
 """Supervised kicad-cli runner, library discovery, IPC probe, and KiCad10Bridge."""
 from __future__ import annotations
+import logging
 import json
 import os
 import pathlib
@@ -270,7 +271,7 @@ def _discover_kicad_ipc_endpoint() -> str:
                 if name.startswith("kicad-api"):
                     return rf"\\.\pipe\{name}"
         except OSError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 273)
         return r"\\.\pipe\kicad-api-*"
     tmp_base = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "kicad"
     if tmp_base.is_dir():

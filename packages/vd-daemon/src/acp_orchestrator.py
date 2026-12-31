@@ -9,6 +9,7 @@ Integrates:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import pathlib
@@ -231,7 +232,7 @@ def get_dlp_policy(con: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
                 if row[1] in AGENT_MODES:
                     mode = str(row[1])
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 234)
     return {
         "tier": tier,
         "mode": mode,
@@ -269,7 +270,7 @@ def set_dlp_policy(
             )
             con.commit()
         except sqlite3.Error:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 272)
     return get_dlp_policy(con=con)
 
 
@@ -292,7 +293,7 @@ def _git_tree_sha(cwd: pathlib.Path) -> str:
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 295)
     return "0" * 40
 
 

@@ -2,6 +2,7 @@
 Enforces XXE (defusedxml) and Zip-Slip (safe_io) blocks, post-import vd-drc, and PartVault repair JSON."""
 
 from __future__ import annotations
+import logging
 
 import importlib
 import json
@@ -55,7 +56,7 @@ def detect_foreign_format(source_path: pathlib.Path, explicit_format: str | None
             if isinstance(raw, dict) and raw.get("type") in ("board", "schematic"):
                 return "horizon"
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 58)
         return "easyeda"
     if suf in (".xml", ".cvg"):
         return "ipc2581"
@@ -143,7 +144,7 @@ def _parse_easyeda(source_path: pathlib.Path) -> tuple[list[dict[str, Any]], lis
                         if isinstance(obj, dict):
                             json_docs.append(obj)
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 146)
     else:
         obj = json.loads(source_path.read_text(encoding="utf-8", errors="replace"))
         if isinstance(obj, dict):

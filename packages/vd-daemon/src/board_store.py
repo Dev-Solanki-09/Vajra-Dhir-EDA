@@ -4,6 +4,7 @@ Maintains exact i64 nm coordinates and UUIDv7 identifiers.
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import math
@@ -66,7 +67,7 @@ def board_bbox_nm(outline_polygon_nm: str | list[Any]) -> tuple[int, int]:
             if xs and ys:
                 return max(1_000_000, max(xs) - min(xs)), max(1_000_000, max(ys) - min(ys))
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 69)
     return 60_000_000, 40_000_000
 
 
@@ -95,7 +96,7 @@ def load_budget(budget_path: pathlib.Path = BUDGET_PATH) -> dict[str, Any]:
             with open(budget_path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 98)
     return {
         "session_hard_cap_usd": 5.0,
         "usd_to_inr_rate": 84.5,
@@ -357,7 +358,7 @@ def init_db(
         try:
             con.execute(idx_sql)
         except sqlite3.OperationalError:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 360)
 
     con.execute("INSERT OR IGNORE INTO _tx_actor_ctx(singleton, actor_kind, allow_lock_override) VALUES (1, 'readonly_untrusted', 0)")
     if ensure_external_id_map_fn is not None:

@@ -98,12 +98,17 @@ export class CrossProbeBus {
     timestamp: 0,
   };
 
+  private static instanceSeq = 0;
   private lastDrcFocus: DrcFocusEvent | null = null;
   private lastLatencyMs = 0;
   private snapshotCache: CrossProbeSnapshot;
 
   constructor(channelName?: string, channelFactory?: BroadcastChannelFactory) {
-    this.instanceId = `bus-${Math.random().toString(36).slice(2, 10)}`;
+    const randPart =
+      typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function'
+        ? globalThis.crypto.randomUUID().slice(0, 8)
+        : `${Date.now().toString(36)}-${(++CrossProbeBus.instanceSeq).toString(36)}`;
+    this.instanceId = `bus-${randPart}`;
     this.snapshotCache = {
       selection: this.currentSelection,
       hover: this.currentHover,

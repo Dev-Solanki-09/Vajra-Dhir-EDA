@@ -5,6 +5,7 @@ Routes async runs (`compile`, `verify`, `simulate`, `route`, `export`) through
 """
 
 from __future__ import annotations
+import logging
 
 import importlib
 import json
@@ -61,7 +62,7 @@ def _get_rss_mb() -> float:
                 except Exception:
                     continue
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 64)
     elif sys.platform != "win32":
         try:
             import resource
@@ -70,7 +71,7 @@ def _get_rss_mb() -> float:
             divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0
             return round(usage.ru_maxrss / divisor, 2)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 73)
     return 0.0
 
 
@@ -147,7 +148,7 @@ def create_job(kind: str, label: str, con: Any = None) -> Dict[str, Any]:
                         "passed": summary["passed"],
                     })
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 150)
             elif kind in ("simulate", "spice"):
                 try:
                     from .spice_synth import run_spice_simulation_pipeline

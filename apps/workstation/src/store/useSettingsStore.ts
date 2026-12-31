@@ -314,6 +314,15 @@ export interface SettingsStoreState {
 let settingsWriteSeq = 0;
 let settingsWriteChain: Promise<void> = Promise.resolve();
 
+let _settingsIdSeq = 0;
+function nextSettingsId(prefix: string): string {
+  _settingsIdSeq += 1;
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Date.now()}-${_settingsIdSeq}`;
+}
+
 export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   settings: DEFAULT_GLOBAL_SETTINGS,
   projectSettings: DEFAULT_PROJECT_SETTINGS,
@@ -451,7 +460,7 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   pushNotification: (n) => {
     const entry: NotificationEntry = {
       ...n,
-      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: nextSettingsId('notif'),
       timestamp: new Date().toISOString(),
     };
     set((s) => ({
@@ -471,7 +480,7 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   toggleDnd: () => set((s) => ({ dndMode: !s.dndMode })),
 
   startJob: (label) => {
-    const id = `job-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const id = nextSettingsId('job');
     const job: BackgroundJobEntry = {
       id,
       label,
@@ -501,7 +510,7 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
 
   logActivity: (level, source, message) => {
     const entry: ActivityLogEntry = {
-      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      id: nextSettingsId('act'),
       level,
       source,
       message,

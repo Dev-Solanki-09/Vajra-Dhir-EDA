@@ -351,7 +351,7 @@ export const useDesignStore = create<DesignStoreState>((set, get) => ({
       try {
         tabId = sessionStorage.getItem('vd_tab_id') || '';
         if (!tabId) {
-          tabId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          tabId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `tab-${Date.now()}-${performance.now().toString(36).replace('.', '')}`;
           sessionStorage.setItem('vd_tab_id', tabId);
         }
       } catch {

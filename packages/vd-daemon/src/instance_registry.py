@@ -1,6 +1,7 @@
 """Dynamic loopback instance registry, strict project_id scoping, Host pinning & owner-only token writer."""
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -125,7 +126,7 @@ def write_owner_only_token_file(path: str | pathlib.Path, token: str) -> pathlib
                     timeout=5,
                 )
             except OSError:
-                pass
+                logging.getLogger(__name__).debug("suppressed non-fatal exception at line %d", 128)
     else:
         os.chmod(out, stat.S_IRUSR | stat.S_IWUSR)
     return out
