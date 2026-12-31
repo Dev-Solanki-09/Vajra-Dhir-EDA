@@ -921,6 +921,41 @@ def handle_mcp_http_post(
         handler.wfile.write(raw_err)
         return True
 
+    # Enforce X-VD-Agent-Role fail-closed on HTTP tools/call (prevent header role stripping/spoofing).
+    req_to_forward = req
+    if headers is not None and hasattr(headers, "get") and isinstance(req, dict) and req.get("method") == "tools/call":
+        header_role = headers.get("X-VD-Agent-Role") or headers.get("x-vd-agent-role")
+        if header_role:
+            role_str = str(header_role).strip()
+            params = req.get("params") if isinstance(req.get("params"), dict) else {}
+            tool_name = str(params.get("name", "")).strip()
+            raw_args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+            ops_arg = list(raw_args.get("ops") or []) if isinstance(raw_args.get("ops"), list) else None
+            denial = check_agent_role_capability(role_str, verb=tool_name, ops=ops_arg)
+            if denial is not None:
+                deny_status = int(denial.get("status", 403))
+                rpc_deny = {
+                    "jsonrpc": "2.0",
+                    "id": req.get("id"),
+                    "result": {
+                        "content": [{"type": "text", "text": json.dumps(denial)}],
+                        "structuredContent": denial,
+                        "isError": True,
+                    },
+                }
+                handler.send_response(deny_status)
+                handler.send_header("Content-Type", "application/json")
+                handler._send_cors()
+                handler.end_headers()
+                handler.wfile.write(json.dumps(rpc_deny).encode("utf-8"))
+                return True
+            args_copy = dict(raw_args)
+            args_copy["agent_role"] = role_str
+            params_copy = dict(params)
+            params_copy["arguments"] = args_copy
+            req_to_forward = dict(req)
+            req_to_forward["params"] = params_copy
+
     import httpx
 
     server = build_mcp_server(con=con, principal_id=principal)
@@ -931,7 +966,7 @@ def handle_mcp_http_post(
         "Accept": "application/json, text/event-stream",
     }
     if headers is not None and hasattr(headers, "get"):
-        for hk in ("MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"):
+        for hk in ("MCP-Protocol-Version", "Mcp-Method", "Mcp-Name", "X-VD-Agent-Role"):
             hv = headers.get(hk)
             if hv:
                 fwd_headers[hk] = str(hv)
@@ -939,7 +974,7 @@ def handle_mcp_http_post(
     async def _run_lifespan_forward() -> Tuple[int, bytes, str]:
         async with asgi_app.router.lifespan_context(asgi_app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=asgi_app), base_url="http://127.0.0.1:41900") as client:
-                r = await client.post("/mcp", json=req, headers=fwd_headers)
+                r = await client.post("/mcp", json=req_to_forward, headers=fwd_headers)
                 return r.status_code, r.content, r.headers.get("content-type", "application/json")
 
     status_code, payload_bytes, ctype = asyncio.run(_run_lifespan_forward())
