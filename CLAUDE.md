@@ -3,12 +3,12 @@
 This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml). Keep them in sync with `python scripts/sync-agent-configs.py --check`.
 
 ## Authoritative Reading Order
-1. [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md) — canonical `L-01`–`L-13` locks, hardware profiles (`ULTRA_LIGHT`..`HEAVY_LAB`), and 3-Tile Narad Dual-LLM posture
+1. [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md) — canonical `2.1-RECONCILED` master plan (`S0.01` → `S10.02`) and ADRs (`docs/architecture/adr/`)
 2. [INVARIANTS.md](INVARIANTS.md) — non-negotiable geometry, lock, license, and honesty invariants
 3. [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml) — pinned `TIER_0` skill SHA-256 hashes, MCP verbs, CLI harnesses
 4. [AGENTS.md](AGENTS.md) — directory map, build/lint/test commands, lazy tool routing
-5. [docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md](docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md) — linear `v0.0.9` execution plan (`3.4C → 12.4`)
-6. [PROGRESS.md](PROGRESS.md) & [DECISIONS.md](DECISIONS.md) — session state and ADRs
+5. [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md) & [docs/audit/DISPOSAL_LOG.md](docs/audit/DISPOSAL_LOG.md) — verified live snapshot (`legacy-d244248`) and cleanup log
+6. [PROGRESS.md](PROGRESS.md) — session state
 
 ## Non-Negotiable Rules
 - License: `AGPL-3.0-only` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.

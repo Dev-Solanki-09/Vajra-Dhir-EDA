@@ -1,6 +1,6 @@
 # AGENTS.md — Vajra-Dhīr EDA Harness Guide
 
-Read [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md), [INVARIANTS.md](INVARIANTS.md), [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml), [CLAUDE.md](CLAUDE.md), [PROGRESS.md](PROGRESS.md), [docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md](docs/superpowers/plans/2026-12-20-master-plan-v0.0.9.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
+Read [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [docs/architecture/SYSTEM_OVERVIEW.md](docs/architecture/SYSTEM_OVERVIEW.md), [docs/audit/REALITY_AUDIT.md](docs/audit/REALITY_AUDIT.md), [INVARIANTS.md](INVARIANTS.md), [AGENT_MANIFEST.toml](AGENT_MANIFEST.toml), [CLAUDE.md](CLAUDE.md), [PROGRESS.md](PROGRESS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md) before editing code.
 
 ## Scope & Directory Map
 - **Detected Scope:** `[MULTI_VIEW_WEB_APP]`, `[LARGE_MULTI_FILE_REFACTOR]`, `[BACKEND_OR_CLI]`
@@ -11,7 +11,7 @@ Read [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md), [INVARIANTS.md](INVARIANTS.md
 
 ## Build, Lint & Test Commands
 - **Deterministic Gate (required before claiming done):** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` (Linux/macOS: `pwsh -NoProfile -File scripts/verify.ps1`)
-- **Cross-Platform Target:** Windows (`x64`), Linux (`x86_64`/`arm64`), and macOS (`arm64`/`x86_64`) — see [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md) OS Matrix and `.github/workflows/phase3-cross-os.yml`.
+- **Cross-Platform Target:** Windows (`x64`), Linux (`x86_64`/`arm64`), and macOS (`arm64`/`x86_64`) — see [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md) and `.github/workflows/phase3-cross-os.yml`.
 - **Truth Gate (releases / milestones):** `python scripts/verify-truth.py` (writes `.vd-cache/truth-stamp.json` only after 7 live suites pass)
 - **Structural Rules:** `ast-grep scan` (`.ast-grep/rules/` via `sgconfig.yml`)
 - **Security & License:** `node scripts/check-spdx-firewall.mjs`; `python scripts/audit-secrets-and-paths.py`; `python scripts/check-links.py`

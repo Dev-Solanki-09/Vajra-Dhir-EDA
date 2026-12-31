@@ -1,6 +1,6 @@
 # INVARIANTS.md — Vajra-Dhīr EDA Hard Constraints
 
-Derived from [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md), [AGENTS.md](AGENTS.md), [Cargo.toml](Cargo.toml), [package.json](package.json), [pyproject.toml](pyproject.toml), [rust-toolchain.toml](rust-toolchain.toml), and [scripts/hooks/vd-guard.sh](scripts/hooks/vd-guard.sh).
+Derived from [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [AGENTS.md](AGENTS.md), [Cargo.toml](Cargo.toml), [package.json](package.json), [pyproject.toml](pyproject.toml), [rust-toolchain.toml](rust-toolchain.toml), and [scripts/hooks/vd-guard.sh](scripts/hooks/vd-guard.sh).
 
 ## 1. Deterministic Geometry & Identifiers
 - Store all PCB/IC planar coordinates as signed `i64` nanometers (`1 mm = 1_000_000 nm`) and angles as signed `i32` millidegrees (`0..360000`).
@@ -22,6 +22,6 @@ Derived from [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md), [AGENTS.md](AGENTS.md
 
 ## 5. Verification & Truthfulness
 - Keep Ring 1 tests 100% offline with zero paid APIs or external credentials.
-- Maintain **Windows (`x64`) + Linux (`x86_64`/`arm64`) + macOS (`arm64`/`x86_64`)** portability: zero hardcoded drive letters, `.exe`-only assumptions, or CUDA-only local LLM assumptions (see [ARCHITECTURE_LOCK.md](ARCHITECTURE_LOCK.md)).
+- Maintain **Windows (`x64`) + Linux (`x86_64`/`arm64`) + macOS (`arm64`/`x86_64`)** portability: zero hardcoded drive letters, `.exe`-only assumptions, or CUDA-only local LLM assumptions (see [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md)).
 - Never claim physical board fabrication without bench verification reports (`NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md)).
 - Sign commits with DCO (`git commit -s`) and pass `pwsh/powershell -File scripts/verify.ps1` before closing any task.

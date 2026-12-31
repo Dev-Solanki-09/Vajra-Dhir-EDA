@@ -65,6 +65,8 @@ design.md
 task_plan.md
 scripts/verify-handoff.mjs
 docs/REVERSE_ENGINEERED_ENGINES.md
+.superpowers
+projects/
 
 # Local Rust/cargo caches & Hallmark redesign records
 .hallmark/
