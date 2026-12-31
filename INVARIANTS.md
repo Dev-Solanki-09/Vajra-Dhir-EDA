@@ -11,7 +11,7 @@ Derived from [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md
 - Automated agents, CRDT peers, and compilers MUST NEVER mutate rows marked `locked = 1` (`KERNEL_LOCK_VIOLATION`).
 
 ## 3. License & Artifact Isolation
-- Monorepo packages (`packages/*`, `apps/*`) are licensed under `AGPL-3.0-only` (see [LICENSE](LICENSE)) and third-party dependencies MUST pass `node scripts/check-spdx-firewall.mjs` (no non-free/incompatible licenses like `CC-BY-NC-4.0`, `SSPL-1.0`, `EUPL-1.2`), with runtime exceptions documented in [docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md).
+- Monorepo packages (`crates/*`, `packages/*`, `apps/*`) are licensed under `GPL-3.0-or-later` (see [LICENSE](LICENSE)) and third-party dependencies MUST pass `python scripts/check_licenses.py` and `node scripts/check-spdx-firewall.mjs` (no non-free/incompatible licenses like `CC-BY-NC-4.0`, `SSPL-1.0`), with runtime exceptions documented in [docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md).
 - Never commit proprietary ML weights or `.pdf` files outside `docs/public-examples/`.
 
 ## 4. Toolchain, CVE & Security Floors

@@ -1,8 +1,7 @@
 Vajra-Dhīr EDA — Third-Party Notices & Upstream Attributions
 =============================================================
-Updated: 2026-12-31 (Task S0.03 Baseline)
-Current Repository License: AGPL-3.0-only (see LICENSE).
-Proposed Unified License (ADR-0004): GPL-3.0-or-later (pending explicit owner Q4 sign-off).
+Updated: 2026-12-31 (Q4 Approved — Unified GPL-3.0-or-later)
+Current Repository License: GPL-3.0-or-later (see LICENSE).
 
 Upstream Libraries & Agent Runtime (MIT / Apache-2.0 / BSD)
 -----------------------------------------------------------

@@ -22,7 +22,7 @@ Read [docs/architecture/MASTER_PLAN.md](docs/architecture/MASTER_PLAN.md), [docs
 ## Core Non-Negotiable Pointers (Details in [INVARIANTS.md](INVARIANTS.md))
 - Planar geometry: signed `i64` nanometers (`1 mm = 1_000_000 nm`), angles `i32` millidegrees, entity IDs UUIDv7; never float geometry in SQLite/JSONL.
 - Human locks: declare `_tx_actor_ctx`; never mutate `locked = 1` (`KERNEL_LOCK_VIOLATION`).
-- Monorepo license: `AGPL-3.0-only` ([LICENSE](LICENSE)); third-party dependencies checked via `node scripts/check-spdx-firewall.mjs` ([docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md)); zero `.pdf` outside `docs/public-examples/`.
+- Monorepo license: `GPL-3.0-or-later` ([LICENSE](LICENSE)); third-party dependencies checked via `python scripts/check_licenses.py` and `node scripts/check-spdx-firewall.mjs` ([docs/LICENSE_EXCEPTIONS.md](docs/LICENSE_EXCEPTIONS.md)); zero `.pdf` outside `docs/public-examples/`.
 - Claims & commits: keep `NOT_FABRICATED_0_OF_3` in [docs/CLAIMS_REGISTER.md](docs/CLAIMS_REGISTER.md) without bench reports; sign commits with `git commit -s`.
 
 ## Lazy Tool Routing Table

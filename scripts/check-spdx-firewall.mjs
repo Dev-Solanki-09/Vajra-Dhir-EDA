@@ -7,7 +7,7 @@ if (rootFlagIdx !== -1 && process.argv[rootFlagIdx + 1]) {
   scanRoot = path.resolve(process.argv[rootFlagIdx + 1]);
 }
 
-console.log("=== Checking Security-First AGPL-3.0 Compatibility & Telemetry Gate ===");
+console.log("=== Checking Security-First GPL-3.0-or-later Compatibility & Telemetry Gate ===");
 const res = scanRootDir(scanRoot);
 if (!res.ok) {
   for (const err of res.errors) {

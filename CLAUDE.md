@@ -11,7 +11,7 @@ This file mirrors [AGENTS.md](AGENTS.md) and [AGENT_MANIFEST.toml](AGENT_MANIFES
 6. [PROGRESS.md](PROGRESS.md) — session state
 
 ## Non-Negotiable Rules
-- License: `AGPL-3.0-only` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.
+- License: `GPL-3.0-or-later` ([LICENSE](LICENSE)); zero `.pdf` outside `docs/public-examples/`.
 - Planar geometry: signed `i64` nanometers (`1 mm = 1_000_000 nm`), angles `i32` millidegrees, entity IDs UUIDv7; never float geometry in SQLite/JSONL.
 - Human locks: declare `_tx_actor_ctx`; never mutate `locked = 1` (`KERNEL_LOCK_VIOLATION` / HTTP `423`). Unauthenticated `--actor human` flags are banned.
 - Single-writer spine: `broker.py` + `propagator.py` + multiplexed `/ws/session` + stateless MCP `2026-07-28` (`mcp_protocol_2026.py`). Zero deprecated `SEP-2577` (`sampling/createMessage`, `roots/list`, `logging/setLevel`).

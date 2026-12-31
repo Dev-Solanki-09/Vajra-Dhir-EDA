@@ -45,7 +45,7 @@ members = [
 [workspace.package]
 version = "0.0.8"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 rusqlite = { version = "0.34", features = ["bundled", "uuid"] }
