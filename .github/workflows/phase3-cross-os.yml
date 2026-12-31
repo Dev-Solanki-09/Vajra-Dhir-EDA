@@ -80,11 +80,6 @@ jobs:
           cargo test -p vd-nine-gates
           cargo test -p vd-hid
 
-      - name: Check Tauri shell Rust crate
-        working-directory: apps/tauri-shell/src-tauri
-        run: |
-          cargo check --locked
-
       - name: Verify TS MCP v2 workspace, SPDX firewall, and workstation build
         run: |
           corepack enable
@@ -97,3 +92,8 @@ jobs:
           pnpm --filter @vajradhir/workstation exec tsc --noEmit
           pnpm --filter @vajradhir/workstation build
           node --test packages/crossprobe-bus/tests/crossprobe.test.mjs packages/mcp-gateway/tests/mcp_server.test.mjs
+
+      - name: Check Tauri shell Rust crate
+        working-directory: apps/tauri-shell/src-tauri
+        run: |
+          cargo check --locked
