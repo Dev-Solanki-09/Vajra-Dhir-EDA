@@ -82,16 +82,24 @@ impl GerberParser {
                 continue;
             }
             if line.starts_with("%FSLA") {
-                if let Some(xpos) = line.find('X') {
-                    let bytes = line.as_bytes();
-                    if xpos + 2 < bytes.len()
-                        && bytes[xpos + 1].is_ascii_digit()
-                        && bytes[xpos + 2].is_ascii_digit()
-                    {
-                        int_digits = bytes[xpos + 1] - b'0';
-                        dec_digits = bytes[xpos + 2] - b'0';
-                    }
+                let bytes = line.as_bytes();
+                let xpos = line
+                    .find('X')
+                    .ok_or_else(|| GerberError::InvalidFormat(line.to_string()))?;
+                let ypos = line
+                    .find('Y')
+                    .ok_or_else(|| GerberError::InvalidFormat(line.to_string()))?;
+                if xpos + 2 >= bytes.len()
+                    || ypos + 2 >= bytes.len()
+                    || !bytes[xpos + 1].is_ascii_digit()
+                    || !bytes[xpos + 2].is_ascii_digit()
+                    || !bytes[ypos + 1].is_ascii_digit()
+                    || !bytes[ypos + 2].is_ascii_digit()
+                {
+                    return Err(GerberError::InvalidFormat(line.to_string()));
                 }
+                int_digits = bytes[xpos + 1] - b'0';
+                dec_digits = bytes[xpos + 2] - b'0';
                 continue;
             }
             if line.starts_with("%MOMM") {

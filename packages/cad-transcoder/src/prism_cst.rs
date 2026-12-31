@@ -54,11 +54,11 @@ impl PrismBoardCst {
                 .to_string();
             let mut refdes = String::new();
             for prop in fp.find_children("property") {
-                if prop.children().get(1).and_then(CstNode::atom_or_str) == Some("Reference") {
-                    if let Some(val) = prop.children().get(2).and_then(CstNode::atom_or_str) {
-                        refdes = val.to_string();
-                        break;
-                    }
+                if prop.children().get(1).and_then(CstNode::atom_or_str) == Some("Reference")
+                    && let Some(val) = prop.children().get(2).and_then(CstNode::atom_or_str)
+                {
+                    refdes = val.to_string();
+                    break;
                 }
             }
             let (x_nm, y_nm, rot_mdeg) = parse_at_nm(fp.find_child("at"));

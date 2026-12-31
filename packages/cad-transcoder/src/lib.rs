@@ -11,6 +11,7 @@ pub mod rs274x;
 pub mod sexpr;
 pub mod sexpr_cst;
 pub mod skidl_netlist;
+pub mod specctra_ses;
 
 pub use eagle_xml::{EagleBoard, EagleBoardParser, EagleElement, EagleParseError, EagleWire};
 pub use echo_ring::{EchoSuppressionRing, DEFAULT_SUPPRESSION_WINDOW};
@@ -23,3 +24,4 @@ pub use sexpr::{SExpr, SExprError};
 pub use skidl_netlist::{
     SkidlComponent, SkidlImportedNetlist, SkidlNet, parse_skidl_sexpr_netlist,
 };
+pub use specctra_ses::{parse_specctra_ses, SesError, SesImportResult, SesTrackNm, SesViaNm};

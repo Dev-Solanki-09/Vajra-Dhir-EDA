@@ -2,7 +2,7 @@
 name = "vd-transcoder"
 version = "0.0.8"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "GPL-3.0-or-later"
 description = "Deterministic KiCad 10 3-Channel Bridge, S-Expression Transcoder & 5-Second Echo Suppression Ring"
 
 [dependencies]
