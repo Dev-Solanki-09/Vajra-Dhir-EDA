@@ -1,6 +1,6 @@
 {
   "name": "vajra-dhir-eda",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "private": true,
   "license": "GPL-3.0-or-later",
   "packageManager": "pnpm@10.6.0",
