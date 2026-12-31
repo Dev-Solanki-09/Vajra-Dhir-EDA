@@ -91,12 +91,20 @@ jobs:
       - name: Sync dependencies (frozen lockfile)
         run: |
           uv sync --frozen --extra dev
+          uv pip install --no-deps -e packages/vd-cli-anything
 
       - name: Run Python static analysis & offline pytest suites
         run: |
           uv run --extra dev python -m ruff check packages
           uv run --extra dev python -m mypy packages/vd-daemon/src --ignore-missing-imports
-          uv run --extra dev pytest packages tests/integration -q
+          # Deselect only tests requiring external binaries (KiCad 10, Typst 0.15.1, optional PyMuPDF/fitz) not installed on this runner
+          uv run --extra dev pytest packages tests/integration -q \
+            --deselect packages/part-vault/tests/test_part_vault_integrity.py::test_pymupdf_vision_300dpi_rasterization_and_citation \
+            --deselect packages/vd-cli-anything/cli_anything/kicad/tests/test_kicad_core.py::test_kicad_live_drc_and_erc_on_golden_board \
+            --deselect packages/vd-daemon/tests/test_mcp_proxy_and_offline_solvers.py::test_spice_tran_op_ac_routes_and_offline_erc_succeed \
+            --deselect tests/integration/test_coord_parity_2d_3d_gerber.py::test_real_kicad_2d_3d_gerber_coordinate_parity \
+            --deselect tests/integration/test_poison_boards_18.py::test_real_pdf_errata_rag_via_typst_and_pypdfium2 \
+            --deselect tests/integration/test_vault.py::test_real_kicad_vault_thresholds_ro_concurrency_and_pin_parity
 
   cargo-workspace-tests:
     name: Cargo Clippy & Tests

@@ -691,7 +691,7 @@ fn run_deterministic_verify(snap: &BoardSnapshot) -> VerifyReport {
             35_000,
             iout,
             25.0,
-            vd_pdn_solver::TraceLayerLocation::External,
+            vd_pdn_solver::TraceLayerLocation::ExternalTopOrBottom,
             130.0,
         );
         if rep.delta_temp_c > 10.0 {
