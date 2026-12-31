@@ -2165,7 +2165,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vd-autorouter"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2176,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "vd-bom-analytics"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2252,7 +2252,7 @@ dependencies = [
 
 [[package]]
 name = "vd-compliance-hbom"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2273,7 +2273,7 @@ dependencies = [
 
 [[package]]
 name = "vd-constraint-mgr"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2282,7 +2282,7 @@ dependencies = [
 
 [[package]]
 name = "vd-control-loop"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2291,7 +2291,7 @@ dependencies = [
 
 [[package]]
 name = "vd-daemon"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "axum",
  "rusqlite",
@@ -2302,6 +2302,7 @@ dependencies = [
  "uuid",
  "vd-cad-geom",
  "vd-ir",
+ "vd-pdn-solver",
 ]
 
 [[package]]
@@ -2338,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "vd-footprint-synth"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2348,14 +2349,14 @@ dependencies = [
 
 [[package]]
 name = "vd-hid"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "hidapi",
 ]
 
 [[package]]
 name = "vd-hw-ir"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "rusqlite",
  "serde",
@@ -2486,7 +2487,7 @@ dependencies = [
 
 [[package]]
 name = "vd-schematic-beautifier"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2496,7 +2497,7 @@ dependencies = [
 
 [[package]]
 name = "vd-silicon-pack"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2514,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "vd-solver-recovery"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -2550,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "vd-types"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "serde",
  "serde_json",

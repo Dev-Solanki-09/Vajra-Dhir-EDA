@@ -1,8 +1,8 @@
 """Real Playwright Chromium E2E test rendering S4.04 golden-buck-mcu 4L live artifacts.
 
 Loads the real pure-TS desktop modules (gerberModel, GerberCanvasRenderer, waveformModel,
-undoStack) transpiled cleanly to ES modules over a loopback 127.0.0.1 HTTP server (zero
-node:vm, zero .innerHTML, zero mocks, zero skips), renders:
+undoStack) transpiled cleanly to ES modules over a loopback 127.0.0.1 HTTP server (real browser
+DOM only, no HTML-string sinks, zero mocks, zero skips), renders:
 1. Real KiCad 10.0.8 4-layer Gerber X2 files (F.Cu, In1.Cu, In2.Cu, B.Cu, Edge.Cuts)
    exported from the live FreeRouting 2.6.0-routed golden-buck-mcu-4l PCB.
 2. Real isolated ngspice `.TRAN` buck waveform with exact ripple/overshoot/settling metrics.
