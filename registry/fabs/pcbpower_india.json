@@ -1,0 +1,11 @@
+{
+  "id": "pcbpower_india",
+  "name": "PCB Power India",
+  "currency": "INR",
+  "max_layers": 12,
+  "min_trace_nm": 100000,
+  "min_space_nm": 100000,
+  "min_drill_nm": 200000,
+  "min_annular_ring_nm": 125000,
+  "min_mask_dam_nm": 100000
+}

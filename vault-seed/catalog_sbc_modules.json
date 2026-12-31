@@ -1,0 +1,166 @@
+{
+  "schema": "vd-sbc-catalog/v1",
+  "count": 20,
+  "modules": [
+    {
+      "id": "sbc.rpi_cm4_carrier",
+      "name": "Raspberry Pi CM4",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.rpi_cm5_carrier",
+      "name": "Raspberry Pi CM5",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.jetson_orin_nano",
+      "name": "NVIDIA Jetson Orin Nano",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.imx8m_plus_som",
+      "name": "NXP i.MX8M Plus",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.imx93_som",
+      "name": "NXP i.MX93",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.ti_am62x_som",
+      "name": "TI Sitara AM62x",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.stm32mp157_som",
+      "name": "STM32MP157",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.rk3588_som",
+      "name": "Rockchip RK3588",
+      "form_factor": "SoM",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.esp32_s3_wroom",
+      "name": "ESP32-S3-WROOM-1",
+      "form_factor": "MCU_Module",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.esp32_c6_mini",
+      "name": "ESP32-C6-MINI-1",
+      "form_factor": "MCU_Module",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.nrf52840_mdbt50q",
+      "name": "Raytac MDBT50Q nRF52840",
+      "form_factor": "BLE_Module",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.sx1262_lora_mod",
+      "name": "SX1262 LoRa Module",
+      "form_factor": "RF_Module",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.rpi5_hat_65x56",
+      "name": "Raspberry Pi 5 HAT",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.arduino_uno_r3",
+      "name": "Arduino Uno R3 Shield",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.adafruit_feather",
+      "name": "Adafruit Feather Wing",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.eurocard_100x160",
+      "name": "Eurocard 3U 100x160",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.pcie_half_height",
+      "name": "PCIe x1/x4 Half-Height",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.m2_2280_key_m",
+      "name": "M.2 2280 Key-M",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.beaglebone_cape",
+      "name": "BeagleBone Black Cape",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    },
+    {
+      "id": "sbc.mikrobus_click",
+      "name": "MikroBUS Click Board",
+      "form_factor": "Mechanical",
+      "license": "CC0-1.0",
+      "verification": "SPEC_VERIFIED_SOFTWARE",
+      "physical_status": "NOT_FABRICATED_0_OF_3"
+    }
+  ]
+}

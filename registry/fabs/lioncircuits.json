@@ -1,0 +1,11 @@
+{
+  "id": "lioncircuits",
+  "name": "LionCircuits India",
+  "currency": "INR",
+  "max_layers": 8,
+  "min_trace_nm": 127000,
+  "min_space_nm": 127000,
+  "min_drill_nm": 200000,
+  "min_annular_ring_nm": 127000,
+  "min_mask_dam_nm": 100000
+}
