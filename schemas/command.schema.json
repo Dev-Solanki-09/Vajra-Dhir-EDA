@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/command.schema.json",
+  "title": "Vajra-Dhir CommandSpec Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["command_id", "project_id", "base_rev", "params"],
+  "properties": {
+    "command_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "base_rev": { "type": "integer", "minimum": 0 },
+    "idempotency_key": { "type": "string" },
+    "traceparent": { "type": "string" },
+    "params": { "type": "object" }
+  }
+}

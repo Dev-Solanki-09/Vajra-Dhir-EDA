@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/vision_tile.schema.json",
+  "title": "NARAD-Vision Tile Metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["channel", "sha256", "mime_type", "width_px", "height_px", "origin_x_nm", "origin_y_nm", "nm_per_px", "layer", "rev_id"],
+  "properties": {
+    "channel": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "mime_type": { "const": "image/webp" },
+    "width_px": { "type": "integer", "minimum": 1, "maximum": 1536 },
+    "height_px": { "type": "integer", "minimum": 1, "maximum": 1536 },
+    "origin_x_nm": { "type": "integer" },
+    "origin_y_nm": { "type": "integer" },
+    "nm_per_px": { "type": "integer", "minimum": 1 },
+    "layer": { "type": "string", "minLength": 1 },
+    "rev_id": { "type": "integer", "minimum": 0 }
+  }
+}

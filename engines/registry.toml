@@ -1,0 +1,127 @@
+# Flat EngineTransport Registry (ADR-0003)
+# Valid transports: InProcess | PythonVenv | LocalSubprocess | LocalContainer | RemoteSSH
+# Valid profiles: core | extended | oci-heavy
+
+[meta]
+schema_version = 1
+probe_order = [".vd-runtime", ".vajra/engines", "PATH"]
+
+[engines.kicad]
+display_name = "KiCad CLI"
+binary = "kicad-cli"
+runtime_rel_paths = ["kicad/bin/kicad-cli.exe", "kicad/bin/kicad-cli", "bin/kicad-cli"]
+transport = "LocalSubprocess"
+profile = "core"
+license = "GPL-3.0-or-later"
+required = true
+
+[engines.ngspice]
+display_name = "ngspice"
+binary = "ngspice"
+runtime_rel_paths = ["ngspice/bin/ngspice.exe", "ngspice/bin/ngspice", "bin/ngspice"]
+transport = "LocalSubprocess"
+profile = "core"
+license = "BSD-3-Clause"
+required = false
+
+[engines.freerouting]
+display_name = "FreeRouting"
+binary = "java"
+runtime_rel_paths = ["freerouting/freerouting.jar", "bin/freerouting"]
+allow_path_fallback = false
+transport = "LocalSubprocess"
+profile = "core"
+license = "GPL-3.0"
+required = false
+offline_flag = "--feature_flags.offline_mode=true"
+
+[engines.typst]
+display_name = "Typst"
+binary = "typst"
+runtime_rel_paths = ["typst/typst.exe", "typst/typst", "bin/typst"]
+transport = "LocalSubprocess"
+profile = "core"
+license = "Apache-2.0"
+required = false
+
+[engines.narad]
+display_name = "NARAD (hermes-agent)"
+binary = "python"
+runtime_rel_paths = ["narad-venv/Scripts/python.exe", "narad-venv/bin/python"]
+allow_path_fallback = false
+transport = "PythonVenv"
+profile = "core"
+license = "MIT"
+required = false
+
+[engines.renode]
+display_name = "Renode"
+binary = "renode"
+runtime_rel_paths = ["renode/renode.exe", "renode/renode", "bin/renode"]
+transport = "LocalSubprocess"
+profile = "extended"
+license = "MIT"
+required = false
+
+[engines.graphviz]
+display_name = "Graphviz (dot)"
+binary = "dot"
+runtime_rel_paths = ["graphviz/bin/dot.exe", "bin/dot"]
+transport = "LocalSubprocess"
+profile = "extended"
+license = "EPL-2.0"
+required = false
+
+[engines.perl]
+display_name = "Perl (Verilator dependency)"
+binary = "perl"
+runtime_rel_paths = ["perl/bin/perl.exe", "bin/perl"]
+transport = "LocalSubprocess"
+profile = "extended"
+license = "Artistic-1.0-Perl"
+required = false
+
+[engines.openems]
+display_name = "openEMS"
+binary = "openEMS"
+runtime_rel_paths = ["openems/openEMS.exe", "bin/openEMS"]
+transport = "LocalSubprocess"
+profile = "extended"
+license = "GPL-3.0"
+required = false
+
+[engines.palace]
+display_name = "AWS Palace"
+binary = "palace"
+runtime_rel_paths = ["palace/bin/palace"]
+transport = "LocalContainer"
+profile = "oci-heavy"
+license = "Apache-2.0"
+required = false
+
+[engines.openfoam]
+display_name = "OpenFOAM"
+binary = "foamExec"
+runtime_rel_paths = ["openfoam/bin/foamExec"]
+transport = "RemoteSSH"
+profile = "oci-heavy"
+license = "GPL-3.0"
+required = false
+
+[engines.calculix]
+display_name = "CalculiX"
+binary = "ccx"
+runtime_rel_paths = ["calculix/ccx.exe", "calculix/ccx", "bin/ccx"]
+transport = "LocalSubprocess"
+profile = "extended"
+license = "GPL-2.0-only"
+required = false
+
+[engines.docker]
+display_name = "Docker / OCI Runtime"
+binary = "docker"
+runtime_rel_paths = []
+transport = "LocalContainer"
+profile = "oci-heavy"
+license = "Apache-2.0"
+required = false

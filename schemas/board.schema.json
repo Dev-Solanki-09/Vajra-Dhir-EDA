@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vajra-dhir.org/schemas/board.schema.json",
+  "title": "Vajra-Dhir Board Spec (board.toml / JSON)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "name", "layers", "evidence_state", "dimensions_nm"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "layers": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "evidence_state": {
+      "enum": ["S0_DRAFT", "S1_SIM_VERIFIED", "S2_CAM_VERIFIED", "S3_BENCH_EVT_VERIFIED"]
+    },
+    "dimensions_nm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width_nm", "height_nm"],
+      "properties": {
+        "width_nm": { "type": "integer", "minimum": 1 },
+        "height_nm": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "fab_preset": { "type": "string" },
+    "nda_airgapped": { "type": "boolean" }
+  }
+}

@@ -1,0 +1,15 @@
+# Vajra-Dhīr EDA — Pinned Development Toolchain (Cross-OS)
+# Keep in sync with rust-toolchain.toml, pyproject.toml, and package.json.
+
+[tools]
+node = "24"
+pnpm = "10.6.0"
+python = "3.14"
+uv = "0.12.5"
+rust = "1.100.0"
+
+[env]
+PYTHONUTF8 = "1"
+LC_NUMERIC = "C"
+ATO_TELEMETRY = "0"
+HERMES_HOME = "{{config_root}}/.vajra/narad"

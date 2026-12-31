@@ -5,19 +5,28 @@
 
 # LF line endings for deterministic hashing
 *.rs text eol=lf
+*.py text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf
+*.mjs text eol=lf
 *.sql text eol=lf
 *.json text eol=lf
 *.toml text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
 *.md text eol=lf
 
-# Raw CAD files: treat as binary if non-text
+# Raw CAD files: LF for text S-exprs, binary for 3D/IC streams
 *.kicad_pcb text eol=lf
 *.kicad_sch text eol=lf
 *.kicad_pro text eol=lf
+*.kicad_dru text eol=lf
+*.kicad_sym text eol=lf
+*.kicad_mod text eol=lf
+*.dsn text eol=lf
+*.ses text eol=lf
 *.step binary
 *.stp binary
 *.gds binary
