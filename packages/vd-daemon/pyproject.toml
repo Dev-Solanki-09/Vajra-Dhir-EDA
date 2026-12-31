@@ -1,6 +1,6 @@
 [project]
 name = "vd-daemon"
-version = "0.0.8"
+version = "0.0.9"
 description = "Vajra-Dhīr EDA Local Loopback Daemon & HW-IR Orchestrator"
 requires-python = ">=3.14,<3.15"
 license = { text = "AGPL-3.0-only" }

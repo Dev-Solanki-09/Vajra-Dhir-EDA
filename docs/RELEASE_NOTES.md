@@ -1,4 +1,4 @@
-# Release Notes: Vajra-Dhir EDA v0.0.8
+# Release Notes: Vajra-Dhir EDA v0.0.9
 
 - **Version:** `0.0.8` (`narad-core`: `0.0.1`)
 - **License:** `AGPL-3.0-only` (`LICENSE`, `package.json`, `Cargo.toml`, `pyproject.toml`; see `NOTICE` and [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md))

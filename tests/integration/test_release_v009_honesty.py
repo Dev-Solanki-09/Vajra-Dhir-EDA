@@ -90,6 +90,7 @@ def test_release_governance_cli_gates_all_exit_zero() -> None:
         [sys.executable, "scripts/check_licenses.py"],
         [sys.executable, "scripts/check_parity.py", "--release"],
         [sys.executable, "scripts/audit_no_fakes.py"],
+        ["node", "scripts/check-release-sync.mjs"],
     ):
         proc = subprocess.run(argv, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
         assert proc.returncode == 0, f"Gate failed: {' '.join(argv)}\n{proc.stdout}\n{proc.stderr}"

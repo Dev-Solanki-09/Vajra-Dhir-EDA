@@ -1,6 +1,6 @@
 [project]
 name = "vd-board-packs"
-version = "0.0.8"
+version = "0.0.9"
 description = "7-Layer .vd-board/ Digital Twin Validator & SBC/MCU Board Templates Catalog for Vajra-Dhīr EDA"
 license = { text = "AGPL-3.0-only" }
 requires-python = ">=3.14,<3.15"

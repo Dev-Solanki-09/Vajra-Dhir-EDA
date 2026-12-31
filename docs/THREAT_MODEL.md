@@ -1,4 +1,4 @@
-# Threat Model — Vajra-Dhīr EDA (`v0.0.8`)
+# Threat Model — Vajra-Dhīr EDA (`v0.0.9`)
 
 > **Framework:** STRIDE + OWASP Top 10 for Agentic AI (`ASI01`–`ASI10`)
 

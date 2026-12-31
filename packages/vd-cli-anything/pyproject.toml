@@ -1,6 +1,6 @@
 [project]
 name = "vd-cli-anything"
-version = "0.0.8"
+version = "0.0.9"
 description = "Vajra-Dhīr EDA PEP-420 CLI-Anything Converter & Agent-Native Harnesses"
 license = { text = "AGPL-3.0-only" }
 requires-python = ">=3.14,<3.15"
