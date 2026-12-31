@@ -2,7 +2,7 @@
 name = "vd-merge"
 version = "0.0.6"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 description = "Deterministic Semantic 3-Way Hardware Merge Driver for Vajra-Dhīr EDA"
 
 [[bin]]

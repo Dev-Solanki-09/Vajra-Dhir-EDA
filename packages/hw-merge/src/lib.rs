@@ -1,3 +1,6 @@
+pub mod semver;
+pub use semver::{classify_hw_bump, BumpLevel, HwChangeFlags, HwSemVer};
+
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 use vd_ir::model::*;
@@ -156,24 +159,34 @@ impl HwMergeDriver {
                     }
                     // Else clean delete
                 }
-                // Delete vs Modify
+                // Delete vs Modify (respect human-lock precedence)
                 (Some(_), Some(o_ent), None) => {
-                    conflicts.push(MergeConflict {
-                        entity_id: id.clone(),
-                        kind: ConflictKind::DeleteModifyConflict,
-                        description: format!("Entity {} modified in OURS but deleted in THEIRS", id),
-                        ours_snippet: Some(serde_json::to_string(o_ent)?),
-                        theirs_snippet: None,
-                    });
+                    let o_meta = get_entity_meta(o_ent);
+                    if o_meta.lock.locked && o_meta.lock.provenance == Provenance::Human {
+                        merged_map.insert(id, o_ent.clone());
+                    } else {
+                        conflicts.push(MergeConflict {
+                            entity_id: id.clone(),
+                            kind: ConflictKind::DeleteModifyConflict,
+                            description: format!("Entity {} modified in OURS but deleted in THEIRS", id),
+                            ours_snippet: Some(serde_json::to_string(o_ent)?),
+                            theirs_snippet: None,
+                        });
+                    }
                 }
                 (Some(_), None, Some(t_ent)) => {
-                    conflicts.push(MergeConflict {
-                        entity_id: id.clone(),
-                        kind: ConflictKind::DeleteModifyConflict,
-                        description: format!("Entity {} deleted in OURS but modified in THEIRS", id),
-                        ours_snippet: None,
-                        theirs_snippet: Some(serde_json::to_string(t_ent)?),
-                    });
+                    let t_meta = get_entity_meta(t_ent);
+                    if t_meta.lock.locked && t_meta.lock.provenance == Provenance::Human {
+                        merged_map.insert(id, t_ent.clone());
+                    } else {
+                        conflicts.push(MergeConflict {
+                            entity_id: id.clone(),
+                            kind: ConflictKind::DeleteModifyConflict,
+                            description: format!("Entity {} deleted in OURS but modified in THEIRS", id),
+                            ours_snippet: None,
+                            theirs_snippet: Some(serde_json::to_string(t_ent)?),
+                        });
+                    }
                 }
                 // Deleted in both
                 (Some(_), None, None) => {}
@@ -265,14 +278,16 @@ fn check_courtyard_overlap(
     x1: Nm, y1: Nm, w1: Nm, h1: Nm, rot1: Mdeg,
     x2: Nm, y2: Nm, w2: Nm, h2: Nm, rot2: Mdeg,
 ) -> bool {
-    let (eff_w1, eff_h1) = if rot1 == 90000 || rot1 == 270000 { (h1, w1) } else { (w1, h1) };
-    let (eff_w2, eff_h2) = if rot2 == 90000 || rot2 == 270000 { (h2, w2) } else { (w2, h2) };
+    let swap1 = rot1.rem_euclid(180_000) == 90_000;
+    let swap2 = rot2.rem_euclid(180_000) == 90_000;
+    let (eff_w1, eff_h1) = if swap1 { (h1, w1) } else { (w1, h1) };
+    let (eff_w2, eff_h2) = if swap2 { (h2, w2) } else { (w2, h2) };
 
-    let dx = (x1 - x2).abs();
-    let dy = (y1 - y2).abs();
+    let dx = ((x1 as i128) - (x2 as i128)).abs();
+    let dy = ((y1 as i128) - (y2 as i128)).abs();
 
-    let min_dist_x = (eff_w1 + eff_w2) / 2;
-    let min_dist_y = (eff_h1 + eff_h2) / 2;
+    let sum_w = (eff_w1 as i128) + (eff_w2 as i128);
+    let sum_h = (eff_h1 as i128) + (eff_h2 as i128);
 
-    dx < min_dist_x && dy < min_dist_y
+    dx * 2 < sum_w && dy * 2 < sum_h
 }
