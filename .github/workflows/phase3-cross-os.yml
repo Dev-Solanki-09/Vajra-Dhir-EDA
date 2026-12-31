@@ -68,6 +68,7 @@ jobs:
           uv sync --frozen --extra dev
 
       - name: Run Python, Rust, and KiCad bridge checks
+        shell: bash
         env:
           OTEL_SDK_DISABLED: "true"
           OTEL_TRACES_EXPORTER: "none"

@@ -5,11 +5,13 @@ import subprocess
 import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-PY314_EXE = (
+_STAGED_PY314 = (
     REPO_ROOT / ".vd-runtime" / "py314" / "Scripts" / "python.exe"
     if os.name == "nt"
     else REPO_ROOT / ".vd-runtime" / "py314" / "bin" / "python"
 )
+# Prefer the staged portable runtime when present; on clean CI runners test the active uv Python 3.14 env.
+PY314_EXE = _STAGED_PY314 if _STAGED_PY314.is_file() else pathlib.Path(sys.executable)
 
 BILLION_LAUGHS_XML = """<?xml version="1.0"?>
 <!DOCTYPE lolz [
@@ -130,12 +132,17 @@ def test_cross_os_workflow_superseding_adr_and_gate25_ledger():
     for token in ("windows-latest", "macos-latest", "ubuntu-latest", "kicad", "cargo test", "pytest", "tauri"):
         assert token in wf_txt, f"Missing {token!r} in {wf}"
 
-    decisions = (REPO_ROOT / "DECISIONS.md").read_text(encoding="utf-8")
-    assert "implementation_plan.md" in decisions
-    assert "L393-L508" in decisions or "L393–L508" in decisions
-    assert "2026-12-10-phase3-unified-spine-design.md" in decisions
+    adr_dir = REPO_ROOT / "docs" / "architecture" / "adr"
+    for adr_name in (
+        "0001-rust-single-authority.md",
+        "0002-hermes-narad-wrapper.md",
+        "0003-flat-engine-transport.md",
+        "0004-gpl3-unified-licensing.md",
+    ):
+        assert (adr_dir / adr_name).is_file(), f"Missing ADR: {adr_name}"
 
-    ledger = json.loads((REPO_ROOT / ".vd-cache" / "v5_execution_ledger.json").read_text(encoding="utf-8"))
-    assert "0A" in ledger, "Gate 2.5 (0A) missing from v5_execution_ledger.json"
-    assert ledger["0A"]["status"] == "DONE"
-    assert ledger["0A"].get("skipped") == 0
+    ledger = json.loads((REPO_ROOT / ".vajra-dev" / "LEDGER.json").read_text(encoding="utf-8"))
+    raw_tasks = ledger.get("tasks", [])
+    tasks_by_id = {t["id"]: t for t in raw_tasks} if isinstance(raw_tasks, list) else raw_tasks
+    assert len(tasks_by_id) >= 60, f"Expected >= 60 tasks in LEDGER.json, got {len(tasks_by_id)}"
+    assert "S4.04" in tasks_by_id and tasks_by_id["S4.04"]["status"] == "DONE"

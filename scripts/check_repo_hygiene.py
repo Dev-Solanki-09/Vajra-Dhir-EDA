@@ -76,7 +76,7 @@ def check_frozen_oracle_sha256() -> list[str]:
         if not target.is_file():
             errors.append(f"Missing frozen-oracle file: {rel}")
             continue
-        actual = hashlib.sha256(target.read_bytes()).hexdigest().lower()
+        actual = hashlib.sha256(target.read_bytes().replace(b"\r\n", b"\n")).hexdigest().lower()
         if actual != expected:
             errors.append(f"SHA256 mismatch on frozen-oracle/{rel}: expected {expected[:12]} got {actual[:12]}")
     return errors

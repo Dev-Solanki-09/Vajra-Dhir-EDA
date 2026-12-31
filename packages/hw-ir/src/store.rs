@@ -97,6 +97,7 @@ impl HwIrStore {
     }
 
     /// Persist a cryptographic gate verification receipt into `gate_receipts`.
+    #[allow(clippy::too_many_arguments)]
     pub fn record_gate_receipt(
         &mut self,
         project_id: &str,

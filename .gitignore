@@ -35,6 +35,7 @@ env/
 *.sqlite-wal
 *.sqlite-shm
 *.kicad_prl
+!tests/frozen-oracle/**/*.kicad_prl
 .vajradhir/
 .vd-dev/
 .vd-cache/

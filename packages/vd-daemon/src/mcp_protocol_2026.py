@@ -200,17 +200,17 @@ class Tasks2026Extension(Extension):
 
     def _require_con(self) -> sqlite3.Connection:
         if self.con is None:
-            raise MCPError(mt.ErrorData(code=-32002, message="Handle not found"))
+            raise MCPError(code=-32002, message="Handle not found")
         return self.con
 
-    def methods(self) -> List[MethodBinding[Any, Any]]:
+    def methods(self) -> List[MethodBinding]:
         async def handle_get(ctx: Any, params: mt.GetTaskRequestParams) -> mt.GetTaskResult:
             _ = ctx
             con = self._require_con()
             try:
                 row = get_task_handle(con, params.task_id, self.principal_id)
             except HandleNotFoundError as exc:
-                raise MCPError(mt.ErrorData(code=-32002, message="Handle not found")) from exc
+                raise MCPError(code=-32002, message="Handle not found") from exc
             return mt.GetTaskResult(
                 task_id=row["task_id"],
                 status=row["status"],
@@ -234,7 +234,7 @@ class Tasks2026Extension(Extension):
                     lock_path=self.lock_path,
                 )
             except HandleNotFoundError as exc:
-                raise MCPError(mt.ErrorData(code=-32002, message="Handle not found")) from exc
+                raise MCPError(code=-32002, message="Handle not found") from exc
             return TaskModelResult(
                 task_id=row["task_id"],
                 status=row["status"],
@@ -250,7 +250,7 @@ class Tasks2026Extension(Extension):
             try:
                 request_task_cancel(con, params.task_id, self.principal_id, lock_path=self.lock_path)
             except HandleNotFoundError as exc:
-                raise MCPError(mt.ErrorData(code=-32002, message="Handle not found")) from exc
+                raise MCPError(code=-32002, message="Handle not found") from exc
             # Cooperative empty acknowledgement; never emit notifications/cancelled
             return mt.EmptyResult()
 
@@ -340,7 +340,7 @@ class Skills2026Extension(Extension):
     def settings(self) -> Dict[str, Any]:
         return {"list": {}, "get": {}, "scheme": "skill"}
 
-    def methods(self) -> List[MethodBinding[Any, Any]]:
+    def methods(self) -> List[MethodBinding]:
         async def handle_list(ctx: Any, params: Optional[mt.RequestParams] = None) -> SkillsListResult:
             _ = (ctx, params)
             list_fn, _, load_pins_fn = self._load_narad_skills()
@@ -368,7 +368,7 @@ class Skills2026Extension(Extension):
             pins = load_pins_fn(self.manifest_path)
             entry = get_fn(params.skill_id, self.skills_roots, pinned_hashes=pins)
             if entry is None:
-                raise MCPError(mt.ErrorData(code=-32002, message="Skill not found"))
+                raise MCPError(code=-32002, message="Skill not found")
             return SkillGetResult.model_validate({
                 "skillId": entry["skill_id"],
                 "uri": entry["uri"],
@@ -842,7 +842,7 @@ def build_mcp_server(
         pins = load_pins_fn(skills_ext.manifest_path)
         entry = get_fn(skill_id, skills_ext.skills_roots, pinned_hashes=pins)
         if entry is None:
-            raise MCPError(mt.ErrorData(code=-32002, message="Skill not found"))
+            raise MCPError(code=-32002, message="Skill not found")
         return str(entry["body"])
 
     # Register 12 hw_* + 4 ui_* canonical async tools
