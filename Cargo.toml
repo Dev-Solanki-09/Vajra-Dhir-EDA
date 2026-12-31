@@ -39,6 +39,7 @@ members = [
     "packages/vd-daemon",
     "packages/vd-hid",
     "crates/vd-types",
+    "crates/vd-hw-ir",
 ]
 
 [workspace.package]

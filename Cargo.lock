@@ -2354,6 +2354,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vd-hw-ir"
+version = "0.0.8"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "vd-types",
+]
+
+[[package]]
 name = "vd-ir"
 version = "0.0.6"
 dependencies = [
