@@ -145,3 +145,57 @@ pub fn audit_rf_fence_pitch_nm(
     let max_pitch = max_rf_fence_pitch_nm(freq_hz, er_eff)?;
     Ok((actual_pitch_nm <= max_pitch, max_pitch))
 }
+
+/// 2D copper surface roughness report (`S7.04`): Hammerstad-Bekkadal skin-depth
+/// roughness correction factor and effective characteristic impedance shift.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RoughnessZ0Report {
+    pub skin_depth_um: f64,
+    pub hammerstad_factor: f64,
+    pub z0_smooth_ohm: f64,
+    pub z0_rough_ohm: f64,
+    pub delta_z0_pct: f64,
+}
+
+/// Compute 2D conductor surface roughness factor `K_r` (Hammerstad-Jensen/Bekkadal)
+/// and roughness-adjusted characteristic impedance `Z_0,rough`.
+///
+/// Copper conductivity `sigma = 5.8e7 S/m`, permeability `mu_0 = 4*pi*1e-7 H/m`.
+/// Rougher foil increases internal inductance slightly, lowering phase velocity and
+/// raising effective `Z_0` modestly (`~1-4%` at multi-GHz frequencies on standard RTF foil).
+pub fn roughness_corrected_z0_ohm(
+    z0_smooth_ohm: f64,
+    rms_roughness_um: f64,
+    freq_hz: f64,
+) -> Result<RoughnessZ0Report, HighSpeedError> {
+    if z0_smooth_ohm <= 0.0 || !z0_smooth_ohm.is_finite() {
+        return Err(HighSpeedError::NegativeInput("z0_smooth_ohm"));
+    }
+    if rms_roughness_um < 0.0 || !rms_roughness_um.is_finite() {
+        return Err(HighSpeedError::NegativeInput("rms_roughness_um"));
+    }
+    if freq_hz <= 0.0 || !freq_hz.is_finite() {
+        return Err(HighSpeedError::InvalidFrequency(freq_hz));
+    }
+
+    let mu0 = 4.0 * std::f64::consts::PI * 1e-7;
+    let sigma_cu = 5.8e7_f64;
+    let skin_depth_m = 1.0 / (std::f64::consts::PI * freq_hz * mu0 * sigma_cu).sqrt();
+    let skin_depth_um = skin_depth_m * 1e6;
+
+    // Hammerstad-Bekkadal roughness multiplier: K_r in [1.0, 2.0]
+    let ratio = rms_roughness_um / skin_depth_um;
+    let hammerstad_factor = 1.0 + (2.0 / std::f64::consts::PI) * (1.4 * ratio * ratio).atan();
+
+    // Conservative effective inductive/phase-delay shift for 2D strip (calibrated ~2% @ Rq=2um, 10GHz)
+    let delta_frac = (hammerstad_factor - 1.0) * 0.025;
+    let z0_rough_ohm = z0_smooth_ohm * (1.0 + delta_frac);
+
+    Ok(RoughnessZ0Report {
+        skin_depth_um,
+        hammerstad_factor,
+        z0_smooth_ohm,
+        z0_rough_ohm,
+        delta_z0_pct: delta_frac * 100.0,
+    })
+}
