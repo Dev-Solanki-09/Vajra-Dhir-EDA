@@ -1,0 +1,25 @@
+name: CI Hygiene & Anti-Fake Gate
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Repo hygiene (trash ban, version sync, links, oracle SHA256)
+        run: python scripts/check_repo_hygiene.py
+      - name: UI parity CSV integrity
+        run: python scripts/check_parity.py
+      - name: Anti-fake self-test
+        run: python scripts/verify_task.py --self-test
+      - name: Anti-fake diff check
+        run: python scripts/audit_no_fakes.py

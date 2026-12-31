@@ -1,0 +1,323 @@
+control_id,source_kind,source_file,label,endpoint,disposition,cli_parity,target_stage
+DRC,ui_src,apps/workstation/src/components/BottomDrawer.tsx:132,DRC,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+Physics,ui_src,apps/workstation/src/components/BottomDrawer.tsx:131,Physics,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+TOP_LID,ui_src,apps/workstation/src/components/Workspaces.tsx:818,TOP_LID,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+act-boot,ui_src,apps/workstation/src/store/useSettingsStore.ts:344,act-boot,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.auto,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:137,Autonomous (Gated),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.caps,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:141,Cost & Token Budget Caps...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.cop,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:136,Copilot (Ghost Proposals),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.mode,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:132,ag.mode,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.off,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:135,Off (Manual Only),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ag.plugins,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:140,Plugins & MCP Apps,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+agent,ui_src,apps/workstation/src/components/SettingsModal.tsx:28,"AI Agent, MCP, Plugins & Security",,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+agent.toggle,ui_src,apps/workstation/src/store/useKeymap.ts:37,Toggle Agent Panel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+all,ui_src,apps/workstation/src/components/BottomDrawer.tsx:128,all,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+anthropic,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:16,anthropic,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+appearance,ui_src,apps/workstation/src/components/SettingsModal.tsx:21,Appearance & Layout,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+artifacts,ui_src,apps/workstation/src/narad/ReviewWorkbench.tsx:23,Artifacts,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ato,ui_src,apps/workstation/src/components/CodeEditorPanel.tsx:61,ato,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+auto_route,ui_src,apps/workstation/src/components/ToolShelf.tsx:90,Auto-Route,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+autosave,ui_src,apps/workstation/src/components/SettingsModal.tsx:24,"Auto-Save, Backups & History",,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+blank,ui_src,apps/workstation/src/components/HomeScreen.tsx:399,Blank Project (Empty Canvas),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+blank_2l,ui_src,apps/workstation/src/components/HomeScreen.tsx:400,Blank 2-Layer PCB,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+blank_4l,ui_src,apps/workstation/src/components/HomeScreen.tsx:401,Blank 4-Layer PCB,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+blocks,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:132,Blocks,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+board_outline,ui_src,apps/workstation/src/components/ToolShelf.tsx:95,Board Outline,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+box_select,ui_src,apps/workstation/src/components/ToolShelf.tsx:44,Box Select,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+bringup,ui_src,apps/workstation/src/components/ToolShelf.tsx:37,Dossier & Bring-Up,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+buck_pd,ui_src,apps/workstation/src/components/HomeScreen.tsx:18,buck_pd,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+camera_ortho,ui_src,apps/workstation/src/components/ToolShelf.tsx:61,Ortho / Persp Toggle,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+clash,ui_src,apps/workstation/src/components/ToolShelf.tsx:60,3D Clash Check,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+connect_bus,ui_src,apps/workstation/src/components/ToolShelf.tsx:26,Connect Power / Bus,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+copper_mask,ui_src,apps/workstation/src/workers/gerberWorker.worker.ts:240,copper_mask,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+copper_pour,ui_src,apps/workstation/src/components/ToolShelf.tsx:94,Copper Pour,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+cross_section,ui_src,apps/workstation/src/components/ToolShelf.tsx:59,Cross-Section Slicer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+custom,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:21,custom,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+cutout,ui_src,apps/workstation/src/components/ToolShelf.tsx:96,Cutout,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+datasheet_proof,ui_src,apps/workstation/src/components/ToolShelf.tsx:50,Datasheet Pin Proof,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+dens.cmp,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:87,Compact,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+dens.std,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:86,Standard,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.bom,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:102,BOM & Cost Optimizer (India/Global)...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.pinmux,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:103,Pinmux & Firmware Matrix...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.plan,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:97,System Block & Power Planner,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.refill,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:99,Refill All Copper Pours,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.route45,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:98,Route 45-Deg Trace,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.rules,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:101,Design Rules & Constraints Matrix...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+des.stackup,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:100,Layer Stackup & Impedance Calculator...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:94,design,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.addComponent,ui_src,apps/workstation/src/store/useKeymap.ts:27,Add Component,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.refill,ui_src,apps/workstation/src/store/useKeymap.ts:32,Refill All Copper Pours,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.route45,ui_src,apps/workstation/src/store/useKeymap.ts:29,Route 45-Deg Trace,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.via,ui_src,apps/workstation/src/store/useKeymap.ts:30,Drop Via,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.wire,ui_src,apps/workstation/src/store/useKeymap.ts:28,Place Wire / Net,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+design.zone,ui_src,apps/workstation/src/store/useKeymap.ts:31,Add Copper Zone,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+deterministic_offline,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:13,deterministic_offline,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+diagnostics,ui_src,apps/workstation/src/components/BottomDrawer.tsx:92,diagnostics,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+diff,ui_src,apps/workstation/src/components/ToolShelf.tsx:36,Visual ECO Diff,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+diff_pair,ui_src,apps/workstation/src/components/ToolShelf.tsx:88,Diff-Pair,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+drag,ui_src,apps/workstation/src/components/pcb/Pcb2DToolbar.tsx:36,Drag (G),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+drills,ui_src,apps/workstation/src/workers/gerberWorker.worker.ts:246,drills,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+eda,ui_src,apps/workstation/src/components/SettingsModal.tsx:26,EDA Defaults & Fab Rules,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:55,edit,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.find,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:61,Find Component or Net...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.lock,ui_src,apps/workstation/src/store/useKeymap.ts:19,Lock Selection,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.lock_toggle,ui_src,apps/workstation/src/commandBus.ts:93,Toggle human lock on selection,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.redo,ui_src,apps/workstation/src/commandBus.ts:92,Redo undone hardware patch,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.search,ui_src,apps/workstation/src/store/useKeymap.ts:18,Global Project Search,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.sep1,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:60,edit.sep1,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.undo,ui_src,apps/workstation/src/commandBus.ts:91,Undo last hardware patch,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.units,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:64,edit.units,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+edit.unlock,ui_src,apps/workstation/src/store/useKeymap.ts:20,Unlock Selection,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+environment,ui_src,apps/workstation/src/components/HomeScreen.tsx:237,Environment,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+error,ui_src,apps/workstation/src/components/BottomDrawer.tsx:129,error,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+esp32_sensor,ui_src,apps/workstation/src/components/HomeScreen.tsx:20,esp32_sensor,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+exp.dossier,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:46,Engineering Dossier PDF,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+exp.fab,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:45,Full Manufacturing Release Pack...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+exp.gerber,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:44,Gerber RS-274X + Drill,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+export.firmware_pins,command_bus,packages/command-bus/src/commands.ts:146,export.firmware_pins,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+export.kicad_pcb,command_bus,packages/command-bus/src/commands.ts:133,export.kicad_pcb,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+export.panelize,ui_src,apps/workstation/src/commandBus.ts:106,Generate 2x2 production panel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ext.universal_import,palette,apps/workstation/src/commands/paletteRegistry.ts:58,ext.universal_import,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+fab_release,ui_src,apps/workstation/src/store/usePolishStore.ts:13,Make,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file,ui_src,apps/workstation/src/components/MenuBar.tsx:18,file,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.checkpoint,ui_src,apps/workstation/src/store/useKeymap.ts:14,Save Named Checkpoint,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.close_home,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:29,Close Project & Return to Home,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.export,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:41,file.export,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.import,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:32,file.import,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.new,ui_src,apps/workstation/src/store/useKeymap.ts:11,New Project,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.new_template,ui_src,apps/workstation/src/commandBus.ts:90,New project from template,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.new_tpl,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:25,New from Template,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.open,ui_src,apps/workstation/src/store/useKeymap.ts:12,Open Project,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.preferences,ui_src,apps/workstation/src/store/useKeymap.ts:15,Preferences / Settings,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.prefs,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:51,Preferences...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.proj_settings,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:50,Project Settings...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.save,ui_src,apps/workstation/src/store/useKeymap.ts:13,Save Project,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.sep1,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:27,file.sep1,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.sep2,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:30,file.sep2,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+file.sep3,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:49,file.sep3,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+files,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:135,Files,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+firmware,ui_src,apps/workstation/src/shell/TopBar.tsx:22,Firmware,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+firmware_pinmux,ui_src,apps/workstation/src/commandBus.ts:69,firmware_pinmux,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+flip,ui_src,apps/workstation/src/components/ToolShelf.tsx:85,Flip Layer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+focus,ui_src,apps/workstation/src/components/WorkstationShell.tsx:316,focus,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+gemini,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:17,gemini,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+general,ui_src,apps/workstation/src/components/SettingsModal.tsx:20,General & Startup,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+gerber,ui_src,apps/workstation/src/components/ToolShelf.tsx:35,Gerber Inspector,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+harness,ui_src,apps/workstation/src/components/Workspaces.tsx:718,Wire Harness & Cut-List,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:164,help,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.about,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:185,About Vajra-Dhīr EDA,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.activity,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:170,Activity Log,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.bundle,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:172,help.bundle,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.center,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:167,Help Center & Design Guides,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.palette,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:168,Command Palette,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+help.shortcuts,ui_src,apps/workstation/src/store/useKeymap.ts:38,Keyboard Shortcuts Reference,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+history,ui_src,apps/workstation/src/components/BottomDrawer.tsx:96,History,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+home,ui_src,apps/workstation/src/components/HomeScreen.tsx:234,Home,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ibom,ui_src,apps/workstation/src/components/Workspaces.tsx:719,iBOM & PcbDraw,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+imp.gerber,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:36,Gerber RS-274X,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+imp.kicad,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:35,KiCad Project / PCB / Schematic,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+imp.step,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:37,3D STEP Model,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+import,ui_src,apps/workstation/src/components/HomeScreen.tsx:236,Import,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+inspector_panel,ui_src,apps/workstation/src/components/WorkstationShell.tsx:478,inspector_panel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+job-boot,ui_src,apps/workstation/src/store/useSettingsStore.ts:334,job-boot,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+keymap,ui_src,apps/workstation/src/components/SettingsModal.tsx:23,Keymap & Shortcuts,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+kicad-cli,ui_src,apps/workstation/src/studio/EnvironmentPacksView.tsx:12,KiCad 10 CLI (Channel C),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+kicad_sexpr,ui_src,apps/workstation/src/components/CodeEditorPanel.tsx:64,kicad_sexpr,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+layout,ui_src,apps/workstation/src/shell/TopBar.tsx:20,Layout,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+length_tune,ui_src,apps/workstation/src/components/ToolShelf.tsx:89,Length Tune,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+library,ui_src,apps/workstation/src/components/BottomDrawer.tsx:93,Library,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+library.search,ui_src,apps/workstation/src/commandBus.ts:103,Query DuckDB part & feeder catalog,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+library_bom,ui_src,apps/workstation/src/commandBus.ts:64,library_bom,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+lock,ui_src,apps/workstation/src/components/ToolShelf.tsx:28,Human Lock,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mcad_3d,ui_src,apps/workstation/src/commandBus.ts:54,mcad_3d,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mcu_dev,ui_src,apps/workstation/src/studio/WorkstationContext.tsx:9,mcu_dev,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mfg.panelize_kikit,command_bus,packages/command-bus/src/commands.ts:158,mfg.panelize_kikit,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mfg_diff,ui_src,apps/workstation/src/commandBus.ts:74,mfg_diff,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mod.acp_broker,palette,apps/workstation/src/commands/paletteRegistry.ts:15,ACP: Broker JSON-RPC,/api/v1/acp/rpc,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.acp_orchestrator,palette,apps/workstation/src/commands/paletteRegistry.ts:16,ACP: Policy & Capabilities,/api/v1/agent/policy,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.agent_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:17,Agent: Autonomous EE Run,/api/v1/agent/autonomous,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.approval_ledger,palette,apps/workstation/src/commands/paletteRegistry.ts:18,Approvals: Revision Ledger,/api/v1/tx/log,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.artifact_graph,palette,apps/workstation/src/commands/paletteRegistry.ts:19,DAG: Artifact Freshness,/api/v1/snapshot,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.atopile_engine,palette,apps/workstation/src/commands/paletteRegistry.ts:20,Atopile: Compile .ato,/api/v1/ato/compile,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.auth_middleware,palette,apps/workstation/src/commands/paletteRegistry.ts:21,Auth: Session Exchange,/api/v1/auth/exchange,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.autonomous_loop,palette,apps/workstation/src/commands/paletteRegistry.ts:22,Agent: 7-Layer Loop,/api/v1/agent/autonomous,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.board_3d,palette,apps/workstation/src/commands/paletteRegistry.ts:23,3D: Board Mesh Payload,/api/v1/3d/board-mesh,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.board_store,palette,apps/workstation/src/commands/paletteRegistry.ts:24,HW-IR: Load Snapshot,/api/v1/snapshot,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.bootstrap_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:25,System: Doctor & Packs,/api/doctor,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.calc_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:26,Calc: Stackup Impedance,/api/v1/calc/impedance,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.cam_parity,palette,apps/workstation/src/commands/paletteRegistry.ts:27,CAM: Gerber Parity Check,/api/v1/fab/bundle,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.clash_3d,palette,apps/workstation/src/commands/paletteRegistry.ts:28,MCAD: 3D Clearance Check,/api/v1/mcad/clash,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.core_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:29,Verify: Full DRC Check,/api/v1/drc/full,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.cosim_engine,palette,apps/workstation/src/commands/paletteRegistry.ts:30,Co-Sim: Generate Firmware HAL,/api/v1/cosim/generate,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.cosim_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:31,Co-Sim: Run 4-Fault Suite,/api/v1/cosim/run,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.drc_geometry,palette,apps/workstation/src/commands/paletteRegistry.ts:32,DRC: Exact Geometry Audit,/api/v1/drc/full,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.dse_pareto,palette,apps/workstation/src/commands/paletteRegistry.ts:33,DSE: Pareto Sweep,/api/v1/agent/pareto,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.eco_diff,palette,apps/workstation/src/commands/paletteRegistry.ts:34,Diff: Compare Revisions,/api/v1/diff/compare,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.ee_audit_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:35,EE Audit: Run Checks,/api/v1/ee/audit,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.evidence,palette,apps/workstation/src/commands/paletteRegistry.ts:36,Evidence: Provenance Ledger,/api/v1/diagnostics,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.fab_pack_engine,palette,apps/workstation/src/commands/paletteRegistry.ts:37,Fab: Build Release Bundle,/api/v1/fab/bundle,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.fab_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:38,Fab: Gate-8 Signoff,/api/v1/fab/signoff,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.failure_debugger,palette,apps/workstation/src/commands/paletteRegistry.ts:39,Debug: Differential Root Cause,/api/v1/ee/debug,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.firmware_cosync,palette,apps/workstation/src/commands/paletteRegistry.ts:40,Firmware: Sync board_pins.h,/api/v1/export/firmware-pins,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.independent_auditor,palette,apps/workstation/src/commands/paletteRegistry.ts:41,Auditor: Isolated Gate Audit,/api/v1/ee/audit,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.intelligence_core,palette,apps/workstation/src/commands/paletteRegistry.ts:42,System: Decompose Spec,/api/v1/agent/decompose,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.job_runner,palette,apps/workstation/src/commands/paletteRegistry.ts:43,Jobs: Background Queue,/api/v1/jobs,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.kicad_bridge,palette,apps/workstation/src/commands/paletteRegistry.ts:44,KiCad: Export .kicad_pcb,/api/v1/kicad/export,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.kicad_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:45,KiCad: Run ERC,/api/v1/kicad/erc,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.kicad_sch_compiler,palette,apps/workstation/src/commands/paletteRegistry.ts:46,Schematic: Compile .kicad_sch,/api/v1/kicad/sch/compile,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.m1_fab_readiness,palette,apps/workstation/src/commands/paletteRegistry.ts:47,Fab: M1 Readiness Gate,/api/v1/fab/readiness,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.mcad_thermal_worker,palette,apps/workstation/src/commands/paletteRegistry.ts:48,Thermal: 3D FEM Solve,/api/v1/thermal/solve,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.narad_routes,palette,apps/workstation/src/commands/paletteRegistry.ts:49,Narad: Artifacts & Worktrees,/api/v1/narad/artifacts,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.pi_worker,palette,apps/workstation/src/commands/paletteRegistry.ts:50,PDN: 2.5D IR-Drop Solve,/api/v1/pdn/solve,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.report_engine,palette,apps/workstation/src/commands/paletteRegistry.ts:51,Report: Engineering Dossier,/api/v1/report/dossier,KEEP_TRACK,LIVE_BACKEND,S6.04
+mod.spice_synth,palette,apps/workstation/src/commands/paletteRegistry.ts:52,SPICE: Transient Simulation,/api/v1/sim/tran,KEEP_TRACK,LIVE_BACKEND,S6.04
+modules,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:133,SBCs,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+mount_hole,ui_src,apps/workstation/src/components/ToolShelf.tsx:97,Mounting Hole,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+move,ui_src,apps/workstation/src/components/ToolShelf.tsx:58,Move Part,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+n-init,ui_src,apps/workstation/src/store/useSettingsStore.ts:323,n-init,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+narad,ui_src,apps/workstation/src/shell/TopBar.tsx:24,Narad,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+navigation,ui_src,apps/workstation/src/components/SettingsModal.tsx:22,Navigation & Viewport,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+new_project,ui_src,apps/workstation/src/components/HomeScreen.tsx:235,New Project,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ngspice-wasm,ui_src,apps/workstation/src/studio/EnvironmentPacksView.tsx:13,eecircuit-engine ngspice WASM,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+none,ui_src,apps/workstation/src/components/WorkstationShell.tsx:89,none,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+nous,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:19,nous,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+nvidia_nim,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:20,nvidia_nim,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ollama,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:14,ollama,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+openai,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:15,openai,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+openrouter,ui_src,apps/workstation/src/narad/NaradLlmConfigBar.tsx:18,openrouter,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+outline,ui_src,apps/workstation/src/workers/gerberWorker.worker.ts:234,outline,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+outliner,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:134,Tree,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel,ui_src,apps/workstation/src/components/Workspaces.tsx:716,Panelizer (.kicad_pcb + KiKit),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.AgentDockPanel,component_panel,apps/workstation/src/components/AgentDockPanel.tsx,AgentDockPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.ArchitecturePlannerPanel,component_panel,apps/workstation/src/components/ArchitecturePlannerPanel.tsx,ArchitecturePlannerPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.BespokeStudioWindows,component_panel,apps/workstation/src/components/BespokeStudioWindows.tsx,BespokeStudioWindows,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.BootstrapSplash,component_panel,apps/workstation/src/components/BootstrapSplash.tsx,BootstrapSplash,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.BottomDrawer,component_panel,apps/workstation/src/components/BottomDrawer.tsx,BottomDrawer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.CalculatorDrawer,component_panel,apps/workstation/src/components/CalculatorDrawer.tsx,CalculatorDrawer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.CodeEditorPanel,component_panel,apps/workstation/src/components/CodeEditorPanel.tsx,CodeEditorPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.ComponentLibraryPanel,component_panel,apps/workstation/src/components/ComponentLibraryPanel.tsx,ComponentLibraryPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.CosimPanel,component_panel,apps/workstation/src/components/CosimPanel.tsx,CosimPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Dialogs,component_panel,apps/workstation/src/components/Dialogs.tsx,Dialogs,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.EeAuditPanel,component_panel,apps/workstation/src/components/EeAuditPanel.tsx,EeAuditPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.EnterpriseDrawers,component_panel,apps/workstation/src/components/EnterpriseDrawers.tsx,EnterpriseDrawers,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.FabReleasePanel,component_panel,apps/workstation/src/components/FabReleasePanel.tsx,FabReleasePanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.FileBrowserModal,component_panel,apps/workstation/src/components/FileBrowserModal.tsx,FileBrowserModal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.FileExplorerPanel,component_panel,apps/workstation/src/components/FileExplorerPanel.tsx,FileExplorerPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.FloatingWindow,component_panel,apps/workstation/src/components/FloatingWindow.tsx,FloatingWindow,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.GerberInspectorPanel,component_panel,apps/workstation/src/components/GerberInspectorPanel.tsx,GerberInspectorPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.HelpCenterModal,component_panel,apps/workstation/src/components/HelpCenterModal.tsx,HelpCenterModal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.HomeScreen,component_panel,apps/workstation/src/components/HomeScreen.tsx,HomeScreen,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Icons,component_panel,apps/workstation/src/components/Icons.tsx,Icons,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.MenuBar,component_panel,apps/workstation/src/components/MenuBar.tsx,MenuBar,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.MigrationRepairModal,component_panel,apps/workstation/src/components/MigrationRepairModal.tsx,MigrationRepairModal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.PanelErrorBoundary,component_panel,apps/workstation/src/components/PanelErrorBoundary.tsx,PanelErrorBoundary,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Pcb2DPanel,component_panel,apps/workstation/src/components/Pcb2DPanel.tsx,Pcb2DPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.PcbEngineCanvas,component_panel,apps/workstation/src/components/PcbEngineCanvas.tsx,PcbEngineCanvas,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.PolishToolsModal,component_panel,apps/workstation/src/components/PolishToolsModal.tsx,PolishToolsModal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.ReportPreviewPanel,component_panel,apps/workstation/src/components/ReportPreviewPanel.tsx,ReportPreviewPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Schematic2DPanel,component_panel,apps/workstation/src/components/Schematic2DPanel.tsx,Schematic2DPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.SchematicElkCanvas,component_panel,apps/workstation/src/components/SchematicElkCanvas.tsx,SchematicElkCanvas,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.ScrubInput,component_panel,apps/workstation/src/components/ScrubInput.tsx,ScrubInput,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.SettingsModal,component_panel,apps/workstation/src/components/SettingsModal.tsx,SettingsModal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.SimulationLabPanel,component_panel,apps/workstation/src/components/SimulationLabPanel.tsx,SimulationLabPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.StudioDrawerRail,component_panel,apps/workstation/src/components/StudioDrawerRail.tsx,StudioDrawerRail,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.TerminalPanel,component_panel,apps/workstation/src/components/TerminalPanel.tsx,TerminalPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.ToolShelf,component_panel,apps/workstation/src/components/ToolShelf.tsx,ToolShelf,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.UplotScope,component_panel,apps/workstation/src/components/UplotScope.tsx,UplotScope,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.VajraIcons,component_panel,apps/workstation/src/components/VajraIcons.tsx,VajraIcons,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.VcdWaveformViewer,component_panel,apps/workstation/src/components/VcdWaveformViewer.tsx,VcdWaveformViewer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Viewport3DPanel,component_panel,apps/workstation/src/components/Viewport3DPanel.tsx,Viewport3DPanel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.Workspaces,component_panel,apps/workstation/src/components/Workspaces.tsx,Workspaces,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panel.WorkstationShell,component_panel,apps/workstation/src/components/WorkstationShell.tsx,WorkstationShell,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+panelize,ui_src,apps/workstation/src/components/ToolShelf.tsx:34,2×2 Panelize Array,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+parts,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:131,Parts,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pcb.lock.toggle,command_bus,packages/command-bus/src/commands.ts:114,pcb.lock.toggle,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pcb.route.interactive,command_bus,packages/command-bus/src/commands.ts:85,pcb.route.interactive,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pcb.via.drop,command_bus,packages/command-bus/src/commands.ts:102,pcb.via.drop,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pcb_3d,ui_src,apps/workstation/src/store/usePolishStore.ts:10,PCB,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pcb_layout,ui_src,apps/workstation/src/commandBus.ts:49,pcb_layout,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+performance,ui_src,apps/workstation/src/components/SettingsModal.tsx:25,Performance & Memory,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+physics,ui_src,apps/workstation/src/shell/TopBar.tsx:21,Physics,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+pinmux,ui_src,apps/workstation/src/components/ToolShelf.tsx:27,Assign Pinmux,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+place,ui_src,apps/workstation/src/components/ToolShelf.tsx:46,Add Component,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+place.snap_probe,ui_src,apps/workstation/src/commandBus.ts:95,Snap coordinate to nearest pad,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+place.via_drop,ui_src,apps/workstation/src/commandBus.ts:94,Drop stitching via at cursor,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+place_block,ui_src,apps/workstation/src/components/ToolShelf.tsx:25,Add System Block,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+plan,ui_src,apps/workstation/src/store/usePolishStore.ts:8,Plan,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+plugins,ui_src,apps/workstation/src/components/StudioDrawerRail.tsx:136,Plugins,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+preview,ui_src,apps/workstation/src/narad/ReviewWorkbench.tsx:25,Live Preview,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+probe,ui_src,apps/workstation/src/components/ToolShelf.tsx:48,Probe,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+probe_i,ui_src,apps/workstation/src/components/ToolShelf.tsx:70,Current Probe,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+probe_v,ui_src,apps/workstation/src/components/ToolShelf.tsx:69,Voltage Probe,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+release,ui_src,apps/workstation/src/shell/TopBar.tsx:23,Release,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+renode,ui_src,apps/workstation/src/studio/EnvironmentPacksView.tsx:14,Renode Co-Sim Engine,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+rotate,ui_src,apps/workstation/src/components/ToolShelf.tsx:84,Rotate,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+route,ui_src,apps/workstation/src/components/pcb/Pcb2DToolbar.tsx:37,Route 45° (X),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+route.copper_refill,ui_src,apps/workstation/src/commandBus.ts:97,Refill copper zones (i64 integer),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+route.posture_45,ui_src,apps/workstation/src/commandBus.ts:96,Solve 45-degree walkaround posture,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+route_45,ui_src,apps/workstation/src/components/ToolShelf.tsx:87,45-Deg Trace,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+rpi_hat,ui_src,apps/workstation/src/components/HomeScreen.tsx:21,rpi_hat,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ruler,ui_src,apps/workstation/src/components/ToolShelf.tsx:52,Measure Ruler,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sch_code,ui_src,apps/workstation/src/store/usePolishStore.ts:9,Schematic,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+schematic,ui_src,apps/workstation/src/commandBus.ts:44,schematic,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+scope,ui_src,apps/workstation/src/components/ToolShelf.tsx:73,Oscilloscope,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+select,ui_src,apps/workstation/src/components/pcb/Pcb2DToolbar.tsx:35,Select,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sep1,ui_src,apps/workstation/src/components/WorkstationShell.tsx:320,sep1,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+settings,ui_src,apps/workstation/src/components/HomeScreen.tsx:238,Settings,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.cosim,ui_src,apps/workstation/src/store/useKeymap.ts:35,Run Firmware Co-Simulation,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.mfg,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:124,"Manufacturing, Bring-Up & Gate-8...",,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.probe,ui_src,apps/workstation/src/store/useKeymap.ts:36,Virtual Oscilloscope Probe,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.quick,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:121,Run Quick SPICE Simulation,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.spice,ui_src,apps/workstation/src/store/useKeymap.ts:34,Run Quick SPICE Simulation,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.studio,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:120,Simulation & Testbench Studio...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim.vcd,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:123,Open Digital VCD Waveform Viewer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+sim_lab,ui_src,apps/workstation/src/commandBus.ts:59,sim_lab,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+simulate,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:117,simulate,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+simulate.pdn_ir,ui_src,apps/workstation/src/commandBus.ts:101,Solve 2.5D PDN DC IR-drop,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+simulate.smps_bode,command_bus,packages/command-bus/src/commands.ts:55,simulate.smps_bode,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+simulate.spice_transient,command_bus,packages/command-bus/src/commands.ts:71,simulate.spice_transient,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+simulation,ui_src,apps/workstation/src/components/BottomDrawer.tsx:94,Simulation,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+spice,ui_src,apps/workstation/src/components/CodeEditorPanel.tsx:67,spice,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+stm32_can,ui_src,apps/workstation/src/components/HomeScreen.tsx:19,stm32_can,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+systemverilog,ui_src,apps/workstation/src/components/CodeEditorPanel.tsx:75,systemverilog,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+terminal,ui_src,apps/workstation/src/components/BottomDrawer.tsx:95,Terminal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+thr-main,ui_src,apps/workstation/src/narad/NaradMissionControl.tsx:27,thr-main,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+tools,ui_src,apps/workstation/src/components/SettingsModal.tsx:27,External Tools & Paths,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+trace,ui_src,apps/workstation/src/narad/ReviewWorkbench.tsx:27,Trace & Terminal,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+unit.mil,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:68,Mils (mil),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+unit.mm,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:67,Millimeters (mm),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+vcd,ui_src,apps/workstation/src/components/ToolShelf.tsx:74,Digital VCD,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ver.pi,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:112,2.5D Power Integrity (IR-Drop),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ver.suite,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:110,Run Full Verification Suite,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ver.thermal,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:113,3D Thermal FEM Analysis,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+ver.z3,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:111,Z3 Pinmux & Voltage-Level Proof,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verification,ui_src,apps/workstation/src/narad/ReviewWorkbench.tsx:26,Verification,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:107,verify,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify.deterministic_rules,command_bus,packages/command-bus/src/commands.ts:40,verify.deterministic_rules,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify.drc_full,ui_src,apps/workstation/src/commandBus.ts:99,Run full offline DRC & footguns,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify.kicad_drc,command_bus,packages/command-bus/src/commands.ts:23,verify.kicad_drc,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify.suite,ui_src,apps/workstation/src/store/useKeymap.ts:33,Run Full Senior-EE Verification,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+verify.z3_pinmux,command_bus,packages/command-bus/src/commands.ts:6,verify.z3_pinmux,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+via,ui_src,apps/workstation/src/components/pcb/Pcb2DToolbar.tsx:38,Via (V),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:74,view,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.bottom,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:80,Show Bottom Drawer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.bottomDrawer,ui_src,apps/workstation/src/store/useKeymap.ts:25,Toggle Bottom Drawer,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.density,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:83,view.density,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.inspector,ui_src,apps/workstation/src/store/useKeymap.ts:24,Toggle Inspector,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.outliner,ui_src,apps/workstation/src/store/useKeymap.ts:23,Toggle Outliner,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.palette,ui_src,apps/workstation/src/store/useKeymap.ts:21,Command Palette,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.ruler,ui_src,apps/workstation/src/store/useKeymap.ts:26,Toggle Measurement Ruler,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.sep1,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:81,view.sep1,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.shelf,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:77,Show Tool Shelf,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+view.toolShelf,ui_src,apps/workstation/src/store/useKeymap.ts:22,Toggle Left Tool Shelf,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+viewport_panel,ui_src,apps/workstation/src/components/WorkstationShell.tsx:472,viewport_panel,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+virtual_lab,ui_src,apps/workstation/src/store/usePolishStore.ts:12,Lab & Sim,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+warn,ui_src,apps/workstation/src/components/BottomDrawer.tsx:130,warn,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+win.reset,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:149,Reset Current Workspace Layout,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+win.save,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:148,Save Custom Layout...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+win.sep,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:152,win.sep,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+win.tools,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:160,Tool Setup & Environment Manager...,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+window,ui_src,apps/workstation/src/studio/buildWorkstationMenus.ts:145,window,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+wire,ui_src,apps/workstation/src/components/ToolShelf.tsx:47,Place Wire / Net,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+workspace.diff_eco,ui_src,apps/workstation/src/commandBus.ts:107,Compare hardware revisions (ECO diff),,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
+zones,ui_src,apps/workstation/src/components/ToolShelf.tsx:93,Zones,,KEEP_TRACK,UI_ONLY_PENDING_CLI,S6.04
